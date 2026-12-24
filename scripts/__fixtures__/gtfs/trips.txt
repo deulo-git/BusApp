@@ -1,0 +1,243 @@
+trip_id,route_id,service_id,trip_headsign,direction_id,shape_id
+T1,R1,FEINER,Hospital,0,SH1
+T2,R1,FEINER,Hospital,0,SH1
+T3,R1,FEINER,Hospital,0,SH1
+T4,R1,FEINER,Hospital,0,SH1
+T5,R1,FEINER,Hospital,0,SH1
+T6,R1,FEINER,Hospital,0,SH1
+T7,R1,FEINER,Hospital,0,SH1
+T8,R1,FEINER,Hospital,0,SH1
+T9,R1,FEINER,Hospital,0,SH1
+T10,R1,FEINER,Hospital,0,SH1
+T11,R1,FEINER,Hospital,0,SH1
+T12,R1,FEINER,Hospital,0,SH1
+T13,R1,FEINER,Hospital,0,SH1
+T14,R1,FEINER,Hospital,0,SH1
+T15,R1,FEINER,Hospital,0,SH1
+T16,R1,FEINER,Hospital,0,SH1
+T17,R1,FEINER,Hospital,0,SH1
+T18,R1,FEINER,Hospital,0,SH1
+T19,R1,FEINER,Hospital,0,SH1
+T20,R1,FEINER,Hospital,0,SH1
+T21,R1,FEINER,Hospital,0,SH1
+T22,R1,FEINER,Hospital,0,SH1
+T23,R1,FEINER,Hospital,0,SH1
+T24,R1,FEINER,Hospital,0,SH1
+T25,R1,FEINER,Hospital,0,SH1
+T26,R1,FEINER,Hospital,0,SH1
+T27,R1,FEINER,Hospital,0,SH1
+T28,R1,FEINER,Hospital,0,SH1
+T29,R1,FEINER,Hospital,0,SH1
+T30,R1,FEINER,Hospital,0,SH1
+T31,R1,FEINER,Hospital,0,SH1
+T32,R1,FEINER,Hospital,0,SH1
+T33,R1,FEINER,Hospital,0,SH1
+T34,R1,FEINER,Hospital,0,SH1
+T35,R1,FEINER,Hospital,0,SH1
+T36,R1,FEINER,Hospital,0,SH1
+T37,R1,FEINER,Hospital,0,SH1
+T38,R1,FEINER,Hospital,0,SH1
+T39,R1,FEINER,Hospital,0,SH1
+T40,R1,FEINER,Hospital,0,SH1
+T41,R1,FEINER,Hospital,0,SH1
+T42,R1,FEINER,Hospital,0,SH1
+T43,R1,FEINER,Hospital,0,SH1
+T44,R1,FEINER,Hospital,0,SH1
+T45,R1,FEINER,Hospital,0,SH1
+T46,R1,FEINER,Hospital,0,SH1
+T47,R1,FEINER,Hospital,0,SH1
+T48,R1,FEINER,Hospital,0,SH1
+T49,R1,FEINER,Hospital,0,SH1
+T50,R1,FEINER,Hospital,0,SH1
+T51,R1,FEINER,Hospital,0,SH1
+T52,R1,FEINER,Hospital,0,SH1
+T53,R1,FEINER,Hospital,0,SH1
+T54,R1,FEINER,Hospital,0,SH1
+T55,R1,FEINER,Hospital,0,SH1
+T56,R1,FEINER,Hospital,0,SH1
+T57,R1,FEINER,Hospital,0,SH1
+T58,R1,FEINER,Hospital,0,SH1
+T59,R1,FEINER,Hospital,0,SH1
+T60,R1,FEINER,Hospital,0,SH1
+T61,R1,FEINER,Hospital,0,SH1
+T62,R1,FEINER,Hospital,0,SH1
+T63,R1,FEINER,Hospital,0,SH1
+T64,R1,FEINER,Estació d'Autobusos,1,
+T65,R1,FEINER,Estació d'Autobusos,1,
+T66,R1,FEINER,Estació d'Autobusos,1,
+T67,R1,FEINER,Estació d'Autobusos,1,
+T68,R1,FEINER,Estació d'Autobusos,1,
+T69,R1,FEINER,Estació d'Autobusos,1,
+T70,R1,FEINER,Estació d'Autobusos,1,
+T71,R1,FEINER,Estació d'Autobusos,1,
+T72,R1,FEINER,Estació d'Autobusos,1,
+T73,R1,FEINER,Estació d'Autobusos,1,
+T74,R1,FEINER,Estació d'Autobusos,1,
+T75,R1,FEINER,Estació d'Autobusos,1,
+T76,R1,FEINER,Estació d'Autobusos,1,
+T77,R1,FEINER,Estació d'Autobusos,1,
+T78,R1,FEINER,Estació d'Autobusos,1,
+T79,R1,FEINER,Estació d'Autobusos,1,
+T80,R1,FEINER,Estació d'Autobusos,1,
+T81,R1,FEINER,Estació d'Autobusos,1,
+T82,R1,FEINER,Estació d'Autobusos,1,
+T83,R1,FEINER,Estació d'Autobusos,1,
+T84,R1,FEINER,Estació d'Autobusos,1,
+T85,R1,FEINER,Estació d'Autobusos,1,
+T86,R1,FEINER,Estació d'Autobusos,1,
+T87,R1,FEINER,Estació d'Autobusos,1,
+T88,R1,FEINER,Estació d'Autobusos,1,
+T89,R1,FEINER,Estació d'Autobusos,1,
+T90,R1,FEINER,Estació d'Autobusos,1,
+T91,R1,FEINER,Estació d'Autobusos,1,
+T92,R1,FEINER,Estació d'Autobusos,1,
+T93,R1,FEINER,Estació d'Autobusos,1,
+T94,R1,FEINER,Estació d'Autobusos,1,
+T95,R1,FEINER,Estació d'Autobusos,1,
+T96,R1,FEINER,Estació d'Autobusos,1,
+T97,R1,FEINER,Estació d'Autobusos,1,
+T98,R1,FEINER,Estació d'Autobusos,1,
+T99,R1,FEINER,Estació d'Autobusos,1,
+T100,R1,FEINER,Estació d'Autobusos,1,
+T101,R1,FEINER,Estació d'Autobusos,1,
+T102,R1,FEINER,Estació d'Autobusos,1,
+T103,R1,FEINER,Estació d'Autobusos,1,
+T104,R1,FEINER,Estació d'Autobusos,1,
+T105,R1,FEINER,Estació d'Autobusos,1,
+T106,R1,FEINER,Estació d'Autobusos,1,
+T107,R1,FEINER,Estació d'Autobusos,1,
+T108,R1,FEINER,Estació d'Autobusos,1,
+T109,R1,FEINER,Estació d'Autobusos,1,
+T110,R1,FEINER,Estació d'Autobusos,1,
+T111,R1,FEINER,Estació d'Autobusos,1,
+T112,R1,FEINER,Estació d'Autobusos,1,
+T113,R1,FEINER,Estació d'Autobusos,1,
+T114,R1,FEINER,Estació d'Autobusos,1,
+T115,R1,FEINER,Estació d'Autobusos,1,
+T116,R1,FEINER,Estació d'Autobusos,1,
+T117,R1,FEINER,Estació d'Autobusos,1,
+T118,R1,FEINER,Estació d'Autobusos,1,
+T119,R1,FEINER,Estació d'Autobusos,1,
+T120,R1,FEINER,Estació d'Autobusos,1,
+T121,R1,FEINER,Estació d'Autobusos,1,
+T122,R1,FEINER,Estació d'Autobusos,1,
+T123,R1,FEINER,Estació d'Autobusos,1,
+T124,R1,FEINER,Estació d'Autobusos,1,
+T125,R1,FEINER,Estació d'Autobusos,1,
+T126,R1,FEINER,Estació d'Autobusos,1,
+T127,R1,FESTIU,Hospital,0,SH1
+T128,R1,FESTIU,Hospital,0,SH1
+T129,R1,FESTIU,Hospital,0,SH1
+T130,R1,FESTIU,Hospital,0,SH1
+T131,R1,FESTIU,Hospital,0,SH1
+T132,R1,FESTIU,Hospital,0,SH1
+T133,R1,FESTIU,Hospital,0,SH1
+T134,R1,FESTIU,Hospital,0,SH1
+T135,R1,FESTIU,Hospital,0,SH1
+T136,R1,FESTIU,Hospital,0,SH1
+T137,R1,FESTIU,Hospital,0,SH1
+T138,R1,FESTIU,Hospital,0,SH1
+T139,R1,FESTIU,Hospital,0,SH1
+T140,R1,FESTIU,Hospital,0,SH1
+T141,R1,FESTIU,Hospital,0,SH1
+T142,R1,FESTIU,Hospital,0,SH1
+T143,R1,FESTIU,Hospital,0,SH1
+T144,R1,FESTIU,Hospital,0,SH1
+T145,R1,FESTIU,Hospital,0,SH1
+T146,R1,FESTIU,Hospital,0,SH1
+T147,R1,FESTIU,Hospital,0,SH1
+T148,R1,FESTIU,Hospital,0,SH1
+T149,R1,FESTIU,Hospital,0,SH1
+T150,R1,FESTIU,Hospital,0,SH1
+T151,R1,FESTIU,Hospital,0,SH1
+T152,R1,FESTIU,Hospital,0,SH1
+T153,R1,FESTIU,Hospital,0,SH1
+T154,R2,FEINER,Montilivi,0,
+T155,R2,FEINER,Montilivi,0,
+T156,R2,FEINER,Montilivi,0,
+T157,R2,FEINER,Montilivi,0,
+T158,R2,FEINER,Montilivi,0,
+T159,R2,FEINER,Montilivi,0,
+T160,R2,FEINER,Montilivi,0,
+T161,R2,FEINER,Montilivi,0,
+T162,R2,FEINER,Montilivi,0,
+T163,R2,FEINER,Montilivi,0,
+T164,R2,FEINER,Montilivi,0,
+T165,R2,FEINER,Montilivi,0,
+T166,R2,FEINER,Montilivi,0,
+T167,R2,FEINER,Montilivi,0,
+T168,R2,FEINER,Montilivi,0,
+T169,R2,FEINER,Montilivi,0,
+T170,R2,FEINER,Montilivi,0,
+T171,R2,FEINER,Montilivi,0,
+T172,R2,FEINER,Montilivi,0,
+T173,R2,FEINER,Montilivi,0,
+T174,R2,FEINER,Montilivi,0,
+T175,R2,FEINER,Montilivi,0,
+T176,R2,FEINER,Montilivi,0,
+T177,R2,FEINER,Montilivi,0,
+T178,R2,FEINER,Montilivi,0,
+T179,R2,FEINER,Montilivi,0,
+T180,R2,FEINER,Montilivi,0,
+T181,R2,FEINER,Montilivi,0,
+T182,R2,FEINER,Montilivi,0,
+T183,R2,FEINER,Montilivi,0,
+T184,R2,FEINER,Montilivi,0,
+T185,R2,FEINER,Montilivi,0,
+T186,R2,FEINER,Montilivi,0,
+T187,R2,FEINER,Montilivi,0,
+T188,R2,FEINER,Montilivi,0,
+T189,R2,FEINER,Montilivi,0,
+T190,R2,FEINER,Montilivi,0,
+T191,R2,FEINER,Montilivi,0,
+T192,R2,FEINER,Montilivi,0,
+T193,R2,FEINER,Montilivi,0,
+T194,R2,FEINER,Montilivi,0,
+T195,R2,FEINER,Montilivi,0,
+T196,R2,FEINER,Montilivi,0,
+T197,R2,FEINER,Plaça de Catalunya,1,
+T198,R2,FEINER,Plaça de Catalunya,1,
+T199,R2,FEINER,Plaça de Catalunya,1,
+T200,R2,FEINER,Plaça de Catalunya,1,
+T201,R2,FEINER,Plaça de Catalunya,1,
+T202,R2,FEINER,Plaça de Catalunya,1,
+T203,R2,FEINER,Plaça de Catalunya,1,
+T204,R2,FEINER,Plaça de Catalunya,1,
+T205,R2,FEINER,Plaça de Catalunya,1,
+T206,R2,FEINER,Plaça de Catalunya,1,
+T207,R2,FEINER,Plaça de Catalunya,1,
+T208,R2,FEINER,Plaça de Catalunya,1,
+T209,R2,FEINER,Plaça de Catalunya,1,
+T210,R2,FEINER,Plaça de Catalunya,1,
+T211,R2,FEINER,Plaça de Catalunya,1,
+T212,R2,FEINER,Plaça de Catalunya,1,
+T213,R2,FEINER,Plaça de Catalunya,1,
+T214,R2,FEINER,Plaça de Catalunya,1,
+T215,R2,FEINER,Plaça de Catalunya,1,
+T216,R2,FEINER,Plaça de Catalunya,1,
+T217,R2,FEINER,Plaça de Catalunya,1,
+T218,R2,FEINER,Plaça de Catalunya,1,
+T219,R2,FEINER,Plaça de Catalunya,1,
+T220,R2,FEINER,Plaça de Catalunya,1,
+T221,R2,FEINER,Plaça de Catalunya,1,
+T222,R2,FEINER,Plaça de Catalunya,1,
+T223,R2,FEINER,Plaça de Catalunya,1,
+T224,R2,FEINER,Plaça de Catalunya,1,
+T225,R2,FEINER,Plaça de Catalunya,1,
+T226,R2,FEINER,Plaça de Catalunya,1,
+T227,R2,FEINER,Plaça de Catalunya,1,
+T228,R2,FEINER,Plaça de Catalunya,1,
+T229,R2,FEINER,Plaça de Catalunya,1,
+T230,R2,FEINER,Plaça de Catalunya,1,
+T231,R2,FEINER,Plaça de Catalunya,1,
+T232,R2,FEINER,Plaça de Catalunya,1,
+T233,R2,FEINER,Plaça de Catalunya,1,
+T234,R2,FEINER,Plaça de Catalunya,1,
+T235,R2,FEINER,Plaça de Catalunya,1,
+T236,R2,FEINER,Plaça de Catalunya,1,
+T237,R2,FEINER,Plaça de Catalunya,1,
+T238,R2,FEINER,Plaça de Catalunya,1,
+T239,R2,FEINER,Plaça de Catalunya,1,
+T240,R2,FEINER,Montilivi,0,
+T241,R2,FEINER,Montilivi,0,
+T242,R2,FEINER,Montilivi,0,

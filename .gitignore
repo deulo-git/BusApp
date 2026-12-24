@@ -41,3 +41,6 @@ example
 # generated native folders
 /ios
 /android
+
+# GTFS original (es descarrega del Punt d Acces Nacional)
+data/*.zip

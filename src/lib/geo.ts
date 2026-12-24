@@ -1,0 +1,34 @@
+import type { Stop } from './types';
+
+const EARTH_RADIUS_M = 6371000;
+
+/** Great-circle distance in metres. */
+export function distanceMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(a));
+}
+
+export type NearbyStop = Stop & { distance: number };
+
+export function nearestStops(
+  stops: Stop[],
+  lat: number,
+  lon: number,
+  { limit = 5, maxMeters = 800 } = {},
+): NearbyStop[] {
+  return stops
+    .map((stop) => ({ ...stop, distance: distanceMeters(lat, lon, stop.lat, stop.lon) }))
+    .filter((stop) => stop.distance <= maxMeters)
+    .sort((a, b) => a.distance - b.distance)
+    .slice(0, limit);
+}
+
+/** "120 m" or "1,2 km" (Catalan decimal comma). */
+export function formatDistance(meters: number): string {
+  if (meters < 1000) return `${Math.round(meters / 10) * 10} m`;
+  return `${(meters / 1000).toFixed(1).replace('.', ',')} km`;
+}

@@ -1,0 +1,7 @@
+stop_id,stop_name,stop_lat,stop_lon,location_type
+S1,Estació d'Autobusos,41.97920,2.81710,0
+S2,Plaça de Catalunya,41.98400,2.82340,0
+S3,"Pont de l'Aigua, Parada ""Nord""",41.99120,2.82050,0
+S4,Hospital (mostra),41.99640,2.81710,0
+S5,Montilivi (mostra),41.97080,2.82860,0
+ST,Estació (agrupació),41.97920,2.81710,1

@@ -1,0 +1,3 @@
+route_id,route_short_name,route_long_name,route_type,route_color,route_text_color
+R1,M1,Línia de mostra 1,3,d1242f,ffffff
+R2,M2,Línia de mostra 2,3,1f6feb,ffffff

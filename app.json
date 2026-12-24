@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "bus-girona",
+    "name": "Bus Girona",
     "slug": "bus-girona",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,7 +8,8 @@
     "scheme": "busgirona",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "cat.sergideulofeu.busgirona"
     },
     "android": {
       "adaptiveIcon": {
@@ -17,18 +18,25 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "cat.sergideulofeu.busgirona"
     },
     "web": {
-      "output": "server",
+      "output": "static",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
       "expo-router",
       [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Bus Girona fa servir la teva ubicació per mostrar-te les parades més properes."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#C8102E",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
