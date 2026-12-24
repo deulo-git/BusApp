@@ -27,8 +27,8 @@ export function nearestStops(
     .slice(0, limit);
 }
 
-/** "120 m" or "1,2 km" (Catalan decimal comma). */
-export function formatDistance(meters: number): string {
+/** "120 m" or "1,2 km". Catalan and Spanish use a decimal comma. */
+export function formatDistance(meters: number, decimalSeparator = ','): string {
   if (meters < 1000) return `${Math.round(meters / 10) * 10} m`;
-  return `${(meters / 1000).toFixed(1).replace('.', ',')} km`;
+  return `${(meters / 1000).toFixed(1).replace('.', decimalSeparator)} km`;
 }

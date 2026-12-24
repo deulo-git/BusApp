@@ -2,22 +2,26 @@ import { useColorScheme } from 'react-native';
 
 export const Colors = {
   light: {
-    text: '#111418',
-    textSecondary: '#5B636E',
-    background: '#FFFFFF',
-    card: '#F3F4F6',
-    border: '#E3E6EA',
-    accent: '#C8102E',
-    notice: '#FFF4D6',
-    noticeText: '#5C4400',
+    text: '#14201B',
+    textSecondary: '#5A6761',
+    background: '#F7F8F4',
+    card: '#FFFFFF',
+    border: '#DCE1DA',
+    accent: '#0B5D41',
+    onAccent: '#FFFFFF',
+    tint: '#E2ECE4',
+    notice: '#FFF1CC',
+    noticeText: '#4D3900',
   },
   dark: {
-    text: '#F5F6F7',
-    textSecondary: '#A9B0B8',
-    background: '#0D0F12',
-    card: '#1A1D21',
-    border: '#2A2E33',
-    accent: '#FF4D5E',
+    text: '#ECEEE9',
+    textSecondary: '#9AA59F',
+    background: '#111513',
+    card: '#1A1F1C',
+    border: '#2B322E',
+    accent: '#7CC9A8',
+    onAccent: '#0C1A14',
+    tint: '#1F2C26',
     notice: '#3A3010',
     noticeText: '#F5DFA0',
   },
@@ -28,7 +32,17 @@ export type Theme = (typeof Colors)['light'] | (typeof Colors)['dark'];
 export const Spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 } as const;
 
 /** Sizes chosen to stay readable with large system text. */
-export const Type = { title: 28, heading: 20, body: 17, small: 14, wait: 22 } as const;
+export const Type = { title: 24, heading: 20, body: 17, small: 14, wait: 28 } as const;
+
+/** One family per weight: Android ignores fontWeight on custom fonts. */
+export const Fonts = {
+  regular: 'IBMPlexSans_400Regular',
+  medium: 'IBMPlexSans_500Medium',
+  semibold: 'IBMPlexSans_600SemiBold',
+} as const;
+
+/** Wide screens (tablets) keep lines readable. */
+export const MAX_WIDTH = 720;
 
 export function useTheme(): Theme {
   return Colors[useColorScheme() === 'dark' ? 'dark' : 'light'];

@@ -1,107 +1,85 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
+import { BusMap } from '@/components/bus-map';
 import { LineBadge } from '@/components/line-badge';
-import { Spacing, Type, useTheme } from '@/constants/theme';
+import { SearchField } from '@/components/search-field';
+import { StopRow } from '@/components/stop-row';
+import { Txt } from '@/components/text';
+import { MAX_WIDTH, Spacing, useTheme } from '@/constants/theme';
 import { network } from '@/data';
-import { linesFromStop } from '@/lib/lines';
+import { useI18n } from '@/i18n';
+import { nearestStops } from '@/lib/geo';
 import { search } from '@/lib/search';
+import type { Route, Stop } from '@/lib/types';
+import { useLocation } from '@/lib/use-location';
 
-type Item =
-  | { kind: 'route'; id: string; route: (typeof network.routes)[number] }
-  | { kind: 'stop'; id: string; stop: (typeof network.stops)[number]; lines: string };
-
-/** "L1 Avellaneda · L5 Aiguaviva, Germans Sàbat": tells apart stops that share a name. */
-function describeLines(stopId: string): string {
-  return linesFromStop(network, stopId)
-    .map(({ route, headsigns }) => `${route.shortName} ${headsigns.join(', ')}`)
-    .join(' · ');
-}
+type Item = { kind: 'route'; id: string; route: Route } | { kind: 'stop'; id: string; stop: Stop };
 
 export default function Search() {
   const theme = useTheme();
+  const { t } = useI18n();
+  const location = useLocation();
+  const [typing, setTyping] = useState(false);
   const [query, setQuery] = useState('');
 
-  const items = useMemo<Item[]>(() => {
-    const { routes, stops } = search(network, query);
-    return [
-      ...routes.map((route) => ({ kind: 'route' as const, id: `r-${route.id}`, route })),
-      ...stops.map((stop) => ({ kind: 'stop' as const, id: `s-${stop.id}`, stop, lines: describeLines(stop.id) })),
-    ];
-  }, [query]);
+  // Nothing typed yet: offer the stops around the user, on the map and in the list.
+  const { routes, stops } = useMemo(() => {
+    if (query.trim()) return search(network, query);
+    if (location.status !== 'ready') return { routes: network.routes, stops: [] };
+    return { routes: [], stops: nearestStops(network.stops, location.lat, location.lon, { limit: 10, maxMeters: 1500 }) };
+  }, [query, location]);
+  const items: Item[] = [
+    ...routes.map((route) => ({ kind: 'route' as const, id: `r-${route.id}`, route })),
+    ...stops.map((stop) => ({ kind: 'stop' as const, id: `s-${stop.id}`, stop })),
+  ];
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
-      <TextInput
-        autoFocus
+      <SearchField
+        label={t.searchStopOrLine}
+        placeholder={t.searchPlaceholder}
         value={query}
         onChangeText={setQuery}
-        placeholder="Nom de la parada o número de línia"
-        placeholderTextColor={theme.textSecondary}
-        accessibilityLabel="Cercar parada o línia"
-        returnKeyType="search"
-        autoCorrect={false}
-        style={[styles.input, { backgroundColor: theme.card, color: theme.text }]}
+        onFocus={() => setTyping(true)}
+        onBlur={() => setTyping(false)}
+      />
+      {/* Smaller while the keyboard is open, so results stay visible. */}
+      <BusMap
+        style={[styles.map, { height: typing ? 140 : 260 }]}
+        stops={stops.length > 0 || query.trim() ? stops : network.stops}
+        label={t.searchMap}
+        showUser={location.status === 'ready'}
+        onOpenStop={(id) => router.push({ pathname: '/parada/[id]', params: { id } })}
       />
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
         keyboardShouldPersistTaps="handled"
-        ListEmptyComponent={
-          query.trim() ? (
-            <Text style={[styles.empty, { color: theme.textSecondary }]}>Cap resultat per «{query}».</Text>
-          ) : undefined
+        ListEmptyComponent={query.trim() ? <Txt muted>{t.noResults(query)}</Txt> : undefined}
+        renderItem={({ item }) =>
+          item.kind === 'stop' ? (
+            <StopRow stop={item.stop} />
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${t.lineNamed(item.route.shortName)}, ${item.route.longName}`}
+              onPress={() => router.push({ pathname: '/linia/[id]', params: { id: item.route.id } })}
+              style={({ pressed }) => [styles.row, { borderBottomColor: theme.border, opacity: pressed ? 0.6 : 1 }]}>
+              <LineBadge route={item.route} />
+              <Txt style={styles.label}>{item.route.longName}</Txt>
+            </Pressable>
+          )
         }
-        renderItem={({ item }) => (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              item.kind === 'route'
-                ? `Línia ${item.route.shortName}, ${item.route.longName}`
-                : `Parada ${item.stop.name}. ${item.lines}`
-            }
-            onPress={() =>
-              item.kind === 'route'
-                ? router.replace({ pathname: '/linia/[id]', params: { id: item.route.id } })
-                : router.replace({ pathname: '/parada/[id]', params: { id: item.stop.id } })
-            }
-            style={({ pressed }) => [styles.row, { borderBottomColor: theme.border, opacity: pressed ? 0.6 : 1 }]}>
-            {item.kind === 'route' ? (
-              <>
-                <LineBadge route={item.route} />
-                <Text style={[styles.label, { color: theme.text }]}>{item.route.longName}</Text>
-              </>
-            ) : (
-              <View style={styles.stop}>
-                <Text style={[styles.name, { color: theme.text }]}>{item.stop.name}</Text>
-                {item.lines ? (
-                  <Text style={[styles.lines, { color: theme.textSecondary }]} numberOfLines={2}>
-                    {item.lines}
-                  </Text>
-                ) : null}
-              </View>
-            )}
-          </Pressable>
-        )}
       />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, padding: Spacing.md, gap: Spacing.md },
-  input: { fontSize: Type.body, borderRadius: 12, paddingHorizontal: Spacing.md, paddingVertical: 14 },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    paddingVertical: Spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  label: { fontSize: Type.body, flex: 1 },
-  stop: { flex: 1, gap: 2 },
-  name: { fontSize: Type.body },
-  lines: { fontSize: Type.small },
-  empty: { fontSize: Type.body, paddingTop: Spacing.md },
+  screen: { flex: 1, paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm, gap: Spacing.md, width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' },
+  map: { borderRadius: 12, overflow: 'hidden' },
+  row: { minHeight: 64, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: Spacing.md, borderBottomWidth: StyleSheet.hairlineWidth },
+  label: { flex: 1 },
 });

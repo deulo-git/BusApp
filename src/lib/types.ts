@@ -49,6 +49,9 @@ export type Service = {
   removed: string[];
 };
 
+/** A gap in the service on one date: trips that start inside it do not run. Seconds of the service day. */
+export type Interruption = { date: string; from: number; to: number };
+
 export type Network = {
   /** True for the bundled demo data; false once real GTFS has been imported. */
   isSample: boolean;
@@ -59,6 +62,8 @@ export type Network = {
   routes: Route[];
   patterns: Pattern[];
   services: Record<string, Service>;
+  /** Added by hand: the feed does not carry them. */
+  interruptions?: Interruption[];
 };
 
 export type Departure = {

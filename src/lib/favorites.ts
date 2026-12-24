@@ -1,49 +1,35 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useState } from 'react';
+import { createStore } from './store';
 
-const KEY = 'favoriteStops:v1';
+/** One line towards one destination, at one stop. */
+export type Bus = { stopId: string; routeId: string; headsign: string };
+/** Places by name key, see lib/journeys.ts. */
+export type Journey = { from: string; to: string };
 
-let cache: string[] | null = null;
-const listeners = new Set<(ids: string[]) => void>();
+const buses = createStore<Bus[]>('favoriteBuses:v1', []);
+const journeys = createStore<Journey[]>('journeys:v1', []);
 
-async function load(): Promise<string[]> {
-  if (cache) return cache;
-  try {
-    const value = await AsyncStorage.getItem(KEY);
-    cache = value ? (JSON.parse(value) as string[]) : [];
-  } catch {
-    cache = [];
-  }
-  return cache;
-}
+export const sameBus = (a: Bus, b: Bus) =>
+  a.stopId === b.stopId && a.routeId === b.routeId && a.headsign === b.headsign;
+const sameJourney = (a: Journey, b: Journey) => a.from === b.from && a.to === b.to;
 
-async function save(ids: string[]) {
-  cache = ids;
-  listeners.forEach((listener) => listener(ids));
-  try {
-    await AsyncStorage.setItem(KEY, JSON.stringify(ids));
-  } catch {
-    // Storage can fail (full disk); the in-memory list still works this session.
-  }
-}
-
-/** Favourite stop ids, kept on the device only. Shared across screens. */
 export function useFavorites() {
-  const [ids, setIds] = useState<string[]>(cache ?? []);
+  const list = buses.use();
+  return {
+    buses: list,
+    isFavorite: (bus: Bus) => list.some((b) => sameBus(b, bus)),
+    toggle: (bus: Bus) => {
+      const current = buses.get();
+      buses.set(current.some((b) => sameBus(b, bus)) ? current.filter((b) => !sameBus(b, bus)) : [...current, bus]);
+    },
+  };
+}
 
-  useEffect(() => {
-    load().then(setIds);
-    listeners.add(setIds);
-    return () => {
-      listeners.delete(setIds);
-    };
-  }, []);
-
-  const toggle = useCallback(async (stopId: string) => {
-    const current = await load();
-    const next = current.includes(stopId) ? current.filter((id) => id !== stopId) : [...current, stopId];
-    await save(next);
-  }, []);
-
-  return { ids, isFavorite: (stopId: string) => ids.includes(stopId), toggle };
+export function useJourneys() {
+  return {
+    journeys: journeys.use(),
+    add: (journey: Journey) => {
+      if (!journeys.get().some((j) => sameJourney(j, journey))) journeys.set([...journeys.get(), journey]);
+    },
+    remove: (journey: Journey) => journeys.set(journeys.get().filter((j) => !sameJourney(j, journey))),
+  };
 }

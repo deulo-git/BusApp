@@ -1,0 +1,53 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { Spacing, useTheme } from '@/constants/theme';
+
+import { Icon, type IconName } from './icon';
+import { Txt } from './text';
+
+type ButtonProps = { label: string; icon?: IconName; onPress: () => void; kind?: 'solid' | 'outline'; selected?: boolean };
+
+export function Button({ label, icon, onPress, kind = 'solid', selected }: ButtonProps) {
+  const theme = useTheme();
+  const solid = kind === 'solid';
+  const color = solid ? theme.onAccent : theme.text;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={selected === undefined ? undefined : { selected }}
+      style={({ pressed }) => [
+        styles.button,
+        solid ? { backgroundColor: theme.accent } : { borderColor: selected ? theme.accent : theme.border, borderWidth: 1, backgroundColor: selected ? theme.tint : theme.card },
+        { opacity: pressed ? 0.7 : 1 },
+      ]}>
+      {icon ? <Icon name={icon} size={20} color={color} /> : null}
+      <Txt weight="semibold" color={color} style={styles.label}>
+        {label}
+      </Txt>
+    </Pressable>
+  );
+}
+
+export function IconButton({ name, label, onPress, color, badge, selected }: { name: IconName; label: string; onPress: () => void; color?: string; badge?: boolean; selected?: boolean }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={selected === undefined ? undefined : { selected }}
+      style={({ pressed }) => [styles.icon, { opacity: pressed ? 0.5 : 1, backgroundColor: selected ? theme.tint : undefined }]}>
+      <Icon name={name} color={color} />
+      {badge ? <View style={[styles.dot, { backgroundColor: theme.accent, borderColor: theme.background }]} /> : null}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  button: { minHeight: 52, borderRadius: 12, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.sm },
+  label: { textAlign: 'center', flexShrink: 1 },
+  icon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  dot: { position: 'absolute', top: 7, right: 6, width: 12, height: 12, borderRadius: 6, borderWidth: 2 },
+});

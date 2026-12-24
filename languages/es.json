@@ -1,0 +1,5 @@
+{
+  "ios": {
+    "NSLocationWhenInUseUsageDescription": "Bus Girona usa tu ubicación para mostrarte las paradas más cercanas y, si lo activas, saber en qué bus vas."
+  }
+}

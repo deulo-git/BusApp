@@ -3,13 +3,18 @@
     "name": "Bus Girona",
     "slug": "bus-girona",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "busgirona",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "cat.sergideulofeu.busgirona"
+      "bundleIdentifier": "cat.sergideulofeu.busgirona",
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true,
+        "CFBundleDevelopmentRegion": "ca"
+      },
+      "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
@@ -19,7 +24,10 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "cat.sergideulofeu.busgirona"
+      "package": "cat.sergideulofeu.busgirona",
+      "permissions": [
+        "android.permission.SCHEDULE_EXACT_ALARM"
+      ]
     },
     "web": {
       "output": "static",
@@ -30,7 +38,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Bus Girona fa servir la teva ubicació per mostrar-te les parades més properes."
+          "locationWhenInUsePermission": "Bus Girona fa servir la teva ubicació per mostrar-te les parades més properes i, si ho actives, saber en quin bus vas."
         }
       ],
       [
@@ -40,11 +48,44 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
-      ]
+      ],
+      [
+        "expo-localization",
+        {
+          "supportedLocales": [
+            "ca",
+            "es",
+            "en"
+          ],
+          "supportsRTL": false
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "sounds": [
+            "./assets/sounds/alarm.wav"
+          ],
+          "enableRemoteNotifications": false
+        }
+      ],
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "locales": {
+      "ca": "./languages/ca.json",
+      "es": "./languages/es.json",
+      "en": "./languages/en.json"
     }
   }
 }

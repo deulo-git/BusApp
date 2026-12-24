@@ -1,17 +1,26 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Spacing, Type, useTheme } from '@/constants/theme';
+import { Spacing, useTheme } from '@/constants/theme';
 
-export function Notice({ children }: { children: string }) {
+import { Txt } from './text';
+
+export function Notice({ children, onPress }: { children: string; onPress?: () => void }) {
   const theme = useTheme();
-  return (
-    <View style={[styles.box, { backgroundColor: theme.notice }]} accessibilityRole="alert">
-      <Text style={[styles.text, { color: theme.noticeText }]}>{children}</Text>
+  const text = (
+    <Txt size={15} weight={onPress ? 'medium' : 'regular'} color={theme.noticeText}>
+      {children}
+    </Txt>
+  );
+  const box = [styles.box, { backgroundColor: theme.notice }];
+  return onPress ? (
+    <Pressable style={box} onPress={onPress} accessibilityRole="button" accessibilityLabel={children}>
+      {text}
+    </Pressable>
+  ) : (
+    <View style={box} accessibilityRole="alert">
+      {text}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  box: { padding: Spacing.md, borderRadius: 12 },
-  text: { fontSize: Type.small, lineHeight: 20 },
-});
+const styles = StyleSheet.create({ box: { paddingHorizontal: Spacing.md, paddingVertical: 14, borderRadius: 12 } });

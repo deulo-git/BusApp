@@ -1,8 +1,19 @@
+import { placesOf } from '@/lib/journeys';
 import type { Network, Route, Stop } from '@/lib/types';
 
 import raw from './network.json';
+import { interruptions } from './service-notices';
 
-export const network = raw as unknown as Network;
+const data = raw as unknown as Network;
+
+export const network: Network = {
+  ...data,
+  // The feed writes "pl. Poeta Marquina"; names start a line in the app.
+  stops: data.stops.map((s) => ({ ...s, name: s.name.charAt(0).toUpperCase() + s.name.slice(1) })),
+  interruptions: data.isSample ? [] : interruptions,
+};
+
+export const places = placesOf(network);
 
 const stopsById = new Map(network.stops.map((s) => [s.id, s]));
 const routesById = new Map(network.routes.map((r) => [r.id, r]));
@@ -13,10 +24,4 @@ export function getStop(id: string): Stop | undefined {
 
 export function getRoute(id: string): Route | undefined {
   return routesById.get(id);
-}
-
-/** Routes that serve a stop, in line-number order. */
-export function routesAtStop(stopId: string): Route[] {
-  const ids = new Set(network.patterns.filter((p) => p.stopIds.includes(stopId)).map((p) => p.routeId));
-  return network.routes.filter((r) => ids.has(r.id));
 }

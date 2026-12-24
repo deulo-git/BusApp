@@ -21,14 +21,14 @@ Abast complet de la versio 1: docs/producte.md
 - Tornar a les dades de mostra: `npm run sample-data`
 
 ## Estructura
-- `src/app/`: pantalles (index, cerca, parada/[id], linia/[id], mapa)
+- `src/app/`: pantalles; `(tabs)/` son les tres pestanyes (index, trajectes, aprop)
 - `src/components/`: components de la interficie
 - `src/lib/`: logica pura (horaris, cerca, distancies) amb tests a `src/lib/__tests__/`
 - `src/data/`: dades de la xarxa i funcions d'acces
 - `scripts/`: importacio GTFS; `scripts/__fixtures__/gtfs` es una xarxa FICTICIA (linies M1, M2) per a tests i demo
 
 ## Normes
-- Codi, noms i comentaris en angles; textos de la interficie en catala
+- Codi, noms i comentaris en angles; textos de la interficie a `src/i18n/strings.ts` (catala per defecte; castella i angles segons el dispositiu)
 - Minimalisme: cap funcio nova sense que serveixi per saber quan passa el bus. Si dubtes, pregunta.
 - La logica d'horaris va a `src/lib/` com a funcions pures, sempre amb tests
 - Hores en temps real NO disponibles: l'app ha de dir sempre que son "hores previstes segons l'horari"

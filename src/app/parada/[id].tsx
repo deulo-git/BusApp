@@ -1,80 +1,86 @@
-import { Link, Stack, useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
 
-import { DepartureList } from '@/components/departure-list';
-import { LineBadge } from '@/components/line-badge';
-import { Spacing, Type, useTheme } from '@/constants/theme';
-import { getStop, network, routesAtStop } from '@/data';
-import { useFavorites } from '@/lib/favorites';
-import { nextDepartures } from '@/lib/schedule';
+import { IconButton } from '@/components/button';
+import { BusMap } from '@/components/bus-map';
+import { BusRow } from '@/components/bus-row';
+import { Page } from '@/components/screen';
+import { Txt } from '@/components/text';
+import { useTheme } from '@/constants/theme';
+import { getStop, network } from '@/data';
+import { useI18n } from '@/i18n';
+import { punctualityText } from '@/i18n/punctuality';
+import { type Bus, useFavorites } from '@/lib/favorites';
+import { useObservations } from '@/lib/observations';
+import { punctuality } from '@/lib/punctuality';
+import { clockOf, nextDepartures, steadyInterval } from '@/lib/schedule';
 import { useNow } from '@/lib/use-now';
 
 export default function StopScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
+  const { t } = useI18n();
   const now = useNow();
   const { isFavorite, toggle } = useFavorites();
+  const { observations } = useObservations();
   const stop = getStop(id);
 
   if (!stop) {
-    return <Text style={[styles.missing, { color: theme.text }]}>No s&apos;ha trobat aquesta parada.</Text>;
+    return (
+      <Page>
+        <Txt>{t.stopNotFound}</Txt>
+      </Page>
+    );
   }
 
-  const favorite = isFavorite(stop.id);
-  const departures = nextDepartures(network, stop.id, now, { perDirection: 3 });
+  const rows = new Map<string, { bus: Bus; times: Date[] }>();
+  for (const { routeId, headsign, at } of nextDepartures(network, id, now, { perDirection: 5, horizonMinutes: 20 * 60 })) {
+    const key = `${routeId}|${headsign}`;
+    const row = rows.get(key) ?? { bus: { stopId: id, routeId, headsign }, times: [] };
+    row.times.push(at);
+    rows.set(key, row);
+  }
 
   return (
-    <ScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={styles.content}>
-      <Stack.Screen
-        options={{
-          title: stop.name,
-          headerRight: () => (
-            <Pressable
-              onPress={() => toggle(stop.id)}
-              hitSlop={12}
-              accessibilityRole="button"
-              accessibilityState={{ selected: favorite }}
-              accessibilityLabel={favorite ? 'Treure de preferides' : 'Afegir a preferides'}>
-              <Text style={[styles.star, { color: theme.accent }]}>{favorite ? '★' : '☆'}</Text>
-            </Pressable>
-          ),
-        }}
-      />
-
-      <DepartureList departures={departures} now={now} />
-      <Text style={[styles.note, { color: theme.textSecondary }]}>Hores previstes segons l&apos;horari.</Text>
-
-      <View style={styles.section}>
-        <Text style={[styles.heading, { color: theme.text }]}>Línies</Text>
-        <View style={styles.lines}>
-          {routesAtStop(stop.id).map((route) => (
-            <Link key={route.id} href={{ pathname: '/linia/[id]', params: { id: route.id } }} asChild>
-              <Pressable accessibilityRole="link" accessibilityLabel={`Veure la línia ${route.shortName}`}>
-                <LineBadge route={route} large />
-              </Pressable>
-            </Link>
-          ))}
-        </View>
+    <Page>
+      <Stack.Screen options={{ title: stop.name }} />
+      {rows.size === 0 ? <Txt muted>{t.noBuses}</Txt> : null}
+      <View>
+        {[...rows].map(([key, { bus, times }]) => {
+          const favorite = isFavorite(bus);
+          const interval = steadyInterval(times);
+          return (
+            <BusRow
+              key={key}
+              routeId={bus.routeId}
+              title={bus.headsign}
+              details={[
+                interval ? t.every(interval) : times.length > 1 ? t.thenAt(times.slice(1, 3).map(clockOf)) : null,
+                punctualityText(punctuality(observations, bus.routeId, bus.headsign, now), t),
+              ]}
+              at={times[0]}
+              now={now}
+              onPress={() => router.push({ pathname: '/linia/[id]', params: { id: bus.routeId, headsign: bus.headsign } })}>
+              <View>
+              <IconButton
+                name={favorite ? 'starOn' : 'star'}
+                label={favorite ? t.removeFavourite : t.addFavourite}
+                color={favorite ? theme.accent : theme.textSecondary}
+                selected={favorite}
+                onPress={() => toggle(bus)}
+              />
+              <IconButton name="expand" label={t.bigCounter} onPress={() => router.push({ pathname: '/comptador', params: bus })} />
+              </View>
+            </BusRow>
+          );
+        })}
       </View>
-
-      <MapView
-        style={styles.map}
-        initialRegion={{ latitude: stop.lat, longitude: stop.lon, latitudeDelta: 0.006, longitudeDelta: 0.006 }}
-        accessibilityLabel={`Mapa amb la ubicació de ${stop.name}`}>
-        <Marker coordinate={{ latitude: stop.lat, longitude: stop.lon }} title={stop.name} />
-      </MapView>
-    </ScrollView>
+      <Txt size="small" muted>
+        {t.scheduled}
+      </Txt>
+      <BusMap style={styles.map} stops={[stop]} center={{ lat: stop.lat, lon: stop.lon, span: 0.006 }} label={t.stopMap(stop.name)} />
+    </Page>
   );
 }
 
-const styles = StyleSheet.create({
-  content: { padding: Spacing.md, gap: Spacing.md, paddingBottom: Spacing.xl },
-  star: { fontSize: 28 },
-  note: { fontSize: Type.small },
-  section: { gap: Spacing.sm },
-  heading: { fontSize: Type.heading, fontWeight: '700' },
-  lines: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
-  map: { height: 200, borderRadius: 16 },
-  missing: { padding: Spacing.md, fontSize: Type.body },
-});
+const styles = StyleSheet.create({ map: { height: 220, borderRadius: 12, overflow: 'hidden' } });
