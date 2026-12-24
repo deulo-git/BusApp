@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Keyboard, Pressable, ScrollView, SectionList, type StyleProp, StyleSheet, View, type ViewStyle, useWindowDimensions } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BusMap } from '@/components/bus-map';
@@ -12,6 +13,7 @@ import { RideMap } from '@/components/ride-map';
 import { SearchField, useTyping } from '@/components/search-field';
 import { StopLegend, StopMark } from '@/components/stop-mark';
 import { Txt } from '@/components/text';
+import { Motion } from '@/constants/motion';
 import { Spacing, useTheme } from '@/constants/theme';
 import { getStop, network, places } from '@/data';
 import { useI18n } from '@/i18n';
@@ -42,6 +44,7 @@ const walkMs = (meters: number) => walkMinutes(meters) * 60000;
 /**
  * Two questions, answered on the map or on the list: where to, and then from which stop.
  * Once one is answered, the other only offers stops with a direct bus.
+ * Touching a question shows its stops; touching it again hides them.
  */
 export default function NewJourney() {
   const theme = useTheme();
@@ -55,7 +58,8 @@ export default function NewJourney() {
   const now = useNow();
   const [from, setFrom] = useState<Place | null>(null);
   const [to, setTo] = useState<Place | null>(null);
-  const [step, setStep] = useState<Step>('to');
+  /** The question being answered, if any: its stops are in sight. */
+  const [step, setStep] = useState<Step | null>('to');
   const [query, setQuery] = useState('');
   const { typing, stop: stopTyping, onFocus, onBlur } = useTyping(query);
   /** Metres to `from`, when it was picked from the nearest ones. */
@@ -76,7 +80,7 @@ export default function NewJourney() {
     [direct, query, nicknames],
   );
 
-  const done = from !== null && to !== null;
+  const done = from !== null && to !== null && step === null;
   const choosingNear = step === 'from' && !query.trim();
   const sections: { title: string; data: Option[] }[] = (
     choosingNear && near.length > 0
@@ -111,13 +115,22 @@ export default function NewJourney() {
       setFrom(place);
       setWalk(distance);
     }
-    setStep(step === 'to' ? 'from' : 'to');
+    // The other question comes next, unless it was answered before.
+    setStep(other ? null : step === 'to' ? 'from' : 'to');
   };
-  const edit = (next: Step) => {
+  const toggle = (which: Step) => {
+    Keyboard.dismiss();
+    stopTyping();
     setQuery('');
-    if (next === 'from') setFrom(null);
-    else setTo(null);
-    setStep(next);
+    setStep(step === which ? null : which);
+  };
+  const empty = (which: Step) => {
+    setQuery('');
+    if (which === 'from') {
+      setFrom(null);
+      setWalk(undefined);
+    } else setTo(null);
+    setStep(which);
   };
   const save = () => {
     if (!from || !to) return;
@@ -135,40 +148,52 @@ export default function NewJourney() {
     setFrom(to);
     setTo(from);
     setWalk(undefined);
-    if (!done) setStep(step === 'to' ? 'from' : 'to');
+    if (step) setStep(step === 'to' ? 'from' : 'to');
   };
 
   const field = (which: Step, label: string, place: Place | null) => {
-    const active = !done && step === which;
+    const active = step === which;
     if (active) {
       return (
+        // Touching any of it hides the stops, except the text being typed.
         <View style={[styles.field, { backgroundColor: theme.tint }]}>
-          <View style={styles.fill}>
-            <Txt size="small" weight="medium" color={theme.accent}>
-              {label}
-            </Txt>
-            <SearchField bare label={label} placeholder={t.searchStop} value={query} onChangeText={setQuery} onFocus={onFocus} onBlur={onBlur} />
+          {/* Behind and not around: on the web, a touch on the text would count for both. */}
+          <Pressable onPress={() => toggle(which)} accessible={false} tabIndex={-1} aria-hidden style={StyleSheet.absoluteFill} />
+          <View style={[styles.fill, styles.through]}>
+            <View style={styles.untouchable}>
+              <Txt size="small" weight="medium" color={theme.accent}>
+                {label}
+              </Txt>
+            </View>
+            <SearchField bare label={label} placeholder={place ? nameOf(place.name) : t.searchStop} value={query} onChangeText={setQuery} onFocus={onFocus} onBlur={onBlur} />
           </View>
-          <Icon name="search" size={20} color={theme.accent} />
+          <IconButton name="up" label={t.hideStops} color={theme.accent} onPress={() => toggle(which)} />
         </View>
       );
     }
     return (
-      <Pressable
-        onPress={() => edit(which)}
-        accessibilityRole="button"
-        accessibilityLabel={`${label} ${place ? nameOf(place.name) : t.chooseStop}`}
-        style={({ pressed }) => [styles.field, { opacity: pressed ? 0.6 : 1 }]}>
-        <View style={styles.fill}>
+      <View style={styles.field}>
+        <Pressable
+          onPress={() => toggle(which)}
+          accessibilityRole="button"
+          accessibilityLabel={`${label} ${place ? nameOf(place.name) : t.chooseStop}`}
+          accessibilityState={{ expanded: false }}
+          style={({ pressed }) => [styles.closed, { opacity: pressed ? 0.6 : 1 }]}>
           <Txt size="small" muted>
             {label}
           </Txt>
           <Txt weight={place ? 'semibold' : 'regular'} muted={!place} numberOfLines={1}>
             {place ? nameOf(place.name) : t.chooseStop}
           </Txt>
-        </View>
-        {place ? <Icon name="close" size={20} color={theme.textSecondary} /> : null}
-      </Pressable>
+        </Pressable>
+        {place ? (
+          <IconButton name="close" label={`${t.remove}: ${nameOf(place.name)}`} color={theme.textSecondary} onPress={() => empty(which)} />
+        ) : (
+          <View style={styles.chevron}>
+            <Icon name="down" color={theme.textSecondary} />
+          </View>
+        )}
+      </View>
     );
   };
 
@@ -305,10 +330,10 @@ export default function NewJourney() {
 
   return wide ? (
     <View style={[styles.wide, { backgroundColor: theme.background }]}>
-      {map}
+      {step || done ? map : null}
       <View style={styles.fill}>
         {top}
-        {list}
+        {step || done ? list : null}
         {footer}
       </View>
     </View>
@@ -316,8 +341,12 @@ export default function NewJourney() {
     <View style={[styles.fill, { backgroundColor: theme.background }]}>
       {top}
       {/* The keyboard takes its place while typing. */}
-      {typing || done ? null : map}
-      {list}
+      {step || done ? (
+        <Animated.View key={done ? 'done' : 'choosing'} entering={Motion.contentIn} style={styles.fill}>
+          {typing || done ? null : map}
+          {list}
+        </Animated.View>
+      ) : null}
       {footer}
     </View>
   );
@@ -347,9 +376,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
-    paddingHorizontal: Spacing.sm,
+    paddingLeft: Spacing.sm,
     paddingVertical: Spacing.sm,
   },
+  closed: { flex: 1, alignSelf: 'stretch', justifyContent: 'center' },
+  through: { pointerEvents: 'box-none' },
+  untouchable: { pointerEvents: 'none' },
+  chevron: { width: 44, alignItems: 'center', pointerEvents: 'none' },
   divider: { height: 1, marginVertical: Spacing.xs },
   /** A little less than the list, which also says how far each stop is. */
   map: { flex: 0.8, marginHorizontal: Spacing.lg, borderRadius: 16, overflow: 'hidden' },

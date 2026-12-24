@@ -10,7 +10,6 @@ import { Txt } from '@/components/text';
 import { network, places } from '@/data';
 import { useI18n } from '@/i18n';
 import { type Journey, useJourneys } from '@/lib/favorites';
-import { useGestureHint } from '@/lib/gesture-hint';
 import { feelRemoved } from '@/lib/haptics';
 import { directRides, originsFor } from '@/lib/journeys';
 import { clockOf, steadyInterval } from '@/lib/schedule';
@@ -22,8 +21,7 @@ export default function Journeys() {
   const { t } = useI18n();
   const now = useNow();
   const { nameOf, officialUnder } = useStopNames();
-  const { journeys, remove } = useJourneys();
-  const hint = useGestureHint();
+  const { journeys, loaded, remove } = useJourneys();
   const removeIt = (journey: Journey) => {
     const undo = remove(journey);
     feelRemoved();
@@ -39,8 +37,8 @@ export default function Journeys() {
   return (
     <Page>
       <HomeNotices now={now} />
-      {rows.length === 0 ? (
-        <Empty title={t.journeysEmpty} body={t.journeysHint} action={create} />
+      {!loaded ? null : rows.length === 0 ? (
+        <Empty title={t.journeysEmpty} action={create} />
       ) : (
         <>
           <View>
@@ -77,11 +75,6 @@ export default function Journeys() {
           <Button {...create} />
         </>
       )}
-      {hint && rows.length > 0 ? (
-        <Txt size="small" muted>
-          {t.gestureHint}
-        </Txt>
-      ) : null}
       <Txt size="small" muted>
         {t.scheduled}
       </Txt>

@@ -73,16 +73,13 @@ export default function SettingsScreen() {
           <AlarmStepper />
         </Row>
         <Toggle label={t.alarmSound} value={settings.alarmSound} onChange={(alarmSound) => update({ alarmSound })} />
-        <Txt size="small" muted>
-          {t.alarmHelp}
-        </Txt>
         {inexact ? <Button label={t.exactAlarms} onPress={allowExact} /> : null}
         <Button label={t.testSound} icon="bell" kind="outline" onPress={() => playAlarm(true)} />
       </Section>
       <Section title={t.punctuality}>
         <Toggle label={t.rideDetection} value={settings.rideDetection} onChange={(rideDetection) => update({ rideDetection })} />
         <Txt size="small" muted>
-          {t.rideHelp}
+          {t.ridePrivacy}
         </Txt>
         <Txt>{t.busesSeen(observations.length)}</Txt>
         {observations.length > 0 ? <Button label={t.clearSeen} kind="outline" onPress={clear} /> : null}

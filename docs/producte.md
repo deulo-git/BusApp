@@ -27,7 +27,7 @@ Gent que es mou cada dia amb el bus urbà de Girona. Les preferides són el cent
 11. Etiqueta "hores previstes segons l'horari"
 12. Horaris sense connexió
 13. Àlies: cada usuari pot posar el seu nom a una parada o a un trajecte. Es desa només al mòbil
-14. Gestos als preferits i trajectes: lliscar a l'esquerra per treure (amb «Desfer»), a la dreta per posar l'alarma (només preferits) i mantenir premut per veure totes les opcions. Són dreceres: tot es pot fer també amb botons
+14. Gestos als preferits i trajectes: lliscar només ensenya el botó, i cal tocar-lo perquè faci res: a l'esquerra, treure (amb «Desfer»); a la dreta, l'alarma (només preferits). Mantenir premut obre totes les opcions. Són dreceres: tot es pot fer també amb botons
 15. Idioma: el del mòbil, o català, castellà o anglès des de Configuració
 16. Horari de cada línia per dies, per a les dues setmanes següents (festius inclosos)
 17. Mapes de recorregut amb tres marques: parada inicial, intermèdies i final

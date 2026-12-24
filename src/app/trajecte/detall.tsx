@@ -49,7 +49,6 @@ export default function JourneyScreen() {
         <NicknameForm
           label={t.journeyNickname}
           example={t.journeyNicknameExample}
-          help={t.journeyNicknameHelp}
           value={name}
           onSave={(value) => {
             rename({ from: params.from, to: params.to }, value);

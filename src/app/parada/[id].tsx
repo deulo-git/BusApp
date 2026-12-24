@@ -63,7 +63,6 @@ export default function StopScreen() {
           <NicknameForm
             label={t.nickname}
             example={t.nicknameExample}
-            help={t.nicknameHelp}
             value={nicknameOf(stop.name)}
             onSave={(value) => {
               rename(stop.name, value);

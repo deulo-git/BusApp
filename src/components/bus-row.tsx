@@ -7,7 +7,6 @@ import { getRoute } from '@/data';
 import { notices } from '@/data/service-notices';
 import { useI18n } from '@/i18n';
 import { isAffected } from '@/lib/notices';
-import { markGestureUsed } from '@/lib/gesture-hint';
 import { feelMenu } from '@/lib/haptics';
 import { formatWait, isAnotherDay } from '@/lib/schedule';
 
@@ -32,7 +31,7 @@ type Props = {
   href?: Href;
   /** On holding the row. */
   menu?: RowAction[];
-  /** On dragging it to a side. */
+  /** The button that dragging it to a side uncovers. */
   toLeft?: RowAction;
   toRight?: RowAction;
   /** Buttons at the end of the row. */
@@ -125,10 +124,7 @@ export function BusRow({ routeId, title, towards, details, at, now, onPress, hre
               key={action.label}
               icon={sfSymbol(action.icon)}
               destructive={action.destructive}
-              onPress={() => {
-                markGestureUsed();
-                action.onPress();
-              }}>
+              onPress={action.onPress}>
               {action.label}
             </Link.MenuAction>
           ))}
@@ -142,7 +138,6 @@ export function BusRow({ routeId, title, towards, details, at, now, onPress, hre
           menu
             ? () => {
                 feelMenu();
-                markGestureUsed();
                 setOpen(true);
               }
             : undefined

@@ -52,11 +52,6 @@ function NoticeItem({ notice, today }: { notice: Notice; today: string }) {
             )}
         </View>
       ) : null}
-      {day ? (
-        <Txt size="small" muted>
-          {t.touchLine}
-        </Txt>
-      ) : null}
       {notice.body ? <Txt>{notice.body[language]}</Txt> : null}
       {effects.map((e) => (
         <View key={e.date} style={styles.day}>

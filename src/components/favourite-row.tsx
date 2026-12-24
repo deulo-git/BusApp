@@ -16,7 +16,7 @@ import { useBusAlarm } from '@/lib/use-bus-alarm';
 import { IconButton } from './button';
 import { BusRow } from './bus-row';
 
-/** A favourite bus. Dragged to the left it goes away; to the right it sets the alarm; held, it opens the menu. */
+/** A favourite bus. Dragged to the left it offers to go away; to the right, the alarm; held, it opens the menu. */
 export function FavouriteRow({ bus, times, now }: { bus: Bus; times: Date[]; now: Date }) {
   const { t } = useI18n();
   const { remove } = useFavorites();
@@ -60,7 +60,7 @@ export function FavouriteRow({ bus, times, now }: { bus: Bus; times: Date[]; now
       at={times[0]}
       now={now}
       href={{ pathname: '/parada/[id]', params: { id: bus.stopId } }}
-      toRight={{ ...alarmAction, label: t.alarm }}
+      toRight={{ ...alarmAction, label: alarm ? t.remove : t.alarm }}
       toLeft={{ label: t.remove, icon: 'trash', destructive: true, onPress: removeIt }}
       menu={[
         { label: t.bigCounter, icon: 'expand', onPress: openCounter },

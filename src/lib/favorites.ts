@@ -22,7 +22,10 @@ const journeys = createStore<Journey[]>('journeys:v1', [], (saved) =>
 
 export function useFavorites() {
   const list = buses.use();
+  const loaded = buses.useLoaded();
   return {
+    /** Before this, an empty list only means that it has not been read yet. */
+    loaded,
     buses: list,
     isFavorite: (bus: Bus) => list.some((b) => sameBus(b, bus)),
     /** Returns the undo. */
@@ -36,7 +39,9 @@ export function useFavorites() {
 
 export function useJourneys() {
   const list = journeys.use();
+  const loaded = journeys.useLoaded();
   return {
+    loaded,
     journeys: list,
     nameOfJourney: (journey: Journey) => list.find((j) => sameJourney(j, journey))?.name,
     /** An empty name takes it away. */

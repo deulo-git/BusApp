@@ -9,15 +9,13 @@ import { Txt } from '@/components/text';
 import { network } from '@/data';
 import { useI18n } from '@/i18n';
 import { useFavorites } from '@/lib/favorites';
-import { useGestureHint } from '@/lib/gesture-hint';
 import { nextDepartures } from '@/lib/schedule';
 import { useNow } from '@/lib/use-now';
 
 export default function Favourites() {
   const { t } = useI18n();
   const now = useNow();
-  const { buses } = useFavorites();
-  const hint = useGestureHint();
+  const { buses, loaded } = useFavorites();
 
   const rows = buses
     .map((bus) => ({
@@ -29,10 +27,9 @@ export default function Favourites() {
   return (
     <Page>
       <HomeNotices now={now} />
-      {rows.length === 0 ? (
+      {!loaded ? null : rows.length === 0 ? (
         <Empty
           title={t.favouritesEmpty}
-          body={t.favouritesHint}
           action={{ label: t.searchStopOrLine, icon: 'search', onPress: () => router.push('/cerca') }}
         />
       ) : (
@@ -42,11 +39,6 @@ export default function Favourites() {
           ))}
         </View>
       )}
-      {hint && rows.length > 0 ? (
-        <Txt size="small" muted>
-          {t.gestureHint}
-        </Txt>
-      ) : null}
       <Txt size="small" muted>
         {t.scheduled}
       </Txt>

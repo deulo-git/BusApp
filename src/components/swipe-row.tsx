@@ -1,11 +1,10 @@
-import { type ReactNode, useRef } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet } from 'react-native';
 import Swipeable, { SwipeDirection, type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated from 'react-native-reanimated';
 
 import { Motion } from '@/constants/motion';
 import { Spacing, useTheme } from '@/constants/theme';
-import { markGestureUsed } from '@/lib/gesture-hint';
 
 import type { RowAction } from './action-menu';
 import { Icon } from './icon';
@@ -13,22 +12,45 @@ import { Txt } from './text';
 
 const PANEL = 112;
 
+/** Only one row stays open at a time. */
+let openRow: SwipeableMethods | null = null;
+
 /**
- * A row that does something when dragged far enough to a side. It acts on letting go, so
- * whatever it does must offer an undo, and be reachable without the gesture too.
+ * A row that shows a button when dragged to a side, and stays open until the button or the
+ * row is touched. Dragging alone never does anything. The same must be reachable without it.
  */
 export function SwipeRow({ toLeft, toRight, onDrag, children }: { toLeft?: RowAction; toRight?: RowAction; onDrag: () => void; children: ReactNode }) {
   const theme = useTheme();
   const ref = useRef<SwipeableMethods>(null);
-  const panel = ({ label, icon, destructive }: RowAction, side: 'flex-start' | 'flex-end') => {
+  const [open, setOpen] = useState<'flex-start' | 'flex-end' | null>(null);
+  useEffect(() => {
+    const row = ref.current;
+    return () => {
+      if (openRow === row) openRow = null;
+    };
+  }, []);
+
+  const panel = ({ label, icon, destructive, onPress }: RowAction, side: 'flex-start' | 'flex-end') => {
     const color = destructive ? theme.onDanger : theme.onAccent;
+    const shown = open === side;
     return (
-      <View style={[styles.panel, { alignItems: 'center', alignSelf: side, backgroundColor: destructive ? theme.danger : theme.accent }]} aria-hidden>
+      <Pressable
+        onPress={() => {
+          ref.current?.close();
+          onPress();
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        // Under the row until it is dragged: not for the keyboard nor for screen readers.
+        focusable={shown}
+        aria-hidden={!shown}
+        importantForAccessibility={shown ? 'yes' : 'no-hide-descendants'}
+        style={({ pressed }) => [styles.panel, { alignSelf: side, backgroundColor: destructive ? theme.danger : theme.accent }, pressed ? styles.pressed : null]}>
         <Icon name={icon} color={color} />
         <Txt size="small" weight="semibold" color={color} numberOfLines={1}>
           {label}
         </Txt>
-      </View>
+      </Pressable>
     );
   };
   return (
@@ -37,21 +59,26 @@ export function SwipeRow({ toLeft, toRight, onDrag, children }: { toLeft?: RowAc
         ref={ref}
         overshootLeft={false}
         overshootRight={false}
-        leftThreshold={PANEL * 0.75}
-        rightThreshold={PANEL * 0.75}
+        leftThreshold={PANEL * 0.4}
+        rightThreshold={PANEL * 0.4}
         // Past this the list no longer scrolls: less would take over a crooked scroll.
         dragOffsetFromLeft={20}
         dragOffsetFromRight={-20}
         renderLeftActions={toRight ? () => panel(toRight, 'flex-start') : undefined}
         renderRightActions={toLeft ? () => panel(toLeft, 'flex-end') : undefined}
         onSwipeableOpenStartDrag={onDrag}
+        onSwipeableCloseStartDrag={onDrag}
         onSwipeableWillOpen={(direction) => {
           onDrag();
-          const action = direction === SwipeDirection.RIGHT ? toRight : toLeft;
-          markGestureUsed();
-          // A row about to go stays open. Let the gesture end first: it may take the row with it.
-          if (!action?.destructive) ref.current?.close();
-          setTimeout(() => action?.onPress(), 100);
+          if (openRow !== ref.current) openRow?.close();
+          openRow = ref.current;
+          setOpen(direction === SwipeDirection.RIGHT ? 'flex-start' : 'flex-end');
+        }}
+        onSwipeableWillClose={() => {
+          // The touch that closes the row must not open its screen too.
+          onDrag();
+          if (openRow === ref.current) openRow = null;
+          setOpen(null);
         }}
         childrenContainerStyle={{ backgroundColor: theme.background }}>
         {children}
@@ -61,5 +88,6 @@ export function SwipeRow({ toLeft, toRight, onDrag, children }: { toLeft?: RowAc
 }
 
 const styles = StyleSheet.create({
-  panel: { width: PANEL, height: '100%', justifyContent: 'center', gap: Spacing.xs },
+  panel: { width: PANEL, height: '100%', alignItems: 'center', justifyContent: 'center', gap: Spacing.xs },
+  pressed: { opacity: 0.8 },
 });
