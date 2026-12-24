@@ -5,8 +5,9 @@ import MapView, { Marker, Polyline } from 'react-native-maps';
 
 import { LineBadge } from '@/components/line-badge';
 import { Spacing, Type, useTheme } from '@/constants/theme';
-import { getRoute, getStop, network, patternsForRoute } from '@/data';
-import { formatClock, timetableForDay } from '@/lib/schedule';
+import { getRoute, getStop, network } from '@/data';
+import { directionsForDay } from '@/lib/lines';
+import { formatClock } from '@/lib/schedule';
 import { useNow } from '@/lib/use-now';
 
 export default function LineScreen() {
@@ -14,20 +15,19 @@ export default function LineScreen() {
   const theme = useTheme();
   const now = useNow();
   const route = getRoute(id);
-  // Busiest direction first.
-  const patterns = patternsForRoute(id).sort((a, b) => b.trips.length - a.trips.length);
-  const [index, setIndex] = useState(0);
+  const directions = directionsForDay(network, id, now);
+  const [selected, setSelected] = useState<string | null>(null);
 
-  if (!route || patterns.length === 0) {
+  if (!route || directions.length === 0) {
     return <Text style={[styles.missing, { color: theme.text }]}>No s&apos;ha trobat aquesta línia.</Text>;
   }
 
-  const pattern = patterns[Math.min(index, patterns.length - 1)];
+  const direction = directions.find((d) => d.headsign === selected) ?? directions[0];
+  const pattern = direction.main;
   const stops = pattern.stopIds.map(getStop).filter((s) => s !== undefined);
   const line = pattern.shape.length > 1
     ? pattern.shape.map(([latitude, longitude]) => ({ latitude, longitude }))
     : stops.map((s) => ({ latitude: s.lat, longitude: s.lon }));
-  const times = timetableForDay(network, pattern.id, now);
   const nowSeconds = now.getHours() * 3600 + now.getMinutes() * 60;
 
   return (
@@ -39,20 +39,21 @@ export default function LineScreen() {
         <Text style={[styles.longName, { color: theme.text }]}>{route.longName}</Text>
       </View>
 
-      {patterns.length > 1 ? (
+      {directions.length > 1 ? (
         <View style={styles.directions} accessibilityRole="tablist">
-          {patterns.map((p, i) => (
+          {directions.map((d) => (
             <Pressable
-              key={p.id}
-              onPress={() => setIndex(i)}
+              key={d.headsign}
+              onPress={() => setSelected(d.headsign)}
               accessibilityRole="tab"
-              accessibilityState={{ selected: i === index }}
+              accessibilityLabel={`Cap a ${d.headsign}`}
+              accessibilityState={{ selected: d === direction }}
               style={[
                 styles.direction,
-                { backgroundColor: i === index ? theme.text : theme.card },
+                { backgroundColor: d === direction ? theme.text : theme.card },
               ]}>
-              <Text style={[styles.directionText, { color: i === index ? theme.background : theme.text }]} numberOfLines={1}>
-                Cap a {p.headsign}
+              <Text style={[styles.directionText, { color: d === direction ? theme.background : theme.text }]} numberOfLines={1}>
+                Cap a {d.headsign}
               </Text>
             </Pressable>
           ))}
@@ -60,6 +61,7 @@ export default function LineScreen() {
       ) : null}
 
       <MapView
+        key={pattern.id} // initialRegion only applies on mount
         style={styles.map}
         initialRegion={{
           latitude: (Math.min(...line.map((c) => c.latitude)) + Math.max(...line.map((c) => c.latitude))) / 2,
@@ -69,13 +71,18 @@ export default function LineScreen() {
         }}
         accessibilityLabel={`Mapa del recorregut de la línia ${route.shortName}`}>
         <Polyline coordinates={line} strokeColor={`#${route.color}`} strokeWidth={4} />
-        {stops.map((s) => (
-          <Marker key={s.id} coordinate={{ latitude: s.lat, longitude: s.lon }} title={s.name} pinColor={`#${route.color}`} />
+        {stops.map((s, i) => (
+          <Marker key={`${s.id}-${i}`} coordinate={{ latitude: s.lat, longitude: s.lon }} title={s.name} pinColor={`#${route.color}`} />
         ))}
       </MapView>
 
       <View style={styles.section}>
         <Text style={[styles.heading, { color: theme.text }]}>Parades</Text>
+        {direction.hasVariants ? (
+          <Text style={[styles.note, { color: theme.textSecondary }]}>
+            Recorregut més habitual avui. Alguns busos en fan un de diferent.
+          </Text>
+        ) : null}
         {stops.map((s, i) => (
           <Pressable
             key={`${s.id}-${i}`}
@@ -88,11 +95,14 @@ export default function LineScreen() {
         ))}
       </View>
 
-      <View style={styles.section}>
-        <Text style={[styles.heading, { color: theme.text }]}>Sortides d&apos;avui des de {stops[0]?.name}</Text>
-        {times.length === 0 ? (
-          <Text style={[styles.note, { color: theme.textSecondary }]}>Avui no hi ha servei en aquest sentit.</Text>
-        ) : (
+      {direction.origins.length === 0 ? (
+        <Text style={[styles.note, { color: theme.textSecondary }]}>Avui no hi ha servei en aquesta línia.</Text>
+      ) : null}
+      {direction.origins.map(({ stopId, times }) => (
+        <View key={stopId} style={styles.section}>
+          <Text style={[styles.heading, { color: theme.text }]}>
+            Sortides d&apos;avui des de {getStop(stopId)?.name}
+          </Text>
           <View style={styles.times}>
             {times.map((t, i) => (
               <Text
@@ -102,8 +112,9 @@ export default function LineScreen() {
               </Text>
             ))}
           </View>
-        )}
-      </View>
+        </View>
+      ))}
+      <Text style={[styles.note, { color: theme.textSecondary }]}>Hores previstes segons l&apos;horari.</Text>
     </ScrollView>
   );
 }

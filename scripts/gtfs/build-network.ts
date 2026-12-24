@@ -1,3 +1,5 @@
+import { toGtfsDate } from '../../src/lib/schedule';
+import { normalize } from '../../src/lib/search';
 import type { Network, Pattern, Route, Service, Stop, Trip } from '../../src/lib/types';
 
 /** Minimal RFC 4180 CSV parser: quotes, escaped quotes, CRLF and a UTF-8 BOM. */
@@ -74,6 +76,7 @@ function optional(files: GtfsFiles, name: string): Record<string, string>[] {
 /**
  * Turns raw GTFS text files into the compact Network the app ships.
  * Trips with the same route, direction, headsign and stop sequence are grouped into one pattern.
+ * Services that ended before `generatedAt` are dropped, with their trips.
  */
 export function buildNetwork(files: GtfsFiles, generatedAt = new Date().toISOString()): Network {
   const stopsRaw = required(files, 'stops.txt');
@@ -89,7 +92,7 @@ export function buildNetwork(files: GtfsFiles, generatedAt = new Date().toISOStr
     .filter((s) => !s.location_type || s.location_type === '0')
     .map((s) => ({
       id: s.stop_id,
-      name: s.stop_name,
+      name: s.stop_name.replace(/\s+/g, ' '),
       lat: Number(s.stop_lat),
       lon: Number(s.stop_lon),
     }));
@@ -129,6 +132,11 @@ export function buildNetwork(files: GtfsFiles, generatedAt = new Date().toISOStr
     if (cd.exception_type === '2') service.removed.push(cd.date);
   }
 
+  const today = toGtfsDate(new Date(generatedAt));
+  for (const [id, service] of Object.entries(services)) {
+    if (lastServiceDate(service) < today) delete services[id];
+  }
+
   // Shapes.
   const shapePoints = new Map<string, { seq: number; lat: number; lon: number }[]>();
   for (const p of shapesRaw) {
@@ -155,12 +163,15 @@ export function buildNetwork(files: GtfsFiles, generatedAt = new Date().toISOStr
   // Patterns.
   const patterns = new Map<string, Pattern>();
   const routeById = new Map(routes.map((r) => [r.id, r]));
+  const spelling = headsignSpelling(tripsRaw);
   for (const t of tripsRaw) {
+    if (!services[t.service_id]) continue;
     const stopTimes = timesByTrip.get(t.trip_id);
     if (!stopTimes || stopTimes.length < 2 || !routeById.has(t.route_id)) continue;
     stopTimes.sort((a, b) => a.seq - b.seq);
     const stopIds = stopTimes.map((s) => s.stopId);
-    const headsign = t.trip_headsign || lastStopName(stops, stopIds);
+    const headsign =
+      spelling.get(headsignKey(t.route_id, t.trip_headsign)) || lastStopName(stops, stopIds);
     const key = [t.route_id, t.direction_id ?? '', headsign, stopIds.join('>')].join('|');
 
     let pattern = patterns.get(key);
@@ -185,8 +196,7 @@ export function buildNetwork(files: GtfsFiles, generatedAt = new Date().toISOStr
 
   const usedStopIds = new Set([...patterns.values()].flatMap((p) => p.stopIds));
   const validUntil = Object.values(services)
-    .flatMap((s) => [s.end, ...s.added])
-    .filter((d) => d !== '00000000')
+    .map(lastServiceDate)
     .sort()
     .at(-1) ?? '00000000';
 
@@ -201,6 +211,28 @@ export function buildNetwork(files: GtfsFiles, generatedAt = new Date().toISOStr
     patterns: [...patterns.values()],
     services,
   };
+}
+
+/** Last date a service can run, or '00000000' if it never does. */
+function lastServiceDate(service: Service): string {
+  const dates = service.days.some(Boolean) ? [service.end, ...service.added] : service.added;
+  return dates.reduce((last, date) => (date > last ? date : last), '00000000');
+}
+
+function headsignKey(routeId: string, headsign = ''): string {
+  return `${routeId}|${normalize(headsign)}`;
+}
+
+/** The feed mixes "Montjuic" and "Montjuïc": keep the spelling with most accents. */
+function headsignSpelling(trips: Record<string, string>[]): Map<string, string> {
+  const accents = (text: string) => text.normalize('NFD').length - text.length;
+  const best = new Map<string, string>();
+  for (const { route_id, trip_headsign = '' } of trips) {
+    const key = headsignKey(route_id, trip_headsign);
+    const current = best.get(key);
+    if (current === undefined || accents(trip_headsign) > accents(current)) best.set(key, trip_headsign);
+  }
+  return best;
 }
 
 function lastStopName(stops: Stop[], stopIds: string[]): string {

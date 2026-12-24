@@ -15,9 +15,10 @@ export function DepartureList({ departures, now }: { departures: Departure[]; no
 
   const rows = new Map<string, Row>();
   for (const d of departures) {
-    const row = rows.get(d.patternId) ?? { key: d.patternId, routeId: d.routeId, headsign: d.headsign, times: [] };
+    const key = `${d.routeId}|${d.headsign}`;
+    const row = rows.get(key) ?? { key, routeId: d.routeId, headsign: d.headsign, times: [] };
     row.times.push(d.at);
-    rows.set(d.patternId, row);
+    rows.set(key, row);
   }
 
   if (rows.size === 0) {

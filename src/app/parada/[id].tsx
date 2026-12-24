@@ -22,7 +22,7 @@ export default function StopScreen() {
   }
 
   const favorite = isFavorite(stop.id);
-  const departures = nextDepartures(network, stop.id, now, { perPattern: 3 });
+  const departures = nextDepartures(network, stop.id, now, { perDirection: 3 });
 
   return (
     <ScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={styles.content}>

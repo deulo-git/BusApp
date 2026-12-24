@@ -5,11 +5,19 @@ import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 import { LineBadge } from '@/components/line-badge';
 import { Spacing, Type, useTheme } from '@/constants/theme';
 import { network } from '@/data';
+import { linesFromStop } from '@/lib/lines';
 import { search } from '@/lib/search';
 
 type Item =
   | { kind: 'route'; id: string; route: (typeof network.routes)[number] }
-  | { kind: 'stop'; id: string; stop: (typeof network.stops)[number] };
+  | { kind: 'stop'; id: string; stop: (typeof network.stops)[number]; lines: string };
+
+/** "L1 Avellaneda · L5 Aiguaviva, Germans Sàbat": tells apart stops that share a name. */
+function describeLines(stopId: string): string {
+  return linesFromStop(network, stopId)
+    .map(({ route, headsigns }) => `${route.shortName} ${headsigns.join(', ')}`)
+    .join(' · ');
+}
 
 export default function Search() {
   const theme = useTheme();
@@ -19,7 +27,7 @@ export default function Search() {
     const { routes, stops } = search(network, query);
     return [
       ...routes.map((route) => ({ kind: 'route' as const, id: `r-${route.id}`, route })),
-      ...stops.map((stop) => ({ kind: 'stop' as const, id: `s-${stop.id}`, stop })),
+      ...stops.map((stop) => ({ kind: 'stop' as const, id: `s-${stop.id}`, stop, lines: describeLines(stop.id) })),
     ];
   }, [query]);
 
@@ -48,6 +56,11 @@ export default function Search() {
         renderItem={({ item }) => (
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel={
+              item.kind === 'route'
+                ? `Línia ${item.route.shortName}, ${item.route.longName}`
+                : `Parada ${item.stop.name}. ${item.lines}`
+            }
             onPress={() =>
               item.kind === 'route'
                 ? router.replace({ pathname: '/linia/[id]', params: { id: item.route.id } })
@@ -60,7 +73,14 @@ export default function Search() {
                 <Text style={[styles.label, { color: theme.text }]}>{item.route.longName}</Text>
               </>
             ) : (
-              <Text style={[styles.label, { color: theme.text }]}>{item.stop.name}</Text>
+              <View style={styles.stop}>
+                <Text style={[styles.name, { color: theme.text }]}>{item.stop.name}</Text>
+                {item.lines ? (
+                  <Text style={[styles.lines, { color: theme.textSecondary }]} numberOfLines={2}>
+                    {item.lines}
+                  </Text>
+                ) : null}
+              </View>
             )}
           </Pressable>
         )}
@@ -80,5 +100,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   label: { fontSize: Type.body, flex: 1 },
+  stop: { flex: 1, gap: 2 },
+  name: { fontSize: Type.body },
+  lines: { fontSize: Type.small },
   empty: { fontSize: Type.body, paddingTop: Spacing.md },
 });

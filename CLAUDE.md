@@ -17,7 +17,7 @@ Abast complet de la versio 1: docs/producte.md
 - Tests: `npm test`
 - Tipus: `npm run typecheck`
 - Lint: `npm run lint`
-- Importar GTFS real: desar el zip com `data/gtfs.zip` i `npm run import-gtfs`
+- Importar GTFS real: desar el zip com `data/gtfs.zip` i `npm run import-gtfs` (o `npm run import-gtfs -- <zip o carpeta>`)
 - Tornar a les dades de mostra: `npm run sample-data`
 
 ## Estructura
@@ -39,4 +39,6 @@ Abast complet de la versio 1: docs/producte.md
 ## Particularitats GTFS
 - Les hores poden passar de 24:00:00 (expedicions despres de mitjanit del dia de servei anterior)
 - `calendar_dates.txt` afegeix o treu serveis en dates concretes (festius)
+- El feed de TMG no porta tots els festius: revisar `scripts/gtfs/holidays.ts` a cada importacio
+- Una linia te moltes variants de recorregut per destinacio: agrupar sempre per linia + `headsign`, no per `pattern`
 - Si el feed no te `shapes.txt`, el mapa uneix les parades amb linies rectes

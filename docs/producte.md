@@ -35,5 +35,6 @@ Giny a la pantalla d'inici, avís abans que passi el bus, temps real si TMG cede
 - Una persona nova troba una parada sense explicacions
 
 ## Estat de les dades
-- Horaris: GTFS de TMG al Punt d'Accés Nacional (nap.transportes.gob.es). Pendent d'importar.
+- Horaris: GTFS de TMG al Punt d'Accés Nacional (nap.transportes.gob.es). Importat el desembre de 2026, vàlid fins al 31/07/2027.
+- Festius de 2027: el GTFS no els porta; afegits a mà a `scripts/gtfs/holidays.ts`. Pendent de confirmar amb TMG els festius locals de Girona (possible 26/07/2027).
 - Temps real: no publicat. Pendent de resposta de TMG.

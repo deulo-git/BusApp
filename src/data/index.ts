@@ -1,4 +1,4 @@
-import type { Network, Pattern, Route, Stop } from '@/lib/types';
+import type { Network, Route, Stop } from '@/lib/types';
 
 import raw from './network.json';
 
@@ -13,10 +13,6 @@ export function getStop(id: string): Stop | undefined {
 
 export function getRoute(id: string): Route | undefined {
   return routesById.get(id);
-}
-
-export function patternsForRoute(routeId: string): Pattern[] {
-  return network.patterns.filter((p) => p.routeId === routeId);
 }
 
 /** Routes that serve a stop, in line-number order. */

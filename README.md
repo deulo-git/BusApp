@@ -2,7 +2,7 @@
 
 App mòbil minimalista per saber quan passa el bus urbà de Girona.
 
-> **Estat:** prototip amb dades de **mostra** (línies fictícies M1 i M2). Per veure els horaris reals cal importar el GTFS de TMG (vegeu més avall).
+> **Estat:** prototip amb els horaris reals de TMG (GTFS de desembre de 2026), vàlids fins al 31 de juliol de 2027.
 
 ## Començar
 
@@ -23,7 +23,15 @@ Escaneja el codi QR amb l'app **Expo Go** (Android o iPhone) per obrir l'app al 
 npm run import-gtfs
 ```
 
-L'script mostra quantes línies, parades i expedicions ha trobat i fins quan són vàlids els horaris.
+També accepta una carpeta amb els fitxers `.txt` descomprimits:
+
+```bash
+npm run import-gtfs -- ruta/a/la/carpeta
+```
+
+L'script mostra quantes línies, parades i expedicions ha trobat, fins quan són vàlids els horaris i quins festius ha afegit.
+
+**Festius:** el GTFS de TMG no els inclou tots. Els que falten són a `scripts/gtfs/holidays.ts`; cal revisar-los a cada importació.
 
 ## Comprovacions
 

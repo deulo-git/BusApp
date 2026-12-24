@@ -15,6 +15,14 @@ function startOfDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
+/**
+ * GTFS times count from noon minus 12 hours, which is midnight except on the two
+ * days a year the clocks change.
+ */
+function serviceDayStart(date: Date): number {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12).getTime() - (DAY_SECONDS / 2) * 1000;
+}
+
 function addDays(date: Date, days: number): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 }
@@ -38,14 +46,15 @@ export function activeServiceIds(network: Network, date: Date): Set<string> {
 }
 
 type Options = {
-  /** Maximum departures per route + direction. */
-  perPattern?: number;
+  /** Maximum departures per line + destination. */
+  perDirection?: number;
   /** Only look this far ahead. */
   horizonMinutes?: number;
 };
 
 /**
- * Next departures from a stop, grouped and sorted by time.
+ * Next departures from a stop, sorted by time and limited per line + destination.
+ * Path variants with the same destination count as one: the rider sees one row.
  * Considers yesterday's service day too, because GTFS trips after midnight
  * belong to the previous day (times above 24:00:00).
  */
@@ -53,10 +62,10 @@ export function nextDepartures(
   network: Network,
   stopId: string,
   now: Date,
-  { perPattern = 2, horizonMinutes = 180 }: Options = {},
+  { perDirection = 2, horizonMinutes = 180 }: Options = {},
 ): Departure[] {
   const horizon = now.getTime() + horizonMinutes * 60 * 1000;
-  const result: Departure[] = [];
+  const byDirection = new Map<string, Departure[]>();
 
   for (const pattern of network.patterns) {
     const stopIndexes = pattern.stopIds
@@ -64,9 +73,12 @@ export function nextDepartures(
       .filter((index) => index >= 0);
     if (stopIndexes.length === 0) continue;
 
-    const found: Departure[] = [];
+    const direction = `${pattern.routeId}|${pattern.headsign}`;
+    const found = byDirection.get(direction) ?? [];
+    byDirection.set(direction, found);
     for (const dayOffset of [-1, 0, 1]) {
       const serviceDay = addDays(startOfDay(now), dayOffset);
+      const dayStart = serviceDayStart(serviceDay);
       const active = activeServiceIds(network, serviceDay);
       for (const trip of pattern.trips) {
         if (!active.has(trip.serviceId)) continue;
@@ -74,7 +86,7 @@ export function nextDepartures(
           // The last stop of a pattern is an arrival, not a departure.
           if (index === pattern.stopIds.length - 1) continue;
           const seconds = trip.times[index];
-          const at = new Date(serviceDay.getTime() + seconds * 1000);
+          const at = new Date(dayStart + seconds * 1000);
           if (at.getTime() >= now.getTime() && at.getTime() <= horizon) {
             found.push({
               routeId: pattern.routeId,
@@ -86,11 +98,12 @@ export function nextDepartures(
         }
       }
     }
-    found.sort((a, b) => a.at.getTime() - b.at.getTime());
-    result.push(...found.slice(0, perPattern));
   }
 
-  return result.sort((a, b) => a.at.getTime() - b.at.getTime());
+  const byTime = (a: Departure, b: Departure) => a.at.getTime() - b.at.getTime();
+  return [...byDirection.values()]
+    .flatMap((found) => found.sort(byTime).slice(0, perDirection))
+    .sort(byTime);
 }
 
 /** All departures of a pattern from its first stop on a given day, as seconds of the service day. */
