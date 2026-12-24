@@ -1,20 +1,25 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Keyboard, Pressable, ScrollView, SectionList, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Keyboard, Pressable, ScrollView, SectionList, type StyleProp, StyleSheet, View, type ViewStyle, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BusMap } from '@/components/bus-map';
 import { BusRow } from '@/components/bus-row';
-import { Button } from '@/components/button';
+import { Button, IconButton } from '@/components/button';
 import { Icon } from '@/components/icon';
+import { LineBadge } from '@/components/line-badge';
+import { RideMap } from '@/components/ride-map';
 import { SearchField, useTyping } from '@/components/search-field';
+import { StopLegend, StopMark } from '@/components/stop-mark';
 import { Txt } from '@/components/text';
 import { Spacing, useTheme } from '@/constants/theme';
 import { getStop, network, places } from '@/data';
 import { useI18n } from '@/i18n';
 import { useJourneys } from '@/lib/favorites';
 import { formatDistance } from '@/lib/geo';
+import { feelDone } from '@/lib/haptics';
 import { type Place, directRides, nearestPlaces, originsFor, reachableFrom } from '@/lib/journeys';
+import { linesFromStop } from '@/lib/lines';
 import { matches, normalize } from '@/lib/search';
 import { clockOf } from '@/lib/schedule';
 import { useStopNames } from '@/lib/stop-names';
@@ -25,7 +30,8 @@ type Step = 'from' | 'to';
 type Option = { place: Place; distance?: number };
 
 const byName = [...places.values()].sort((a, b) => a.name.localeCompare(b.name, 'ca'));
-const CITY = { lat: 41.9834, lon: 2.8232, span: 0.03 };
+/** Plaça de Catalunya, close enough to tell the stops apart. */
+const CITY = { lat: 41.9812, lon: 2.8237, span: 0.012 };
 /** Further than this the map stays on the city. */
 const NEARBY_METERS = 5000;
 
@@ -42,7 +48,8 @@ export default function NewJourney() {
   const { language, t } = useI18n();
   const { width, height } = useWindowDimensions();
   const { bottom } = useSafeAreaInsets();
-  const { add } = useJourneys();
+  const { add, rename } = useJourneys();
+  const [name, setName] = useState('');
   const { nameOf, nicknames, officialUnder } = useStopNames();
   const location = useLocation();
   const now = useNow();
@@ -64,32 +71,34 @@ export default function NewJourney() {
     const options = new Map([...places].filter(([key]) => !direct || direct.has(key)));
     return nearestPlaces(network, options, location.lat, location.lon, 3);
   }, [location, direct]);
-  const found = useMemo(() => byName.filter((p) => (!direct || direct.has(p.key)) && matches(query, p.name, nicknames[p.key] ?? '')), [direct, query, nicknames]);
+  const found = useMemo(
+    () => byName.filter((p) => (!direct || direct.has(p.key)) && matches(query, p.name, nicknames[p.key] ?? '')),
+    [direct, query, nicknames],
+  );
 
   const done = from !== null && to !== null;
   const choosingNear = step === 'from' && !query.trim();
-  const sections: { title: string | null; data: Option[] }[] = (
+  const sections: { title: string; data: Option[] }[] = (
     choosingNear && near.length > 0
       ? [
           { title: direct ? t.nearestDirect : t.nearestStops, data: near },
           { title: direct ? t.allDirect : t.allStops, data: found.map((place) => ({ place })) },
         ]
-      : [{ title: direct ? t.allDirect : null, data: found.map((place) => ({ place })) }]
+      : [{ title: direct ? t.allDirect : t.allStops, data: found.map((place) => ({ place })) }]
   ).filter((s) => s.data.length > 0);
 
-  const shown = done ? [from, to] : found;
-  const stops = shown.flatMap((p) => p.stopIds.map(getStop)).filter((s) => s !== undefined);
+  const other = step === 'to' ? from : to;
+  // The end already chosen stays in sight, with its own mark.
+  const stops = [...found, ...(other && !found.includes(other) ? [other] : [])].flatMap((p) => p.stopIds.map(getStop)).filter((s) => s !== undefined);
   const close = location.status === 'ready' && near.length > 0 && near[0].distance < NEARBY_METERS;
-  // Wide enough to see the furthest of the three: a degree is about 111 km.
-  const center =
-    done || query.trim() || (step === 'to' && from)
-      ? undefined
-      : choosingNear && close
-        ? { lat: location.lat, lon: location.lon, span: Math.max(0.012, (near[near.length - 1].distance / 111000) * 3) }
-        : CITY;
+  // Wide enough to see the furthest of the three nearest: a degree is about 111 km.
+  const center = query.trim()
+    ? undefined
+    : close
+      ? { lat: location.lat, lon: location.lon, span: Math.max(0.006, (near[near.length - 1].distance / 111000) * 2.4) }
+      : CITY;
   // Only buses the rider can still walk to, the same as when choosing the stop.
   const rides = done ? directRides(network, from, to, new Date(now.getTime() + walkMs(walk ?? 0)), { limit: 3 }) : [];
-  const several = new Set(rides.map((r) => r.headsign)).size > 1;
   const wide = width > height;
   const farText = (meters: number) => `${formatDistance(meters, language === 'en' ? '.' : ',')}, ${t.walk(walkMinutes(meters))}`;
 
@@ -112,22 +121,35 @@ export default function NewJourney() {
   };
   const save = () => {
     if (!from || !to) return;
-    add({ from: from.key, to: to.key });
-    router.back();
+    const journey = { from: from.key, to: to.key };
+    add(journey);
+    // Also when it was already saved without one.
+    if (name.trim()) rename(journey, name);
+    feelDone();
+    if (router.canGoBack()) router.back();
+    else router.replace('/trajectes');
+  };
+
+  const swap = () => {
+    setQuery('');
+    setFrom(to);
+    setTo(from);
+    setWalk(undefined);
+    if (!done) setStep(step === 'to' ? 'from' : 'to');
   };
 
   const field = (which: Step, label: string, place: Place | null) => {
     const active = !done && step === which;
     if (active) {
       return (
-        <View style={[styles.field, { borderWidth: 2, backgroundColor: theme.tint, borderColor: theme.accent }]}>
+        <View style={[styles.field, { backgroundColor: theme.tint }]}>
           <View style={styles.fill}>
-            <Txt size="small" muted>
+            <Txt size="small" weight="medium" color={theme.accent}>
               {label}
             </Txt>
             <SearchField bare label={label} placeholder={t.searchStop} value={query} onChangeText={setQuery} onFocus={onFocus} onBlur={onBlur} />
           </View>
-          <Icon name="search" size={20} />
+          <Icon name="search" size={20} color={theme.accent} />
         </View>
       );
     }
@@ -136,8 +158,7 @@ export default function NewJourney() {
         onPress={() => edit(which)}
         accessibilityRole="button"
         accessibilityLabel={`${label} ${place ? nameOf(place.name) : t.chooseStop}`}
-        style={({ pressed }) => [styles.field, { backgroundColor: theme.card, borderColor: theme.control, opacity: pressed ? 0.7 : 1 }]}
-      >
+        style={({ pressed }) => [styles.field, { opacity: pressed ? 0.6 : 1 }]}>
         <View style={styles.fill}>
           <Txt size="small" muted>
             {label}
@@ -146,31 +167,56 @@ export default function NewJourney() {
             {place ? nameOf(place.name) : t.chooseStop}
           </Txt>
         </View>
-        {place ? <Icon name="close" size={20} /> : null}
+        {place ? <Icon name="close" size={20} color={theme.textSecondary} /> : null}
       </Pressable>
     );
   };
 
+  // The same marks as on the map: where it starts, on top, and where it ends.
   const top = (
-    <View style={styles.top}>
-      {field('to', t.journeyTo, to)}
-      {field('from', t.journeyFrom, from)}
-      {done ? <Button label={t.saveJourney} onPress={save} /> : null}
+    <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.control }]}>
+      <View style={styles.rail} aria-hidden>
+        <StopMark kind="start" />
+        <View style={[styles.track, { backgroundColor: theme.border }]} />
+        <StopMark kind="end" />
+      </View>
+      <View style={styles.fill}>
+        {field('from', t.journeyFrom, from)}
+        <View style={[styles.divider, { backgroundColor: theme.border }]} />
+        {field('to', t.journeyTo, to)}
+      </View>
+      {from || to ? <IconButton name="swap" label={t.swap} onPress={swap} /> : null}
     </View>
   );
-  const map = (
+  const routeMap = (style: StyleProp<ViewStyle>) => (done ? <RideMap style={style} from={from} to={to} ride={rides[0]} /> : null);
+  const map = done ? (
+    routeMap(styles.fill)
+  ) : (
     <BusMap
-      style={!wide && choosingNear && near.length > 0 ? styles.small : styles.fill}
+      style={wide ? styles.fill : styles.map}
       stops={stops}
       center={center}
       label={t.chooseOnMap}
       showUser={location.status === 'ready'}
-      onPickStop={done ? undefined : (stop) => pick(places.get(normalize(stop.name))!)}
+      kindOf={(stop) => (other?.stopIds.includes(stop.id) ? (step === 'to' ? 'start' : 'end') : undefined)}
+      onPickStop={(stop) => pick(places.get(normalize(stop.name))!)}
     />
   );
   const list = done ? (
-    <ScrollView style={styles.fill} contentContainerStyle={[styles.list, { paddingBottom: bottom + Spacing.md }]}>
-      <Txt size="small" weight="semibold" muted style={styles.section} accessibilityRole="header">
+    <ScrollView
+      style={styles.fill}
+      contentContainerStyle={[styles.list, { paddingBottom: Spacing.md }]}
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets>
+      <View style={styles.name}>
+        <Txt size="small" weight="medium">
+          {t.journeyNickname}
+        </Txt>
+        <SearchField label={t.journeyNickname} placeholder={t.journeyNicknameExample} value={name} onChangeText={setName} maxLength={30} returnKeyType="done" />
+      </View>
+      {wide ? null : routeMap(styles.route)}
+      <StopLegend />
+      <Txt size="heading" weight="semibold" style={styles.section} accessibilityRole="header">
         {t.directBuses}
       </Txt>
       {walk !== undefined ? <Txt muted>{`${nameOf(from.name)}: ${farText(walk)}`}</Txt> : null}
@@ -181,7 +227,7 @@ export default function NewJourney() {
           routeId={ride.routeId}
           title={t.departsAt(clockOf(ride.departs))}
           towards={ride.headsign}
-          details={[t.arrivesAt(clockOf(ride.arrives)), several ? t.towards(ride.headsign) : null]}
+          details={[t.arrivesAt(clockOf(ride.arrives)), t.towards(ride.headsign)]}
           at={ride.departs}
           now={now}
           onPress={() => router.push({ pathname: '/parada/[id]', params: { id: ride.fromStopId } })}
@@ -194,19 +240,17 @@ export default function NewJourney() {
   ) : (
     <SectionList
       style={styles.fill}
-      contentContainerStyle={[styles.list, { paddingBottom: bottom + Spacing.md }]}
+      contentContainerStyle={{ paddingHorizontal: Spacing.lg, paddingBottom: bottom + Spacing.md }}
       sections={sections}
       keyExtractor={({ place }) => place.key}
       keyboardShouldPersistTaps="handled"
       stickySectionHeadersEnabled={false}
       ListEmptyComponent={<Txt muted>{direct ? t.noDirectMatch(query) : t.noResults(query)}</Txt>}
-      renderSectionHeader={({ section }) =>
-        section.title ? (
-          <Txt size="small" weight="semibold" muted style={styles.section} accessibilityRole="header">
-            {section.title}
-          </Txt>
-        ) : null
-      }
+      renderSectionHeader={({ section }) => (
+        <Txt size="small" weight="semibold" muted style={styles.section} accessibilityRole="header">
+          {section.title}
+        </Txt>
+      )}
       renderItem={({ item: { place, distance } }) => {
         const far = distance === undefined ? null : farText(distance);
         // Close by and with the destination known: the first bus the rider can walk to in time.
@@ -229,10 +273,9 @@ export default function NewJourney() {
             onPress={() => pick(place, distance)}
             accessibilityRole="button"
             accessibilityLabel={[nameOf(place.name), far].filter(Boolean).join(', ')}
-            style={({ pressed }) => [styles.option, { borderBottomColor: theme.border, opacity: pressed ? 0.6 : 1 }]}
-          >
+            style={({ pressed }) => [styles.option, { borderBottomColor: theme.border, opacity: pressed ? 0.6 : 1 }]}>
             <View style={styles.fill}>
-              <Txt>{nameOf(place.name)}</Txt>
+              <Txt weight="medium">{nameOf(place.name)}</Txt>
               {officialUnder(place.name) ? (
                 <Txt size="small" muted>
                   {place.name}
@@ -240,11 +283,25 @@ export default function NewJourney() {
               ) : null}
             </View>
             {far ? <Txt muted>{far}</Txt> : null}
+            {/* With the other end chosen, only some of its lines would do. */}
+            {direct || far ? null : (
+              <View style={styles.lines}>
+                {[...new Set(place.stopIds.flatMap((id) => linesFromStop(network, id).map((l) => l.route)))].map((route) => (
+                  <LineBadge key={route.id} route={route} />
+                ))}
+              </View>
+            )}
           </Pressable>
         );
       }}
     />
   );
+
+  const footer = done ? (
+    <View style={[styles.footer, { borderTopColor: theme.border, paddingBottom: bottom + Spacing.sm }]}>
+      <Button label={t.saveJourney} onPress={save} />
+    </View>
+  ) : null;
 
   return wide ? (
     <View style={[styles.wide, { backgroundColor: theme.background }]}>
@@ -252,26 +309,55 @@ export default function NewJourney() {
       <View style={styles.fill}>
         {top}
         {list}
+        {footer}
       </View>
     </View>
   ) : (
     <View style={[styles.fill, { backgroundColor: theme.background }]}>
       {top}
       {/* The keyboard takes its place while typing. */}
-      {typing ? null : map}
+      {typing || done ? null : map}
       {list}
+      {footer}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  top: { paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm, gap: Spacing.sm },
-  field: { flexDirection: 'row', alignItems: 'center', borderRadius: 12, borderWidth: 1, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, gap: Spacing.md },
   fill: { flex: 1 },
-  /** Less map when the closest stops are already listed. */
-  small: { flex: 0.55 },
   wide: { flex: 1, flexDirection: 'row' },
-  list: { paddingHorizontal: Spacing.lg },
+  card: {
+    margin: Spacing.lg,
+    marginTop: Spacing.sm,
+    marginBottom: Spacing.md,
+    borderRadius: 16,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: Spacing.md,
+    paddingRight: Spacing.xs,
+    paddingVertical: Spacing.xs,
+    gap: Spacing.sm,
+  },
+  rail: { alignSelf: 'stretch', width: 26, alignItems: 'center', paddingVertical: 20 },
+  track: { flex: 1, width: 3, marginVertical: Spacing.xs, borderRadius: 2 },
+  field: {
+    minHeight: 64,
+    borderRadius: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.sm,
+  },
+  divider: { height: 1, marginVertical: Spacing.xs },
+  /** A little less than the list, which also says how far each stop is. */
+  map: { flex: 0.8, marginHorizontal: Spacing.lg, borderRadius: 16, overflow: 'hidden' },
+  route: { height: 220, borderRadius: 16, overflow: 'hidden' },
+  name: { gap: Spacing.xs },
+  list: { paddingHorizontal: Spacing.lg, gap: Spacing.sm },
   section: { paddingTop: Spacing.md },
-  option: { minHeight: 52, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: Spacing.md, borderBottomWidth: StyleSheet.hairlineWidth },
+  option: { minHeight: 56, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: Spacing.md, borderBottomWidth: StyleSheet.hairlineWidth },
+  lines: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: Spacing.xs, maxWidth: '45%' },
+  footer: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
 });

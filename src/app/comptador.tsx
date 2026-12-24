@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Affected } from '@/components/affected';
+import { AffectedSign } from '@/components/affected';
 import { Button, IconButton } from '@/components/button';
 import { LineBadge } from '@/components/line-badge';
 import { NotFound } from '@/components/not-found';
@@ -12,16 +12,19 @@ import { AlarmStepper } from '@/components/stepper';
 import { Txt } from '@/components/text';
 import { Spacing, TABLET_WIDTH, useTheme } from '@/constants/theme';
 import { getRoute, getStop, network } from '@/data';
+import { notices } from '@/data/service-notices';
 import { useI18n } from '@/i18n';
 import { punctualityText } from '@/i18n/punctuality';
 import { thenText } from '@/i18n/then';
-import { ringsAt, useAlarms } from '@/lib/alarms';
-import { type Bus, sameBus } from '@/lib/favorites';
+import { ringsAt } from '@/lib/alarms';
+import type { Bus } from '@/lib/favorites';
+import { isAffected } from '@/lib/notices';
 import { useObservations } from '@/lib/observations';
 import { MIN_SAMPLES, delayNow, punctuality } from '@/lib/punctuality';
 import { clockOf, formatWait, isAnotherDay, nextDepartures, steadyInterval } from '@/lib/schedule';
 import { useSettings } from '@/lib/settings';
 import { useStopNames } from '@/lib/stop-names';
+import { useBusAlarm } from '@/lib/use-bus-alarm';
 import { useNow } from '@/lib/use-now';
 
 /** One bus, readable from across the kitchen. The screen stays on. */
@@ -34,13 +37,14 @@ export default function Counter() {
   const now = useNow(1000);
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const { nameOf, nicknameOf } = useStopNames();
+  const { nicknameOf } = useStopNames();
   const { settings } = useSettings();
-  const { alarms, add: addAlarm, remove: removeAlarm } = useAlarms();
   const { observations, add: addObservation, remove: removeObservation } = useObservations();
   const [message, setMessage] = useState<string | null>(null);
   const [noted, setNoted] = useState<{ text: string; at: number } | null>(null);
 
+  const times = nextDepartures(network, stopId, now, { bus, perDirection: 5, horizonMinutes: 20 * 60 }).map((d) => d.at);
+  const { alarm, set, clear } = useBusAlarm(bus, times, now);
   const route = getRoute(routeId);
   const stop = getStop(stopId);
   if (!route || !stop) {
@@ -51,7 +55,6 @@ export default function Counter() {
     );
   }
 
-  const times = nextDepartures(network, stopId, now, { bus, perDirection: 5, horizonMinutes: 20 * 60 }).map((d) => d.at);
   const after = thenText(times, now, t);
   const interval = steadyInterval(times);
   const wide = width > height;
@@ -67,16 +70,12 @@ export default function Counter() {
   // Only when a bus is due around now, and not right after noting one.
   const canNote = delayNow(network, stopId, bus, now) !== null && !(noted && now.getTime() - noted.at < 2 * 60000);
   const stats = punctuality(observations, routeId, headsign, now);
-  const alarm = alarms.find((a) => sameBus(a, bus) && ringsAt(a) > now.getTime());
-  const target = times.find((at) => at.getTime() - settings.alarmMinutes * 60000 > now.getTime());
 
   const toggleAlarm = async () => {
     setMessage(null);
-    if (alarm) return removeAlarm(alarm);
-    if (!target) return;
-    const text = { title: t.alarmTitle(route.shortName, headsign), body: t.alarmBody(clockOf(target), nameOf(stop.name)), channel: t.alarm };
-    const closedToo = await addAlarm({ ...bus, departs: target.getTime(), minutes: settings.alarmMinutes }, text, settings.alarmSound);
-    if (!closedToo) setMessage(t.alarmOnlyOpen);
+    if (alarm) return clear(alarm);
+    const done = await set();
+    if (done && !done.closedToo) setMessage(t.alarmOnlyOpen);
   };
   const justPassed = () => {
     const at = new Date();
@@ -104,7 +103,6 @@ export default function Counter() {
   );
   const info = (
     <View style={styles.info}>
-      <Affected brief days={[times[0] ?? now]} lines={[route.shortName]} />
       {times.length === 0 ? <Txt muted>{t.noBuses}</Txt> : null}
       {after ? <Txt size={big ? 28 : 'heading'}>{after}</Txt> : null}
       {interval ? <Txt muted>{t.every(interval)}</Txt> : null}
@@ -144,10 +142,10 @@ export default function Counter() {
         <LineBadge route={route} large size={big ? 56 : undefined} />
         <View style={styles.names}>
           <Txt size={big ? 40 : 'heading'} weight="semibold" numberOfLines={2}>
-            {nicknameOf(stop.name) ?? headsign}
+            {nicknameOf(stop.name) ?? t.towards(headsign)}
           </Txt>
           <Txt size={big ? 24 : 'body'} muted numberOfLines={1}>
-            {stop.name}
+            {t.stopNamed(stop.name)}
           </Txt>
           {nicknameOf(stop.name) ? (
             <Txt size={big ? 24 : 'body'} weight="medium" numberOfLines={1}>
@@ -155,6 +153,7 @@ export default function Counter() {
             </Txt>
           ) : null}
         </View>
+        {times[0] && isAffected(notices, times[0], route.shortName) ? <AffectedSign size={big ? 32 : 24} /> : null}
         <IconButton name="close" label={t.close} onPress={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))} />
       </View>
       {wide ? (

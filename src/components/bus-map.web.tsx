@@ -3,14 +3,20 @@ import { Pressable, View } from 'react-native';
 
 import { useTheme } from '@/constants/theme';
 
+import { routeKind } from '@/lib/route-kind';
+
 import type { BusMapProps } from './bus-map';
+import { MARK_SIZE, StopMark } from './stop-mark';
 
 /** react-native-maps has no web version. The web is only for previews: a plain sketch of stops and line. */
-export function BusMap({ stops, label, style, line, center, onOpenStop, onPickStop }: BusMapProps) {
+export function BusMap({ stops, label, style, line, center, kindOf, onOpenStop, onPickStop }: BusMapProps) {
   const theme = useTheme();
   const [size, setSize] = useState({ width: 0, height: 0 });
   const points: [number, number][] = center
-    ? [[center.lat - center.span / 2, center.lon - center.span / 2], [center.lat + center.span / 2, center.lon + center.span / 2]]
+    ? [
+        [center.lat - center.span / 2, center.lon - center.span / 2],
+        [center.lat + center.span / 2, center.lon + center.span / 2],
+      ]
     : [...(line?.path ?? []), ...stops.map((s): [number, number] => [s.lat, s.lon])];
   const lats = points.map((p) => p[0]);
   const lons = points.map((p) => p[1]);
@@ -37,15 +43,25 @@ export function BusMap({ stops, label, style, line, center, onOpenStop, onPickSt
       onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
       {size.width > 0 && points.length > 0 ? (
         <>
-          {line?.path.map(([lat, lon], i) => <View key={i} style={[place(lat, lon, 2), { backgroundColor: color }]} />)}
-          {stops.map((s, i) => (
-            <Pressable
-              key={`${s.id}-${i}`}
-              accessibilityLabel={s.name}
-              onPress={() => (onPickStop ? onPickStop(s) : onOpenStop?.(s.id))}
-              style={[place(s.lat, s.lon, 6), { backgroundColor: color, borderWidth: 2, borderColor: theme.card }]}
-            />
+          {line?.path.map(([lat, lon], i) => (
+            <View key={i} style={[place(lat, lon, 2), { backgroundColor: color }]} />
           ))}
+          {stops.map((s, i) => {
+            const kind = line ? routeKind(i, stops.length) : kindOf?.(s);
+            return (
+              <Pressable
+                key={`${s.id}-${i}`}
+                accessibilityLabel={s.name}
+                onPress={() => (kind || !onPickStop ? onOpenStop?.(s.id) : onPickStop(s))}
+                style={
+                  kind
+                    ? [place(s.lat, s.lon, MARK_SIZE[kind] / 2), { zIndex: kind === 'middle' ? 1 : 2 }]
+                    : [place(s.lat, s.lon, 6), { backgroundColor: color, borderWidth: 2, borderColor: theme.card }]
+                }>
+                {kind ? <StopMark kind={kind} /> : null}
+              </Pressable>
+            );
+          })}
         </>
       ) : null}
     </View>

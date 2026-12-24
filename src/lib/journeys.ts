@@ -43,9 +43,7 @@ export function wayBack(network: Network, places: Map<string, Place>, from: Plac
   const around = (place: Place) =>
     [...places.values()].flatMap((other) => {
       const meters = Math.min(
-        ...place.stopIds.flatMap((a) =>
-          other.stopIds.map((b) => distanceMeters(stops.get(a)!.lat, stops.get(a)!.lon, stops.get(b)!.lat, stops.get(b)!.lon)),
-        ),
+        ...place.stopIds.flatMap((a) => other.stopIds.map((b) => distanceMeters(stops.get(a)!.lat, stops.get(a)!.lon, stops.get(b)!.lat, stops.get(b)!.lon))),
       );
       return meters <= SAME_PLACE_METERS ? [{ place: other, meters }] : [];
     });
@@ -63,7 +61,15 @@ export function wayBack(network: Network, places: Map<string, Place>, from: Plac
   return best ? { from: best.from, to: best.to } : { from: to, to: from };
 }
 
-export type Ride = { routeId: string; headsign: string; fromStopId: string; departs: Date; arrives: Date };
+export type Ride = {
+  routeId: string;
+  patternId: string;
+  headsign: string;
+  fromStopId: string;
+  /** From where it is boarded to where it is left. */ stopIds: string[];
+  departs: Date;
+  arrives: Date;
+};
 
 /** Where a bus goes from `from` to `to`: boarding as late and leaving as early as possible. */
 function leg(stopIds: string[], from: Place, to: Place): [number, number] | null {
@@ -75,14 +81,27 @@ function leg(stopIds: string[], from: Place, to: Place): [number, number] | null
   return null;
 }
 
+/** The part of the route a rider travels, as [lat, lon] pairs. */
+export function ridePath(network: Network, ride: Pick<Ride, 'patternId' | 'stopIds'>): [number, number][] {
+  const stops = ride.stopIds.map((id) => network.stops.find((s) => s.id === id)!);
+  const shape = network.patterns.find((p) => p.id === ride.patternId)?.shape ?? [];
+  const closest = (to: { lat: number; lon: number }, from: number) => {
+    let best = from;
+    let meters = Infinity;
+    for (let i = from; i < shape.length; i++) {
+      const away = distanceMeters(shape[i][0], shape[i][1], to.lat, to.lon);
+      if (away < meters) [best, meters] = [i, away];
+    }
+    return best;
+  };
+  const start = closest(stops[0], 0);
+  const end = closest(stops[stops.length - 1], start);
+  // Without a shape, or on a loop that confuses the ends: straight from stop to stop.
+  return end > start ? shape.slice(start, end + 1) : stops.map((s) => [s.lat, s.lon]);
+}
+
 /** Next buses of any line that go from one place to another without changing. */
-export function directRides(
-  network: Network,
-  from: Place,
-  to: Place,
-  now: Date,
-  { limit = 5, horizonMinutes = 20 * 60 } = {},
-): Ride[] {
+export function directRides(network: Network, from: Place, to: Place, now: Date, { limit = 5, horizonMinutes = 20 * 60 } = {}): Ride[] {
   const horizon = now.getTime() + horizonMinutes * 60000;
   const rides: Ride[] = [];
   for (const { pattern, trip, dayStart } of datedTrips(network, now, (p) => leg(p.stopIds, from, to) !== null)) {
@@ -91,7 +110,9 @@ export function directRides(
     if (departs < now.getTime() || departs > horizon) continue;
     rides.push({
       routeId: pattern.routeId,
+      patternId: pattern.id,
       headsign: pattern.headsign,
+      stopIds: pattern.stopIds.slice(board, alight + 1),
       fromStopId: pattern.stopIds[board],
       departs: new Date(departs),
       arrives: new Date(dayStart + trip.times[alight] * 1000),

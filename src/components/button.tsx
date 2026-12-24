@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import { Spacing, useTheme } from '@/constants/theme';
 
@@ -19,7 +20,9 @@ export function Button({ label, icon, onPress, kind = 'solid', selected }: Butto
       accessibilityState={selected === undefined ? undefined : { selected }}
       style={({ pressed }) => [
         styles.button,
-        solid ? { backgroundColor: theme.accent } : { borderColor: selected ? theme.accent : theme.control, borderWidth: 1, backgroundColor: selected ? theme.tint : theme.card },
+        solid
+          ? { backgroundColor: theme.accent }
+          : { borderColor: selected ? theme.accent : theme.control, borderWidth: 1, backgroundColor: selected ? theme.tint : theme.card },
         { opacity: pressed ? 0.7 : 1 },
       ]}>
       {icon ? <Icon name={icon} size={20} color={color} /> : null}
@@ -30,8 +33,23 @@ export function Button({ label, icon, onPress, kind = 'solid', selected }: Butto
   );
 }
 
-export function IconButton({ name, label, onPress, color, badge, selected }: { name: IconName; label: string; onPress: () => void; color?: string; badge?: boolean; selected?: boolean }) {
+export function IconButton({
+  name,
+  label,
+  onPress,
+  color,
+  badge,
+  selected,
+}: {
+  name: IconName;
+  label: string;
+  onPress: () => void;
+  color?: string;
+  /** A dot that blinks. */ badge?: boolean;
+  selected?: boolean;
+}) {
   const theme = useTheme();
+  const still = useReducedMotion();
   return (
     <Pressable
       onPress={onPress}
@@ -40,13 +58,30 @@ export function IconButton({ name, label, onPress, color, badge, selected }: { n
       accessibilityState={selected === undefined ? undefined : { selected }}
       style={({ pressed }) => [styles.icon, { opacity: pressed ? 0.5 : 1, backgroundColor: selected ? theme.tint : undefined }]}>
       <Icon name={name} color={color} />
-      {badge ? <View style={[styles.dot, { backgroundColor: theme.accent, borderColor: theme.background }]} /> : null}
+      {badge ? <Animated.View style={[styles.dot, still ? null : BLINK, { backgroundColor: theme.accent, borderColor: theme.background }]} /> : null}
     </Pressable>
   );
 }
 
+/** Outside the style sheet, which does not know it on the web. */
+const BLINK = {
+  animationName: { from: { opacity: 1 }, to: { opacity: 0.1 } },
+  animationDuration: '700ms',
+  animationIterationCount: 'infinite',
+  animationDirection: 'alternate',
+} as const;
+
 const styles = StyleSheet.create({
-  button: { minHeight: 52, borderRadius: 12, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.sm },
+  button: {
+    minHeight: 52,
+    borderRadius: 12,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.sm,
+  },
   label: { textAlign: 'center', flexShrink: 1 },
   icon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: 7, right: 6, width: 12, height: 12, borderRadius: 6, borderWidth: 2 },

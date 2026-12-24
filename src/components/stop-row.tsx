@@ -29,10 +29,10 @@ export function StopRow({ stop, near }: { stop: Stop; near?: { distance: string;
       accessibilityLabel={[t.stopNamed(nameOf(stop.name)), nearby, text, lines.map((l) => l.route.shortName).join(', ')].filter(Boolean).join('. ')}
       style={({ pressed }) => [styles.row, { borderBottomColor: theme.border, opacity: pressed ? 0.6 : 1 }]}>
       <View style={styles.texts}>
-        <Txt weight="medium">{nameOf(stop.name)}</Txt>
+        <Txt weight="medium">{officialUnder(stop.name) ? nameOf(stop.name) : t.stopNamed(stop.name)}</Txt>
         {officialUnder(stop.name) ? (
           <Txt size="small" muted>
-            {stop.name}
+            {t.stopNamed(stop.name)}
           </Txt>
         ) : null}
         {nearby ? (

@@ -1,29 +1,26 @@
 import { router } from 'expo-router';
+import { Platform, Pressable, StyleSheet } from 'react-native';
 
-import { notices } from '@/data/service-notices';
+import { useTheme } from '@/constants/theme';
 import { useI18n } from '@/i18n';
-import { shortDate } from '@/i18n/dates';
-import { effectsOn } from '@/lib/notices';
-import { toGtfsDate } from '@/lib/service-day';
 
-import { Notice } from './notice';
+import { Icon } from './icon';
 
-/**
- * Explains the warning sign on the times shown: one box per notice, with what changes on
- * those days. `brief` leaves only the reason; touching it tells the rest.
- */
-export function Affected({ days, lines, brief = false }: { days: (Date | undefined)[]; lines?: string[]; brief?: boolean }) {
-  const { language, t } = useI18n();
-  const dates = [...new Set(days.filter((d) => d !== undefined).map(toGtfsDate))].sort();
-  const effects = dates.flatMap((date) => effectsOn(notices, date, lines));
-  return [...new Set(effects.map((e) => e.notice))].map((notice) => (
-    <Notice key={notice.id} title={t.mayAffect(notice.title[language])} onPress={() => router.push('/incidencies')}>
-      {brief
-        ? undefined
-        : effects
-            .filter((e) => e.notice === notice)
-            .map(({ effect }) => `${shortDate(effect.date)}: ${effect.text[language]}`)
-            .join('\n')}
-    </Notice>
-  ));
+/** Goes beside whatever a notice affects, and nowhere else. Touching it tells why. */
+export function AffectedSign({ size = 24, inRow = false }: { size?: number; /** Inside something that is already a button. */ inRow?: boolean }) {
+  const theme = useTheme();
+  const { t } = useI18n();
+  return (
+    <Pressable
+      onPress={() => router.push('/incidencies')}
+      // The web does not allow a button inside another.
+      accessibilityRole={inRow && Platform.OS === 'web' ? undefined : 'button'}
+      accessibilityLabel={t.affected}
+      hitSlop={(44 - size) / 2}
+      style={({ pressed }) => [styles.sign, { opacity: pressed ? 0.5 : 1 }]}>
+      <Icon name="notice" size={size} color={theme.warning} />
+    </Pressable>
+  );
 }
+
+const styles = StyleSheet.create({ sign: { alignItems: 'center', justifyContent: 'center' } });

@@ -1,29 +1,23 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { Affected } from '@/components/affected';
-import { IconButton } from '@/components/button';
-import { BusRow } from '@/components/bus-row';
 import { Empty } from '@/components/empty';
+import { FavouriteRow } from '@/components/favourite-row';
 import { HomeNotices } from '@/components/home-notices';
 import { Page } from '@/components/screen';
 import { Txt } from '@/components/text';
-import { getRoute, getStop, network } from '@/data';
+import { network } from '@/data';
 import { useI18n } from '@/i18n';
-import { punctualityText } from '@/i18n/punctuality';
 import { useFavorites } from '@/lib/favorites';
-import { useObservations } from '@/lib/observations';
-import { punctuality } from '@/lib/punctuality';
-import { nextDepartures, steadyInterval } from '@/lib/schedule';
-import { useStopNames } from '@/lib/stop-names';
+import { useGestureHint } from '@/lib/gesture-hint';
+import { nextDepartures } from '@/lib/schedule';
 import { useNow } from '@/lib/use-now';
 
 export default function Favourites() {
   const { t } = useI18n();
   const now = useNow();
   const { buses } = useFavorites();
-  const { nicknameOf } = useStopNames();
-  const { observations } = useObservations();
+  const hint = useGestureHint();
 
   const rows = buses
     .map((bus) => ({
@@ -43,32 +37,16 @@ export default function Favourites() {
         />
       ) : (
         <View>
-          {rows.map(({ bus, times }) => {
-            const interval = steadyInterval(times);
-            const stopName = getStop(bus.stopId)?.name ?? '';
-            const nickname = nicknameOf(stopName);
-            return (
-              <BusRow
-                key={`${bus.stopId}|${bus.routeId}|${bus.headsign}`}
-                routeId={bus.routeId}
-                title={nickname ?? bus.headsign}
-                towards={nickname ? bus.headsign : undefined}
-                details={[
-                  stopName,
-                  nickname ? { strong: t.towards(bus.headsign) } : null,
-                  interval ? t.every(interval) : null,
-                  punctualityText(punctuality(observations, bus.routeId, bus.headsign, now), t),
-                ]}
-                at={times[0]}
-                now={now}
-                onPress={() => router.push({ pathname: '/parada/[id]', params: { id: bus.stopId } })}>
-                <IconButton name="expand" label={t.bigCounter} onPress={() => router.push({ pathname: '/comptador', params: bus })} />
-              </BusRow>
-            );
-          })}
+          {rows.map(({ bus, times }) => (
+            <FavouriteRow key={`${bus.stopId}|${bus.routeId}|${bus.headsign}`} bus={bus} times={times} now={now} />
+          ))}
         </View>
       )}
-      {rows.length > 0 ? <Affected brief days={[now, ...rows.map((r) => r.times[0])]} lines={rows.map((r) => getRoute(r.bus.routeId)?.shortName ?? '')} /> : null}
+      {hint && rows.length > 0 ? (
+        <Txt size="small" muted>
+          {t.gestureHint}
+        </Txt>
+      ) : null}
       <Txt size="small" muted>
         {t.scheduled}
       </Txt>

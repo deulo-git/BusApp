@@ -3,6 +3,7 @@ import { Platform, StyleSheet, Switch, View } from 'react-native';
 
 import { playAlarm } from '@/components/alarm-host';
 import { Button } from '@/components/button';
+import { LanguagePicker } from '@/components/language-picker';
 import { Page } from '@/components/screen';
 import { AlarmStepper } from '@/components/stepper';
 import { Txt } from '@/components/text';
@@ -64,6 +65,9 @@ export default function SettingsScreen() {
 
   return (
     <Page>
+      <Section title={t.language}>
+        <LanguagePicker />
+      </Section>
       <Section title={t.alarm}>
         <Row label={t.alarmMinutes}>
           <AlarmStepper />

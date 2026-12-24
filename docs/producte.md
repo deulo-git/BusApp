@@ -20,13 +20,17 @@ Gent que es mou cada dia amb el bus urbà de Girona. Les preferides són el cent
 4. A prop: meitat mapa, meitat llistat (de costat en pantalles amples)
 5. Comptador a pantalla completa, amb la pantalla sempre encesa
 6. Alarma N minuts abans d'un bus: sona amb l'app oberta i envia un avís del sistema si està tancada
-7. Incidències: escrites a mà a `src/data/service-notices.ts`, amb enllaç a la web oficial. Els talls de servei s'apliquen també als horaris. Els dies afectats surt un avís en obrir l'app i un senyal d'alerta al costat de les hores afectades (tot el dia si canvia l'horari sencer; des d'una hora abans si només s'avança l'últim bus). Cada avís porta la data d'actualització i els acabats queden a «Anteriors»
+7. Incidències: escrites a mà a `src/data/service-notices.ts`, amb enllaç a la web oficial. Els talls de servei s'apliquen també als horaris. Les hores afectades porten un símbol d'avís (i només elles); tocar-lo obre les incidències. A la capçalera, un punt pampallugueja mentre hi ha avisos vigents
 8. Puntualitat: calculada amb els busos vistos en aquest mòbil (botó "Acaba de passar" o detecció del viatge). Només es mostra a partir de 5 busos
 9. Detecció del viatge: opcional i amb l'app oberta. La ubicació no es desa ni s'envia
 10. Cerca de parades i línies amb mapa; fitxa de parada i de línia
 11. Etiqueta "hores previstes segons l'horari"
 12. Horaris sense connexió
-13. Àlies: cada usuari pot posar el seu nom a una parada. Es desa només al mòbil
+13. Àlies: cada usuari pot posar el seu nom a una parada o a un trajecte. Es desa només al mòbil
+14. Gestos als preferits i trajectes: lliscar a l'esquerra per treure (amb «Desfer»), a la dreta per posar l'alarma (només preferits) i mantenir premut per veure totes les opcions. Són dreceres: tot es pot fer també amb botons
+15. Idioma: el del mòbil, o català, castellà o anglès des de Configuració
+16. Horari de cada línia per dies, per a les dues setmanes següents (festius inclosos)
+17. Mapes de recorregut amb tres marques: parada inicial, intermèdies i final
 
 ## Fora d'abast (v1)
 Planificador de rutes, comptes, punts, notícies, publicitat, compra de bitllets.

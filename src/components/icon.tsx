@@ -26,10 +26,16 @@ const ICONS = {
   swap: { ios: 'arrow.up.arrow.down', android: 'swap_vert', web: 'swap_vert' },
   home: { ios: 'house', android: 'home', web: 'home' },
   edit: { ios: 'pencil', android: 'edit', web: 'edit' },
+  trash: { ios: 'trash', android: 'delete', web: 'delete' },
+  check: { ios: 'checkmark', android: 'check', web: 'check' },
+  phone: { ios: 'iphone', android: 'smartphone', web: 'smartphone' },
   next: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' },
 } satisfies Record<string, Glyph>;
 
 export type IconName = keyof typeof ICONS;
+
+/** For menus that iOS draws. */
+export const sfSymbol = (name: IconName) => ICONS[name].ios;
 
 export function Icon({ name, size = 24, color }: { name: IconName; size?: number; color?: string }) {
   const theme = useTheme();

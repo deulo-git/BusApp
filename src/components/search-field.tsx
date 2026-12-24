@@ -30,10 +30,10 @@ export function SearchField({ label, bare = false, ...rest }: TextInputProps & {
   const theme = useTheme();
   return (
     <TextInput
+      returnKeyType="search"
       {...rest}
       placeholderTextColor={theme.textSecondary}
       accessibilityLabel={label}
-      returnKeyType="search"
       autoCorrect={false}
       style={[styles.text, { color: theme.text }, bare ? styles.bare : [styles.input, { backgroundColor: theme.card, borderColor: theme.control }]]}
     />
@@ -43,6 +43,6 @@ export function SearchField({ label, bare = false, ...rest }: TextInputProps & {
 const styles = StyleSheet.create({
   text: { fontFamily: Fonts.regular, fontSize: Type.body },
   // The box around shows the focus, so the browser does not draw another one inside.
-  bare: { minHeight: 28, padding: 0, ...(Platform.OS === 'web' ? { outlineWidth: 0 } : null) },
+  bare: { minHeight: 28, padding: 0, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
   input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: Spacing.md, paddingVertical: 14 },
 });

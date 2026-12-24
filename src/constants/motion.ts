@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import { FadeIn, FadeInDown, FadeInUp, FadeOut, FadeOutUp } from 'react-native-reanimated';
+import { FadeIn, FadeInDown, FadeInUp, FadeOut, FadeOutUp, LinearTransition } from 'react-native-reanimated';
 
 /**
  * The few movements of the app: short, and only to show where something comes from.
@@ -13,5 +13,7 @@ export const Motion = {
   /** A message comes down from the top edge and goes back. */
   bannerIn: FadeInUp.duration(240),
   bannerOut: FadeOutUp.duration(180),
+  /** The rest of a list closes the gap, or changes places. */
+  move: LinearTransition.duration(200),
   contentIn: FadeIn.duration(200),
 };

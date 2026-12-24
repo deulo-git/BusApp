@@ -1,10 +1,13 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
-import MapView, { Marker, Polyline } from 'react-native-maps';
+import MapView, { type MapMarkerProps, Marker, Polyline } from 'react-native-maps';
 
 import { useTheme } from '@/constants/theme';
 import { useStopNames } from '@/lib/stop-names';
+import { routeKind } from '@/lib/route-kind';
 import type { Stop } from '@/lib/types';
+
+import { type StopKind, StopMark } from './stop-mark';
 
 /** Google Maps (Android): no shops, places or other operators' stops. Streets, quarters, water and parks stay. */
 const GOOGLE_STYLE = [
@@ -20,10 +23,12 @@ export type BusMapProps = {
   stops: Stop[];
   label: string;
   style?: StyleProp<ViewStyle>;
-  /** Route of a line, drawn in its colour. */
+  /** Route of a line, drawn in its colour. Its stops go in order: first, on the way and last. */
   line?: { path: [number, number][]; color: string };
   /** Start here instead of framing every stop. `span` in degrees. */
   center?: { lat: number; lon: number; span: number };
+  /** Stops to mark as an end of the trip instead of with a pin. */
+  kindOf?: (stop: Stop) => StopKind | undefined;
   showUser?: boolean;
   /** Tapping the name of a stop. */
   onOpenStop?: (id: string) => void;
@@ -31,8 +36,24 @@ export type BusMapProps = {
   onPickStop?: (stop: Stop) => void;
 };
 
+const LAYER = { middle: 1, start: 2, end: 3 } as const;
+
+/** Android turns the mark into a picture, and only while it is being tracked. */
+function MarkedStop({ kind, ...marker }: MapMarkerProps & { kind: StopKind }) {
+  const [tracks, setTracks] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setTracks(false), 1000);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <Marker {...marker} anchor={{ x: 0.5, y: 0.5 }} zIndex={LAYER[kind]} tracksViewChanges={tracks}>
+      <StopMark kind={kind} />
+    </Marker>
+  );
+}
+
 /** The only map in the app: streets, quarters, water and parks, plus the bus stops we draw. */
-export function BusMap({ stops, label, style, line, center, showUser = false, onOpenStop, onPickStop }: BusMapProps) {
+export function BusMap({ stops, label, style, line, center, kindOf, showUser = false, onOpenStop, onPickStop }: BusMapProps) {
   const theme = useTheme();
   const { nameOf, officialUnder } = useStopNames();
   const map = useRef<MapView>(null);
@@ -64,9 +85,7 @@ export function BusMap({ stops, label, style, line, center, showUser = false, on
       ref={map}
       style={style}
       accessibilityLabel={label}
-      initialRegion={
-        center ? { latitude: center.lat, longitude: center.lon, latitudeDelta: center.span, longitudeDelta: center.span } : GIRONA
-      }
+      initialRegion={center ? { latitude: center.lat, longitude: center.lon, latitudeDelta: center.span, longitudeDelta: center.span } : GIRONA}
       onMapReady={() => {
         fit();
         ready.current = true;
@@ -79,23 +98,23 @@ export function BusMap({ stops, label, style, line, center, showUser = false, on
       showsTraffic={false}
       toolbarEnabled={false}>
       {line ? (
-        <Polyline
-          coordinates={line.path.map(([latitude, longitude]) => ({ latitude, longitude }))}
-          strokeColor={`#${line.color}`}
-          strokeWidth={5}
-        />
+        <Polyline coordinates={line.path.map(([latitude, longitude]) => ({ latitude, longitude }))} strokeColor={`#${line.color}`} strokeWidth={5} />
       ) : null}
-      {stops.map((s, i) => (
-        <Marker
-          key={`${s.id}-${i}`}
-          coordinate={{ latitude: s.lat, longitude: s.lon }}
-          title={nameOf(s.name)}
-          description={officialUnder(s.name)}
-          onPress={onPickStop ? () => onPickStop(s) : undefined}
-          pinColor={line ? `#${line.color}` : theme.accent}
-          onCalloutPress={onOpenStop ? () => onOpenStop(s.id) : undefined}
-        />
-      ))}
+      {stops.map((s, i) => {
+        const kind = line ? routeKind(i, stops.length) : kindOf?.(s);
+        const shared = {
+          coordinate: { latitude: s.lat, longitude: s.lon },
+          title: nameOf(s.name),
+          description: officialUnder(s.name),
+          onCalloutPress: onOpenStop ? () => onOpenStop(s.id) : undefined,
+        };
+        return kind ? (
+          // Drawn again from scratch when it changes: its picture is taken only once.
+          <MarkedStop key={`${s.id}-${i}-${kind}`} {...shared} kind={kind} />
+        ) : (
+          <Marker {...shared} key={`${s.id}-${i}`} onPress={onPickStop ? () => onPickStop(s) : undefined} pinColor={theme.accent} />
+        );
+      })}
     </MapView>
   );
 }

@@ -1,4 +1,5 @@
-import { Linking, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { LineBadge } from '@/components/line-badge';
@@ -21,6 +22,8 @@ function NoticeItem({ notice, today }: { notice: Notice; today: string }) {
   const { language, t } = useI18n();
   const { from, to, lines, effects } = notice;
   const title = notice.title[language];
+  const ahead = effects.filter((e) => e.date >= today);
+  const day = (ahead.find((e) => e.holiday) ?? ahead[0])?.date;
   return (
     <View style={[styles.notice, { borderBottomColor: theme.border }]}>
       <Txt size="small" muted>
@@ -33,10 +36,26 @@ function NoticeItem({ notice, today }: { notice: Notice; today: string }) {
         <View style={styles.lines}>
           {network.routes
             .filter((r) => lines.includes(r.shortName))
-            .map((r) => (
-              <LineBadge key={r.id} route={r} />
-            ))}
+            .map((r) =>
+              day ? (
+                <Pressable
+                  key={r.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t.timetable}: ${t.lineNamed(r.shortName)}`}
+                  onPress={() => router.push({ pathname: '/linia/[id]', params: { id: r.id, day } })}
+                  style={({ pressed }) => [styles.line, { opacity: pressed ? 0.6 : 1 }]}>
+                  <LineBadge route={r} />
+                </Pressable>
+              ) : (
+                <LineBadge key={r.id} route={r} />
+              ),
+            )}
         </View>
+      ) : null}
+      {day ? (
+        <Txt size="small" muted>
+          {t.touchLine}
+        </Txt>
       ) : null}
       {notice.body ? <Txt>{notice.body[language]}</Txt> : null}
       {effects.map((e) => (
@@ -92,6 +111,7 @@ export default function NoticesScreen() {
 const styles = StyleSheet.create({
   notice: { gap: Spacing.sm, paddingBottom: Spacing.md, borderBottomWidth: StyleSheet.hairlineWidth },
   lines: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
+  line: { minHeight: 44, justifyContent: 'center' },
   day: { flexDirection: 'row', gap: Spacing.md },
   date: { minWidth: 52, fontVariant: ['tabular-nums'] },
   text: { flex: 1 },

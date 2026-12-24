@@ -1,9 +1,13 @@
 import { useLocales } from 'expo-localization';
 
+import { useSettings } from '@/lib/settings';
+
 import { pickLanguage, translations } from './strings';
 
-/** Texts in the device language. Re-renders if the user changes it (Android; iOS restarts the app). */
+/** Texts in the language chosen in the settings or, without one, in the device's. */
 export function useI18n() {
-  const language = pickLanguage(useLocales()[0].languageCode);
+  const { language: chosen } = useSettings().settings;
+  const device = pickLanguage(useLocales()[0].languageCode);
+  const language = chosen === 'auto' ? device : chosen;
   return { language, t: translations[language] };
 }

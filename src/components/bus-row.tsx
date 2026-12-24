@@ -1,15 +1,21 @@
-import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { type Href, Link, router } from 'expo-router';
+import { type ReactNode, useRef, useState } from 'react';
+import { Platform, Pressable, StyleSheet, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 
 import { Spacing, TABLET_WIDTH, useTheme } from '@/constants/theme';
 import { getRoute } from '@/data';
 import { notices } from '@/data/service-notices';
 import { useI18n } from '@/i18n';
 import { isAffected } from '@/lib/notices';
+import { markGestureUsed } from '@/lib/gesture-hint';
+import { feelMenu } from '@/lib/haptics';
 import { formatWait, isAnotherDay } from '@/lib/schedule';
 
-import { Icon } from './icon';
+import { ActionMenu, type RowAction } from './action-menu';
+import { AffectedSign } from './affected';
+import { sfSymbol } from './icon';
 import { LineBadge } from './line-badge';
+import { SwipeRow } from './swipe-row';
 import { Txt } from './text';
 
 type Props = {
@@ -21,14 +27,22 @@ type Props = {
   details: (string | { strong: string } | null | undefined)[];
   at?: Date;
   now: Date;
-  onPress: () => void;
+  onPress?: () => void;
+  /** The screen it opens, instead of `onPress`. Needed for `menu`. */
+  href?: Href;
+  /** On holding the row. */
+  menu?: RowAction[];
+  /** On dragging it to a side. */
+  toLeft?: RowAction;
+  toRight?: RowAction;
   /** Buttons at the end of the row. */
   children?: ReactNode;
 };
 
 /** The row used everywhere: line, where it goes, how long it takes. */
-export function BusRow({ routeId, title, towards, details, at, now, onPress, children }: Props) {
+export function BusRow({ routeId, title, towards, details, at, now, onPress, href, menu, toLeft, toRight, children }: Props) {
   const theme = useTheme();
+  const [open, setOpen] = useState(false);
   const big = useWindowDimensions().width >= TABLET_WIDTH;
   const { t } = useI18n();
   const route = routeId ? getRoute(routeId) : undefined;
@@ -38,49 +52,129 @@ export function BusRow({ routeId, title, towards, details, at, now, onPress, chi
   const affected = at !== undefined && route !== undefined && isAffected(notices, at, route.shortName);
   const lines = details.filter((d) => d !== null && d !== undefined).filter((d) => d !== '');
   const spoken = lines.filter((d) => typeof d === 'string');
-  return (
-    <View style={[styles.row, { borderBottomColor: theme.border }]}>
-      <Pressable
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={[...(towards ? [title] : []), route ? t.departuresLabel(route.shortName, towards ?? title, [tomorrow ? `${t.tomorrow} ${wait}` : wait]) : towards ?? title, ...spoken, ...(affected ? [t.affected] : [])].join('. ')}
-        style={({ pressed }) => [styles.main, { opacity: pressed ? 0.6 : 1 }]}>
-        {route ? <LineBadge route={route} /> : null}
-        <View style={styles.texts}>
-          <Txt size={big ? 'heading' : 'body'} weight="medium">
-            {title}
+  const dragged = useRef(0);
+  const go = () => {
+    // On the web, letting go after a drag counts as a click too.
+    if (Date.now() - dragged.current < 500) return;
+    if (href) router.push(href);
+    else onPress?.();
+  };
+  const spokenRow = {
+    accessibilityRole: 'button',
+    accessibilityLabel: [
+      ...(towards && title !== t.towards(towards) ? [title] : []),
+      route ? t.departuresLabel(route.shortName, towards ?? title, [tomorrow ? `${t.tomorrow} ${wait}` : wait]) : (towards ?? title),
+      ...spoken,
+      ...(affected ? [t.affected] : []),
+    ].join('. '),
+    // Screen readers cannot drag or hold: they list the same options.
+    accessibilityActions: menu?.map(({ label }) => ({ name: label, label })),
+    onAccessibilityAction: (event: { nativeEvent: { actionName: string } }) => menu?.find((m) => m.label === event.nativeEvent.actionName)?.onPress(),
+  } as const;
+  const content = (
+    <>
+      {route ? <LineBadge route={route} /> : null}
+      <View style={styles.texts}>
+        <Txt size={big ? 'heading' : 'body'} weight="medium">
+          {title}
+        </Txt>
+        {lines.map((line) =>
+          typeof line === 'string' ? (
+            <Txt key={line} size={big ? 'body' : 'small'} muted>
+              {line}
+            </Txt>
+          ) : (
+            <Txt key={line.strong} size={big ? 'body' : 15} weight="medium">
+              {line.strong}
+            </Txt>
+          ),
+        )}
+      </View>
+      <View style={styles.wait}>
+        <View style={styles.time}>
+          {affected ? <AffectedSign size={20} inRow /> : null}
+          <Txt size="small" muted style={styles.figures}>
+            <Txt size={big ? (unit ? 40 : 28) : unit ? 'wait' : 'heading'} weight="semibold">
+              {figure}
+            </Txt>
+            {unit ? ` ${unit}` : ''}
           </Txt>
-          {lines.map((line) =>
-            typeof line === 'string' ? (
-              <Txt key={line} size={big ? 'body' : 'small'} muted>
-                {line}
-              </Txt>
-            ) : (
-              <Txt key={line.strong} size={big ? 'body' : 15} weight="medium">
-                {line.strong}
-              </Txt>
-            ),
-          )}
         </View>
-        <View style={styles.wait}>
-          <View style={styles.time}>
-            {affected ? <Icon name="notice" size={18} color={theme.warning} /> : null}
-            <Txt size="small" muted style={styles.figures}>
-              <Txt size={big ? (unit ? 40 : 28) : unit ? 'wait' : 'heading'} weight="semibold">
-                {figure}
-              </Txt>
-              {unit ? ` ${unit}` : ''}
-            </Txt>
-          </View>
-          {tomorrow ? (
-            <Txt size="small" muted>
-              {t.tomorrow}
-            </Txt>
-          ) : null}
-        </View>
+        {tomorrow ? (
+          <Txt size="small" muted>
+            {t.tomorrow}
+          </Txt>
+        ) : null}
+      </View>
+    </>
+  );
+  const main =
+    menu && href && Platform.OS === 'ios' ? (
+      // The menu of the system, with a preview of the screen.
+      <Link href={href} asChild>
+        <Link.Trigger>
+          {/* A link cannot pass on a style that depends on the press, as Pressable has. */}
+          <TouchableOpacity {...spokenRow} activeOpacity={0.6} style={StyleSheet.flatten([styles.main, { backgroundColor: theme.background }])}>
+            {content}
+          </TouchableOpacity>
+        </Link.Trigger>
+        <Link.Preview />
+        <Link.Menu>
+          {menu.map((action) => (
+            <Link.MenuAction
+              key={action.label}
+              icon={sfSymbol(action.icon)}
+              destructive={action.destructive}
+              onPress={() => {
+                markGestureUsed();
+                action.onPress();
+              }}>
+              {action.label}
+            </Link.MenuAction>
+          ))}
+        </Link.Menu>
+      </Link>
+    ) : (
+      <Pressable
+        {...spokenRow}
+        onPress={go}
+        onLongPress={
+          menu
+            ? () => {
+                feelMenu();
+                markGestureUsed();
+                setOpen(true);
+              }
+            : undefined
+        }
+        style={({ pressed }) => [styles.main, { opacity: pressed ? 0.6 : 1 }]}>
+        {content}
       </Pressable>
+    );
+  const row = (
+    <View style={[styles.row, { borderBottomColor: theme.border }]}>
+      {main}
       {children}
     </View>
+  );
+  return (
+    <>
+      {toLeft || toRight ? (
+        <SwipeRow
+          toLeft={toLeft}
+          toRight={toRight}
+          onDrag={() => {
+            dragged.current = Date.now();
+          }}>
+          {row}
+        </SwipeRow>
+      ) : (
+        row
+      )}
+      {menu && Platform.OS !== 'ios' ? (
+        <ActionMenu title={[route?.shortName, title].filter(Boolean).join(' ')} actions={menu} open={open} onClose={() => setOpen(false)} />
+      ) : null}
+    </>
   );
 }
 

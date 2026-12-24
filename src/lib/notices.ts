@@ -10,6 +10,8 @@ export type Effect = {
   text: Text;
   /** Buses before this are as usual: seconds of the service day. Without it, the whole day changes. */
   from?: number;
+  /** The timetable is that of a public holiday. */
+  holiday?: boolean;
   /** No bus of the lines affected leaves its first stop in this gap: seconds of the service day. */
   noDepartures?: { from: number; to: number };
 };

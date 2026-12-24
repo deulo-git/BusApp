@@ -19,6 +19,7 @@ const lastBuses: Omit<Effect, 'date'> = {
 };
 /** Only L3 runs on holidays, and at Christmas not at midday either. */
 const saltHoliday: Omit<Effect, 'date'> = {
+  holiday: true,
   text: {
     ca: 'Només circula la L3. No surt cap bus entre les 11.35 h i les 17.05 h.',
     es: 'Solo circula la L3. No sale ningún bus entre las 11.35 h y las 17.05 h.',
@@ -27,6 +28,7 @@ const saltHoliday: Omit<Effect, 'date'> = {
   noDepartures: { from: at(11, 36), to: at(17, 5) },
 };
 const holiday: Omit<Effect, 'date'> = {
+  holiday: true,
   text: { ca: 'Horari de festiu.', es: 'Horario de festivo.', en: 'Holiday timetable.' },
 };
 
@@ -48,6 +50,7 @@ export const notices: Notice[] = [
       { date: '20261224', ...lastBuses },
       {
         date: '20261225',
+        holiday: true,
         text: {
           ca: 'Horari de festiu. No surt cap bus entre les 13.30 h i les 16.30 h.',
           es: 'Horario de festivo. No sale ningún bus entre las 13.30 h y las 16.30 h.',
@@ -72,6 +75,7 @@ export const notices: Notice[] = [
       { date: '20261225', ...saltHoliday },
       {
         date: '20261226',
+        holiday: true,
         text: {
           ca: "Mostrem l'horari de festiu, només amb la L3. TEISA no ha detallat aquest dia: comprova-ho abans de sortir.",
           es: 'Mostramos el horario de festivo, solo con la L3. TEISA no ha detallado este día: compruébalo antes de salir.',

@@ -3,13 +3,12 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { Affected } from '@/components/affected';
 import { IconButton } from '@/components/button';
 import { BusMap } from '@/components/bus-map';
 import { BusRow } from '@/components/bus-row';
 import { NotFound } from '@/components/not-found';
 import { Page } from '@/components/screen';
-import { StopNickname } from '@/components/stop-nickname';
+import { NicknameForm } from '@/components/nickname-form';
 import { Txt } from '@/components/text';
 import { Motion } from '@/constants/motion';
 import { useTheme } from '@/constants/theme';
@@ -18,6 +17,7 @@ import { useI18n } from '@/i18n';
 import { punctualityText } from '@/i18n/punctuality';
 import { thenText } from '@/i18n/then';
 import { type Bus, useFavorites } from '@/lib/favorites';
+import { feelDone, feelRemoved } from '@/lib/haptics';
 import { useObservations } from '@/lib/observations';
 import { punctuality } from '@/lib/punctuality';
 import { nextDepartures, steadyInterval } from '@/lib/schedule';
@@ -25,14 +25,14 @@ import { useStopNames } from '@/lib/stop-names';
 import { useNow } from '@/lib/use-now';
 
 export default function StopScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, naming: startNaming } = useLocalSearchParams<{ id: string; naming?: string }>();
   const theme = useTheme();
   const { t } = useI18n();
   const now = useNow();
   const { isFavorite, toggle } = useFavorites();
   const { observations } = useObservations();
-  const { nameOf, nicknameOf } = useStopNames();
-  const [naming, setNaming] = useState(false);
+  const { nameOf, nicknameOf, rename } = useStopNames();
+  const [naming, setNaming] = useState(startNaming === '1');
   const stop = getStop(id);
 
   if (!stop) {
@@ -47,8 +47,6 @@ export default function StopScreen() {
     rows.set(key, row);
   }
 
-  const lines = network.patterns.filter((p) => p.stopIds.includes(id)).map((p) => p.routeId);
-
   return (
     <Page>
       <Stack.Screen
@@ -59,13 +57,21 @@ export default function StopScreen() {
           ),
         }}
       />
-      {nicknameOf(stop.name) ? <Txt muted>{stop.name}</Txt> : null}
+      <Txt muted>{nicknameOf(stop.name) ? t.stopNamed(stop.name) : t.busStop}</Txt>
       {naming ? (
         <Animated.View entering={Motion.contentIn}>
-          <StopNickname name={stop.name} onDone={() => setNaming(false)} />
+          <NicknameForm
+            label={t.nickname}
+            example={t.nicknameExample}
+            help={t.nicknameHelp}
+            value={nicknameOf(stop.name)}
+            onSave={(value) => {
+              rename(stop.name, value);
+              setNaming(false);
+            }}
+          />
         </Animated.View>
       ) : null}
-      <Affected days={[now, ...[...rows.values()].map((r) => r.times[0])]} lines={lines} />
       {rows.size === 0 ? <Txt muted>{t.noBuses}</Txt> : null}
       <View>
         {[...rows].map(([key, { bus, times }]) => {
@@ -75,7 +81,8 @@ export default function StopScreen() {
             <BusRow
               key={key}
               routeId={bus.routeId}
-              title={bus.headsign}
+              title={t.towards(bus.headsign)}
+              towards={bus.headsign}
               details={[
                 interval ? t.every(interval) : thenText(times, now, t),
                 punctualityText(punctuality(observations, bus.routeId, bus.headsign, now), t),
@@ -89,7 +96,11 @@ export default function StopScreen() {
                   label={favorite ? t.removeFavourite : t.addFavourite}
                   color={favorite ? theme.accent : theme.textSecondary}
                   selected={favorite}
-                  onPress={() => toggle(bus)}
+                  onPress={() => {
+                    toggle(bus);
+                    if (favorite) feelRemoved();
+                    else feelDone();
+                  }}
                 />
                 <IconButton name="expand" label={t.bigCounter} onPress={() => router.push({ pathname: '/comptador', params: bus })} />
               </View>
