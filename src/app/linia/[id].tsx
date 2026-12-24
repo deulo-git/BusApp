@@ -6,6 +6,7 @@ import { Affected } from '@/components/affected';
 import { BusMap } from '@/components/bus-map';
 import { Button } from '@/components/button';
 import { LineBadge } from '@/components/line-badge';
+import { NotFound } from '@/components/not-found';
 import { Page } from '@/components/screen';
 import { Txt } from '@/components/text';
 import { Spacing, useTheme } from '@/constants/theme';
@@ -21,17 +22,14 @@ export default function LineScreen() {
   const theme = useTheme();
   const { t } = useI18n();
   const now = useNow();
-  const { nameOf } = useStopNames();
+  const { nameOf, officialUnder } = useStopNames();
   const route = getRoute(id);
   const directions = directionsForDay(network, id, now);
   const [selected, setSelected] = useState(headsign);
+  const [showPast, setShowPast] = useState(false);
 
   if (!route || directions.length === 0) {
-    return (
-      <Page>
-        <Txt>{t.lineNotFound}</Txt>
-      </Page>
-    );
+    return <NotFound text={t.lineNotFound} />;
   }
 
   const direction = directions.find((d) => d.headsign === selected) ?? directions[0];
@@ -39,6 +37,12 @@ export default function LineScreen() {
   const stops = pattern.stopIds.map(getStop).filter((s) => s !== undefined);
   const path = pattern.shape.length > 1 ? pattern.shape : stops.map((s): [number, number] => [s.lat, s.lon]);
   const nowSeconds = now.getHours() * 3600 + now.getMinutes() * 60;
+  const all = direction.origins.flatMap((o) => o.times);
+  const upcoming = all.filter((time) => time >= nowSeconds).length;
+  const gone = all.length - upcoming;
+  const shown = direction.origins
+    .map((o) => (showPast ? o : { ...o, times: o.times.filter((time) => time >= nowSeconds) }))
+    .filter((o) => o.times.length > 0);
 
   return (
     <Page>
@@ -56,16 +60,10 @@ export default function LineScreen() {
           ))}
         </View>
       ) : null}
-      <BusMap
-        style={styles.map}
-        stops={stops}
-        line={{ path, color: route.color }}
-        label={t.lineMap(route.shortName)}
-        onOpenStop={(stopId) => router.push({ pathname: '/parada/[id]', params: { id: stopId } })}
-      />
       <Affected days={[now]} lines={[route.shortName]} />
       {direction.origins.length === 0 ? <Txt muted>{t.noServiceToday}</Txt> : null}
-      {direction.origins.map(({ stopId, times }) => (
+      {upcoming === 0 && gone > 0 ? <Txt muted>{t.noMoreToday}</Txt> : null}
+      {shown.map(({ stopId, times }) => (
         <View key={stopId} style={styles.section}>
           <Txt size="heading" weight="semibold">
             {t.departuresToday(nameOf(getStop(stopId)?.name ?? ''))}
@@ -79,9 +77,17 @@ export default function LineScreen() {
           </View>
         </View>
       ))}
+      {gone > 0 && !showPast ? <Button kind="outline" label={t.showPast} onPress={() => setShowPast(true)} /> : null}
       <Txt size="small" muted>
         {t.scheduled}
       </Txt>
+      <BusMap
+        style={styles.map}
+        stops={stops}
+        line={{ path, color: route.color }}
+        label={t.lineMap(route.shortName)}
+        onOpenStop={(stopId) => router.push({ pathname: '/parada/[id]', params: { id: stopId } })}
+      />
       <View>
         <Txt size="heading" weight="semibold">
           {t.stops}
@@ -95,6 +101,11 @@ export default function LineScreen() {
             accessibilityLabel={t.stopNamed(nameOf(s.name))}
             style={({ pressed }) => [styles.stop, { borderBottomColor: theme.border, opacity: pressed ? 0.6 : 1 }]}>
             <Txt>{nameOf(s.name)}</Txt>
+            {officialUnder(s.name) ? (
+              <Txt size="small" muted>
+                {s.name}
+              </Txt>
+            ) : null}
           </Pressable>
         ))}
       </View>

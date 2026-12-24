@@ -8,8 +8,8 @@ const data = raw as unknown as Network;
 
 export const network: Network = {
   ...data,
-  // The feed writes "pl. Poeta Marquina"; names start a line in the app.
-  stops: data.stops.map((s) => ({ ...s, name: s.name.charAt(0).toUpperCase() + s.name.slice(1) })),
+  // The feed writes "pl. Poeta Marquina" and "av. Ramon Folch 9 (TMG)"; names start a line in the app.
+  stops: data.stops.map((s) => ({ ...s, name: s.name.charAt(0).toUpperCase() + s.name.slice(1).replace(/ \(TMG\)$/, '') })),
   interruptions: data.isSample ? [] : interruptions,
 };
 

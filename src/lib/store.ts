@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
-/** A value kept on the device and shared by every screen that uses it. */
-export function createStore<T>(key: string, initial: T) {
+/** A value kept on the device and shared by every screen that uses it. `update` adapts what older versions saved. */
+export function createStore<T>(key: string, initial: T, update: (saved: T) => T = (saved) => saved) {
   let value = initial;
   let touched = false;
   let loaded = false;
@@ -14,7 +14,7 @@ export function createStore<T>(key: string, initial: T) {
       if (!saved || touched) return;
       const parsed = JSON.parse(saved) as T;
       // Objects are merged so settings added in later versions get their default.
-      value = Array.isArray(initial) ? parsed : { ...initial, ...parsed };
+      value = update(Array.isArray(initial) ? parsed : { ...initial, ...parsed });
     })
     .catch(() => {
       // Unreadable storage: start from the defaults.

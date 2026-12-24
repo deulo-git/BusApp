@@ -19,6 +19,7 @@ import { strFromU8, unzipSync } from 'fflate';
 
 import { buildNetwork } from './gtfs/build-network';
 import { applyHolidays, MISSING_HOLIDAYS } from './gtfs/holidays';
+import { currentHeadsign } from '../src/lib/headsigns';
 import { buildTeisa, mergeNetworks } from './gtfs/teisa';
 
 const output = resolve('src/data/network.json');
@@ -39,6 +40,7 @@ function readFeed(input: string): Record<string, string> {
 }
 
 const tmg = buildNetwork(readFeed(resolve(process.argv[2] ?? 'data/gtfs.zip')));
+for (const pattern of tmg.patterns) pattern.headsign = currentHeadsign(pattern.routeId, pattern.headsign);
 const holidays = applyHolidays(tmg, MISSING_HOLIDAYS);
 const teisa = buildTeisa(readFeed(resolve(process.argv[3] ?? 'data/busos-interurbans.zip')));
 const network = mergeNetworks(tmg, teisa);

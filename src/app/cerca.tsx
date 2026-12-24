@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BusMap } from '@/components/bus-map';
 import { LineBadge } from '@/components/line-badge';
-import { SearchField } from '@/components/search-field';
+import { SearchField, useTyping } from '@/components/search-field';
 import { StopRow } from '@/components/stop-row';
 import { Txt } from '@/components/text';
 import { MAX_WIDTH, Spacing, useTheme } from '@/constants/theme';
@@ -25,8 +25,8 @@ export default function Search() {
   const { t } = useI18n();
   const location = useLocation();
   const { nicknames } = useStopNames();
-  const [typing, setTyping] = useState(false);
   const [query, setQuery] = useState('');
+  const { typing, onFocus, onBlur } = useTyping(query);
 
   // Nothing typed yet: offer the stops around the user, on the map and in the list.
   const { routes, stops } = useMemo(() => {
@@ -46,8 +46,8 @@ export default function Search() {
         placeholder={t.searchPlaceholder}
         value={query}
         onChangeText={setQuery}
-        onFocus={() => setTyping(true)}
-        onBlur={() => setTyping(false)}
+        onFocus={onFocus}
+        onBlur={onBlur}
       />
       {/* Smaller while the keyboard is open, so results stay visible. */}
       <BusMap

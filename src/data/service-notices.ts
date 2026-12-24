@@ -13,6 +13,8 @@ const lastBuses: Omit<Effect, 'date'> = {
     es: 'No sale ningún bus a partir de las 20.30 h. Los que ya han salido terminan el recorrido.',
     en: 'No buses leave after 20:30. Those already on the way finish their route.',
   },
+  // The last hour before the cut, when missing one can mean missing the last.
+  from: at(19, 30),
   noDepartures: { from: at(20, 30), to: at(30, 0) },
 };
 /** Only L3 runs on holidays, and at Christmas not at midday either. */

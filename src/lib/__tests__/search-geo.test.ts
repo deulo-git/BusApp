@@ -1,5 +1,5 @@
 import { distanceMeters, formatDistance, nearestStops } from '../geo';
-import { normalize, search } from '../search';
+import { matches, normalize, search } from '../search';
 import { fixtureNetwork as network } from './fixture';
 
 describe('search', () => {
@@ -17,6 +17,15 @@ describe('search', () => {
     const [stop] = network.stops;
     expect(search(network, 'casa meva', { [normalize(stop.name)]: 'Casa meva' }).stops.map((s) => s.name)).toContain(stop.name);
   });
+
+  it('understands abbreviations both ways and skips link words', () => {
+    for (const query of ['plaça de salt', 'pl salt', 'plaza salt', 'salt']) expect(matches(query, 'Pl. de Salt')).toBe(true);
+    expect(matches('avinguda sant narcis', 'av. St. Narcís 5')).toBe(true);
+    expect(matches('st narcis', 'av. Sant Narcís - c. Bilbao')).toBe(true);
+    expect(matches('carrer de barcelona', 'c. Barcelona 41')).toBe(true);
+    expect(matches('carrer salt', 'Pl. de Salt')).toBe(false);
+  });
+
   it('returns nothing for an empty query', () => {
     expect(search(network, '   ')).toEqual({ routes: [], stops: [] });
   });

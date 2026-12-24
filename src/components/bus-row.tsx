@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
-import { Spacing, useTheme } from '@/constants/theme';
+import { Spacing, TABLET_WIDTH, useTheme } from '@/constants/theme';
 import { getRoute } from '@/data';
 import { notices } from '@/data/service-notices';
 import { useI18n } from '@/i18n';
-import { effectsOn } from '@/lib/notices';
-import { formatWait, isAnotherDay, toGtfsDate } from '@/lib/schedule';
+import { isAffected } from '@/lib/notices';
+import { formatWait, isAnotherDay } from '@/lib/schedule';
 
 import { Icon } from './icon';
 import { LineBadge } from './line-badge';
@@ -15,7 +15,10 @@ import { Txt } from './text';
 type Props = {
   routeId?: string;
   title: string;
-  details: (string | null | undefined)[];
+  /** Where the bus goes, when the title is something else. */
+  towards?: string;
+  /** `strong` stands out from the rest. */
+  details: (string | { strong: string } | null | undefined)[];
   at?: Date;
   now: Date;
   onPress: () => void;
@@ -24,36 +27,46 @@ type Props = {
 };
 
 /** The row used everywhere: line, where it goes, how long it takes. */
-export function BusRow({ routeId, title, details, at, now, onPress, children }: Props) {
+export function BusRow({ routeId, title, towards, details, at, now, onPress, children }: Props) {
   const theme = useTheme();
+  const big = useWindowDimensions().width >= TABLET_WIDTH;
   const { t } = useI18n();
   const route = routeId ? getRoute(routeId) : undefined;
   const wait = at ? formatWait(at, now, t.now) : '–';
   const [figure, unit] = wait.split(' ');
   const tomorrow = at !== undefined && isAnotherDay(at, now);
-  const affected = at !== undefined && route !== undefined && effectsOn(notices, toGtfsDate(at), [route.shortName]).length > 0;
-  const lines = details.filter(Boolean) as string[];
+  const affected = at !== undefined && route !== undefined && isAffected(notices, at, route.shortName);
+  const lines = details.filter((d) => d !== null && d !== undefined).filter((d) => d !== '');
+  const spoken = lines.filter((d) => typeof d === 'string');
   return (
     <View style={[styles.row, { borderBottomColor: theme.border }]}>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={[route ? t.departuresLabel(route.shortName, title, [tomorrow ? `${t.tomorrow} ${wait}` : wait]) : title, ...lines, ...(affected ? [t.affected] : [])].join('. ')}
+        accessibilityLabel={[...(towards ? [title] : []), route ? t.departuresLabel(route.shortName, towards ?? title, [tomorrow ? `${t.tomorrow} ${wait}` : wait]) : towards ?? title, ...spoken, ...(affected ? [t.affected] : [])].join('. ')}
         style={({ pressed }) => [styles.main, { opacity: pressed ? 0.6 : 1 }]}>
         {route ? <LineBadge route={route} /> : null}
         <View style={styles.texts}>
-          <Txt weight="medium">{title}</Txt>
-          {lines.map((line) => (
-            <Txt key={line} size="small" muted>
-              {line}
-            </Txt>
-          ))}
+          <Txt size={big ? 'heading' : 'body'} weight="medium">
+            {title}
+          </Txt>
+          {lines.map((line) =>
+            typeof line === 'string' ? (
+              <Txt key={line} size={big ? 'body' : 'small'} muted>
+                {line}
+              </Txt>
+            ) : (
+              <Txt key={line.strong} size={big ? 'body' : 15} weight="medium">
+                {line.strong}
+              </Txt>
+            ),
+          )}
         </View>
         <View style={styles.wait}>
           <View style={styles.time}>
             {affected ? <Icon name="notice" size={18} color={theme.warning} /> : null}
             <Txt size="small" muted style={styles.figures}>
-              <Txt size={unit ? 'wait' : 'heading'} weight="semibold">
+              <Txt size={big ? (unit ? 40 : 28) : unit ? 'wait' : 'heading'} weight="semibold">
                 {figure}
               </Txt>
               {unit ? ` ${unit}` : ''}

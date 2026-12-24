@@ -1,7 +1,9 @@
 import { router } from 'expo-router';
 import { useEffect } from 'react';
-import { BackHandler, StyleSheet, View } from 'react-native';
+import { BackHandler, Modal, Platform, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
+import { Motion } from '@/constants/motion';
 import { Spacing, useTheme } from '@/constants/theme';
 import { notices } from '@/data/service-notices';
 import { useI18n } from '@/i18n';
@@ -15,8 +17,8 @@ import { Icon } from './icon';
 import { Txt } from './text';
 
 /**
- * Once a day, says what changes today. A plain view and not a Modal: on iOS the
- * alarm could not open over one.
+ * Once a day, says what changes today. On phones a plain view and not a Modal: on iOS the
+ * alarm could not open over one. On the web a Modal, which keeps the keyboard inside.
  */
 export function NoticePopup() {
   const theme = useTheme();
@@ -37,31 +39,39 @@ export function NoticePopup() {
     return () => back.remove();
   });
 
-  if (!open) return null;
+  const web = Platform.OS === 'web';
+  if (!open && !web) return null;
   const close = () => markSeen(keys);
-  return (
-    <View style={styles.shade} accessibilityViewIsModal>
-      <View style={[styles.box, { backgroundColor: theme.background }]} accessibilityRole="alert">
-        <Icon name="notice" size={36} color={theme.warning} />
-        {effects.map(({ notice, effect }) => (
-          <View key={notice.id} style={styles.texts}>
-            <Txt size="title" weight="semibold">
-              {t.mayAffect(notice.title[language])}
-            </Txt>
-            <Txt>{`${t.today}: ${effect.text[language]}`}</Txt>
-          </View>
-        ))}
-        <Button label={t.understood} onPress={close} />
-        <Button
-          label={t.seeNotices}
-          kind="outline"
-          onPress={() => {
-            close();
-            router.push('/incidencies');
-          }}
-        />
-      </View>
-    </View>
+  const box = (
+    <Animated.View entering={Motion.windowIn} style={[styles.box, { backgroundColor: theme.background }]} accessibilityRole="alert">
+      <Icon name="notice" size={36} color={theme.warning} />
+      {effects.map(({ notice, effect }) => (
+        <View key={notice.id} style={styles.texts}>
+          <Txt size="title" weight="semibold">
+            {t.mayAffect(notice.title[language])}
+          </Txt>
+          <Txt>{`${t.today}: ${effect.text[language]}`}</Txt>
+        </View>
+      ))}
+      <Button label={t.understood} onPress={close} />
+      <Button
+        label={t.seeNotices}
+        kind="outline"
+        onPress={() => {
+          close();
+          router.push('/incidencies');
+        }}
+      />
+    </Animated.View>
+  );
+  return web ? (
+    <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
+      <View style={styles.shade}>{box}</View>
+    </Modal>
+  ) : (
+    <Animated.View entering={Motion.shadeIn} exiting={Motion.shadeOut} style={styles.shade} accessibilityViewIsModal>
+      {box}
+    </Animated.View>
   );
 }
 

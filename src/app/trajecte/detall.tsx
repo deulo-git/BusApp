@@ -1,17 +1,18 @@
-import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Affected } from '@/components/affected';
 import { Button } from '@/components/button';
 import { BusRow } from '@/components/bus-row';
+import { NotFound } from '@/components/not-found';
 import { Page } from '@/components/screen';
 import { Txt } from '@/components/text';
 import { Spacing } from '@/constants/theme';
 import { network, places } from '@/data';
 import { useI18n } from '@/i18n';
 import { type Journey, useJourneys } from '@/lib/favorites';
-import { directRides } from '@/lib/journeys';
+import { directRides, originsFor, wayBack } from '@/lib/journeys';
 import { clockOf, steadyInterval } from '@/lib/schedule';
 import { useStopNames } from '@/lib/stop-names';
 import { useNow } from '@/lib/use-now';
@@ -20,24 +21,27 @@ export default function JourneyScreen() {
   const params = useLocalSearchParams<Journey>();
   const { t } = useI18n();
   const now = useNow();
-  const { nameOf } = useStopNames();
+  const { nameOf, officialUnder } = useStopNames();
   const { remove } = useJourneys();
   const [back, setBack] = useState(false);
-  const from = places.get(back ? params.to : params.from);
-  const to = places.get(back ? params.from : params.to);
-  if (!from || !to) return null;
+  const [asking, setAsking] = useState(false);
+  const [origin, end] = [places.get(params.from), places.get(params.to)];
+  if (!origin || !end) return <NotFound text={t.stopNotFound} />;
+  const { from, to } = back ? wayBack(network, places, origin, end) : { from: origin, to: end };
 
   const rides = directRides(network, from, to, now, { limit: 8 });
+  // One destination on all of them says nothing new on each row.
+  const several = new Set(rides.map((r) => r.headsign)).size > 1;
   const interval = steadyInterval(rides.map((r) => r.departs));
 
   return (
     <Page>
-      <Stack.Screen options={{ title: nameOf(to.name) }} />
       <View style={styles.names}>
         <Txt muted>{t.from(nameOf(from.name))}</Txt>
         <Txt size="title" weight="semibold">
           {nameOf(to.name)}
         </Txt>
+        {officialUnder(to.name) ? <Txt muted>{to.name}</Txt> : null}
         {interval ? <Txt muted>{t.every(interval)}</Txt> : null}
       </View>
       <Button label={t.swap} icon="swap" kind="outline" onPress={() => setBack(!back)} />
@@ -46,13 +50,14 @@ export default function JourneyScreen() {
         <Txt size="heading" weight="semibold">
           {t.directBuses}
         </Txt>
-        {rides.length === 0 ? <Txt muted>{t.noDirect}</Txt> : null}
+        {rides.length === 0 ? <Txt muted>{originsFor(network, to).has(from.key) ? t.noDirect : t.noDirectLine}</Txt> : null}
         {rides.map((ride) => (
           <BusRow
             key={`${ride.routeId}|${ride.headsign}|${ride.departs.getTime()}`}
             routeId={ride.routeId}
-            title={ride.headsign}
-            details={[`${t.departs} ${clockOf(ride.departs)}, ${t.arrives.toLowerCase()} ${clockOf(ride.arrives)}`]}
+            title={t.departsAt(clockOf(ride.departs))}
+            towards={ride.headsign}
+            details={[t.arrivesAt(clockOf(ride.arrives)), several ? t.towards(ride.headsign) : null]}
             at={ride.departs}
             now={now}
             onPress={() => router.push({ pathname: '/parada/[id]', params: { id: ride.fromStopId } })}
@@ -63,9 +68,10 @@ export default function JourneyScreen() {
         {t.scheduled}
       </Txt>
       <Button
-        label={t.removeJourney}
+        label={asking ? t.confirmRemove : t.removeJourney}
         kind="outline"
         onPress={() => {
+          if (!asking) return setAsking(true);
           remove({ from: params.from, to: params.to });
           router.back();
         }}

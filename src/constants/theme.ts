@@ -7,6 +7,8 @@ export const Colors = {
     background: '#F7F8F4',
     card: '#FFFFFF',
     border: '#DCE1DA',
+    /** Edge of what can be touched or typed in: 3 to 1 against the background. */
+    control: '#838E88',
     accent: '#0B5D41',
     onAccent: '#FFFFFF',
     tint: '#E2ECE4',
@@ -20,6 +22,7 @@ export const Colors = {
     background: '#111513',
     card: '#1A1F1C',
     border: '#2B322E',
+    control: '#626D67',
     accent: '#7CC9A8',
     onAccent: '#0C1A14',
     tint: '#1F2C26',
@@ -45,6 +48,9 @@ export const Fonts = {
 
 /** Wide screens (tablets) keep lines readable. */
 export const MAX_WIDTH = 720;
+
+/** From this width on, times are bigger: a tablet is read from further away. */
+export const TABLET_WIDTH = 768;
 
 export function useTheme(): Theme {
   return Colors[useColorScheme() === 'dark' ? 'dark' : 'light'];

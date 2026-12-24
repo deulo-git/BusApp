@@ -8,6 +8,8 @@ export type Effect = {
   /** YYYYMMDD */
   date: string;
   text: Text;
+  /** Buses before this are as usual: seconds of the service day. Without it, the whole day changes. */
+  from?: number;
   /** No bus of the lines affected leaves its first stop in this gap: seconds of the service day. */
   noDepartures?: { from: number; to: number };
 };
@@ -45,6 +47,12 @@ export function effectsOn(notices: Notice[], date: string, lines?: string[]): { 
   return notices
     .filter((n) => !lines || n.lines.length === 0 || n.lines.some((l) => lines.includes(l)))
     .flatMap((notice) => notice.effects.filter((e) => e.date === date).map((effect) => ({ notice, effect })));
+}
+
+/** True when a bus at this time is one to doubt about, not just any of a day with changes. */
+export function isAffected(notices: Notice[], at: Date, line: string): boolean {
+  const seconds = at.getHours() * 3600 + at.getMinutes() * 60;
+  return effectsOn(notices, toGtfsDate(at), [line]).some(({ effect }) => seconds >= (effect.from ?? 0));
 }
 
 /** The gaps without buses, to take them out of the timetable. */

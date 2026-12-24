@@ -1,13 +1,14 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { Affected } from '@/components/affected';
 import { IconButton } from '@/components/button';
 import { BusRow } from '@/components/bus-row';
 import { Empty } from '@/components/empty';
 import { HomeNotices } from '@/components/home-notices';
 import { Page } from '@/components/screen';
 import { Txt } from '@/components/text';
-import { getStop, network } from '@/data';
+import { getRoute, getStop, network } from '@/data';
 import { useI18n } from '@/i18n';
 import { punctualityText } from '@/i18n/punctuality';
 import { useFavorites } from '@/lib/favorites';
@@ -21,7 +22,7 @@ export default function Favourites() {
   const { t } = useI18n();
   const now = useNow();
   const { buses } = useFavorites();
-  const { nameOf } = useStopNames();
+  const { nicknameOf } = useStopNames();
   const { observations } = useObservations();
 
   const rows = buses
@@ -33,7 +34,7 @@ export default function Favourites() {
 
   return (
     <Page>
-      <HomeNotices now={now} days={rows.map((r) => r.times[0])} />
+      <HomeNotices now={now} />
       {rows.length === 0 ? (
         <Empty
           title={t.favouritesEmpty}
@@ -44,13 +45,17 @@ export default function Favourites() {
         <View>
           {rows.map(({ bus, times }) => {
             const interval = steadyInterval(times);
+            const stopName = getStop(bus.stopId)?.name ?? '';
+            const nickname = nicknameOf(stopName);
             return (
               <BusRow
                 key={`${bus.stopId}|${bus.routeId}|${bus.headsign}`}
                 routeId={bus.routeId}
-                title={bus.headsign}
+                title={nickname ?? bus.headsign}
+                towards={nickname ? bus.headsign : undefined}
                 details={[
-                  nameOf(getStop(bus.stopId)?.name ?? ''),
+                  stopName,
+                  nickname ? { strong: t.towards(bus.headsign) } : null,
                   interval ? t.every(interval) : null,
                   punctualityText(punctuality(observations, bus.routeId, bus.headsign, now), t),
                 ]}
@@ -63,6 +68,7 @@ export default function Favourites() {
           })}
         </View>
       )}
+      {rows.length > 0 ? <Affected brief days={[now, ...rows.map((r) => r.times[0])]} lines={rows.map((r) => getRoute(r.bus.routeId)?.shortName ?? '')} /> : null}
       <Txt size="small" muted>
         {t.scheduled}
       </Txt>

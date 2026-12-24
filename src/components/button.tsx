@@ -19,7 +19,7 @@ export function Button({ label, icon, onPress, kind = 'solid', selected }: Butto
       accessibilityState={selected === undefined ? undefined : { selected }}
       style={({ pressed }) => [
         styles.button,
-        solid ? { backgroundColor: theme.accent } : { borderColor: selected ? theme.accent : theme.border, borderWidth: 1, backgroundColor: selected ? theme.tint : theme.card },
+        solid ? { backgroundColor: theme.accent } : { borderColor: selected ? theme.accent : theme.control, borderWidth: 1, backgroundColor: selected ? theme.tint : theme.card },
         { opacity: pressed ? 0.7 : 1 },
       ]}>
       {icon ? <Icon name={icon} size={20} color={color} /> : null}

@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useState } from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import { Platform, StyleSheet, Switch, View } from 'react-native';
 
 import { playAlarm } from '@/components/alarm-host';
 import { Button } from '@/components/button';
@@ -44,6 +44,8 @@ function Toggle({ label, value, onChange }: { label: string; value: boolean; onC
         accessibilityLabel={label}
         trackColor={{ true: theme.accent, false: theme.border }}
         thumbColor={value ? theme.onAccent : theme.textSecondary}
+        // The web has its own name for the same thing, unknown to the types.
+        {...(Platform.OS === 'web' ? { activeThumbColor: theme.onAccent } : null)}
       />
     </Row>
   );

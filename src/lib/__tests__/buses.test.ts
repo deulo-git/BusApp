@@ -1,7 +1,8 @@
 import { textOn } from '../color';
-import { directRides, nearestPlaces, placesOf, reachableFrom } from '../journeys';
-import { currentNotices, effectsOn, interruptionsOf, pastNotices, type Notice } from '../notices';
+import { directRides, nearestPlaces, originsFor, placesOf, reachableFrom, wayBack } from '../journeys';
+import { currentNotices, effectsOn, interruptionsOf, isAffected, pastNotices, type Notice } from '../notices';
 import { delayNow, punctuality, type Observation } from '../punctuality';
+import { currentHeadsign } from '../headsigns';
 import { guessRide, type Fix } from '../ride';
 import { isAnotherDay, nextDepartures, steadyInterval, timetableForDay } from '../schedule';
 import type { Network } from '../types';
@@ -74,6 +75,12 @@ describe('directRides', () => {
     expect(ride.arrives).toEqual(at(8, 10));
     expect(directRides(network, f, b, at(8, 0))[0].headsign).toBe('Sud');
   });
+  it('knows from which places there is a bus, the reverse of what is reachable', () => {
+    for (const to of places.values()) {
+      const expected = [...places.values()].filter((p) => reachableFrom(network, p).has(to.key)).map((p) => p.key);
+      expect([...originsFor(network, to)].sort()).toEqual(expected.sort());
+    }
+  });
   it('knows which places are reachable', () => {
     expect(reachableFrom(network, b).has('pl final')).toBe(true);
     expect(reachableFrom(network, b).has('parada b')).toBe(false);
@@ -81,6 +88,13 @@ describe('directRides', () => {
 });
 
 describe('nearestPlaces', () => {
+  it('skips closer stops without a bus to the destination', () => {
+    const oneWay: Network = { ...network, patterns: network.patterns.filter((p) => p.headsign === 'Nord') };
+    const places = placesOf(oneWay);
+    const origins = originsFor(oneWay, places.get('parada b')!);
+    const near = nearestPlaces(oneWay, new Map([...places].filter(([key]) => origins.has(key))), 41.99, 2.82, 3);
+    expect(near.map((n) => n.place.key)).toEqual(['parada a']);
+  });
   it('gives each name once, closest first', () => {
     const twoSides: Network = { ...network, stops: [...network.stops, { id: 'B2', name: 'Parada B', lat: 41.9831, lon: 2.82 }] };
     const near = nearestPlaces(twoSides, placesOf(twoSides), 41.983, 2.82, 3);
@@ -152,5 +166,41 @@ describe('textOn', () => {
   it('uses dark text on light line colours', () => {
     expect(textOn('1E5AFF')).toBe('#FFFFFF');
     expect(textOn('FF2AB1')).toBe('#0B0E0C');
+  });
+});
+
+describe('wayBack', () => {
+  it('swaps the two stops when there is a direct bus', () => {
+    const places = placesOf(network);
+    const [a, d] = [places.get('parada a')!, places.get('parada d')!];
+    expect(wayBack(network, places, a, d)).toEqual({ from: d, to: a });
+  });
+  it('uses the stop across the street when the same one has no bus back', () => {
+    const across: Network = {
+      ...network,
+      stops: [...network.stops, { id: 'D2', name: 'Davant de D', lat: 41.9891, lon: 2.8202 }],
+      patterns: network.patterns.map((p) => (p.id === 'back' ? { ...p, stopIds: p.stopIds.map((id) => (id === 'D' ? 'D2' : id)) } : p)),
+    };
+    const places = placesOf(across);
+    const back = wayBack(across, places, places.get('parada a')!, places.get('parada d')!);
+    expect([back.from.name, back.to.name]).toEqual(['Davant de D', 'Parada A']);
+  });
+});
+
+describe('isAffected', () => {
+  const text = { ca: '', es: '', en: '' };
+  const one = (effect: object): Notice[] => [{ id: 'x', from: '20261224', to: '20261224', updated: '', lines: ['L1'], title: text, effects: [{ date: '20261224', text, ...effect }] }];
+  it('marks the whole day, or only from the time things change', () => {
+    expect(isAffected(one({}), at(8, 0), 'L1')).toBe(true);
+    expect(isAffected(one({ from: 19.5 * H }), at(8, 0), 'L1')).toBe(false);
+    expect(isAffected(one({ from: 19.5 * H }), at(19, 45), 'L1')).toBe(true);
+    expect(isAffected(one({}), at(8, 0), 'L3')).toBe(false);
+  });
+});
+
+describe('currentHeadsign', () => {
+  it('gives one name to the L7 that ends at Torre Gironella any day', () => {
+    expect(currentHeadsign('L7', 'Campus Barri Vell - Torre Gironella')).toBe('Torre Gironella');
+    expect(currentHeadsign('L7', 'Can Gibert del Pla')).toBe('Can Gibert del Pla');
   });
 });

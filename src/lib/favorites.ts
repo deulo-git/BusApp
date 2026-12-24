@@ -1,3 +1,4 @@
+import { currentHeadsign, currentStopKey } from './headsigns';
 import { createStore } from './store';
 
 /** One line towards one destination, at one stop. */
@@ -5,12 +6,18 @@ export type Bus = { stopId: string; routeId: string; headsign: string };
 /** Places by name key, see lib/journeys.ts. */
 export type Journey = { from: string; to: string };
 
-const buses = createStore<Bus[]>('favoriteBuses:v1', []);
-const journeys = createStore<Journey[]>('journeys:v1', []);
-
 export const sameBus = (a: Bus, b: Bus) =>
   a.stopId === b.stopId && a.routeId === b.routeId && a.headsign === b.headsign;
 const sameJourney = (a: Journey, b: Journey) => a.from === b.from && a.to === b.to;
+
+const buses = createStore<Bus[]>('favoriteBuses:v1', [], (saved) =>
+  saved
+    .map((bus) => ({ ...bus, headsign: currentHeadsign(bus.routeId, bus.headsign) }))
+    .filter((bus, i, all) => all.findIndex((b) => sameBus(b, bus)) === i),
+);
+const journeys = createStore<Journey[]>('journeys:v1', [], (saved) =>
+  saved.map(({ from, to }) => ({ from: currentStopKey(from), to: currentStopKey(to) })),
+);
 
 export function useFavorites() {
   const list = buses.use();

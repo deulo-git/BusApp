@@ -1,6 +1,8 @@
 import { StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Motion } from '@/constants/motion';
 import { Spacing, useTheme } from '@/constants/theme';
 import { getRoute } from '@/data';
 import { useI18n } from '@/i18n';
@@ -27,7 +29,11 @@ export function RideBanner() {
     done();
   };
   return (
-    <View style={[styles.box, { top: top + Spacing.sm, backgroundColor: theme.card, borderColor: theme.border }]} accessibilityRole="alert">
+    <Animated.View
+      entering={Motion.bannerIn}
+      exiting={Motion.bannerOut}
+      style={[styles.box, { top: top + Spacing.sm, backgroundColor: theme.card, borderColor: theme.border }]}
+      accessibilityRole="alert">
       <Txt weight="semibold">{t.rideQuestion(route.shortName, guess.headsign)}</Txt>
       <Txt muted>{t.rideDelay(Math.round(guess.delaySeconds / 60))}</Txt>
       <View style={styles.buttons}>
@@ -38,7 +44,7 @@ export function RideBanner() {
           <Button label={t.yes} onPress={confirm} />
         </View>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 

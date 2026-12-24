@@ -6,7 +6,7 @@ import { Icon } from './icon';
 import { Txt } from './text';
 
 /** With a title it is a service warning, marked with the same sign as the affected times. */
-export function Notice({ title, children, onPress }: { title?: string; children: string; onPress?: () => void }) {
+export function Notice({ title, children, onPress }: { title?: string; children?: string; onPress?: () => void }) {
   const theme = useTheme();
   const content = (
     <>
@@ -17,15 +17,17 @@ export function Notice({ title, children, onPress }: { title?: string; children:
             {title}
           </Txt>
         ) : null}
-        <Txt size={15} color={theme.noticeText}>
-          {children}
-        </Txt>
+        {children ? (
+          <Txt size={15} color={theme.noticeText}>
+            {children}
+          </Txt>
+        ) : null}
       </View>
     </>
   );
   const box = [styles.box, { backgroundColor: theme.notice }];
   return onPress ? (
-    <Pressable style={box} onPress={onPress} accessibilityRole="button" accessibilityLabel={title ? `${title}. ${children}` : children}>
+    <Pressable style={box} onPress={onPress} accessibilityRole="button" accessibilityLabel={[title, children].filter(Boolean).join('. ')}>
       {content}
     </Pressable>
   ) : (

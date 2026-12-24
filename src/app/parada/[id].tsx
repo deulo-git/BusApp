@@ -1,22 +1,26 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { Affected } from '@/components/affected';
 import { IconButton } from '@/components/button';
 import { BusMap } from '@/components/bus-map';
 import { BusRow } from '@/components/bus-row';
+import { NotFound } from '@/components/not-found';
 import { Page } from '@/components/screen';
 import { StopNickname } from '@/components/stop-nickname';
 import { Txt } from '@/components/text';
+import { Motion } from '@/constants/motion';
 import { useTheme } from '@/constants/theme';
 import { getStop, network } from '@/data';
 import { useI18n } from '@/i18n';
 import { punctualityText } from '@/i18n/punctuality';
+import { thenText } from '@/i18n/then';
 import { type Bus, useFavorites } from '@/lib/favorites';
 import { useObservations } from '@/lib/observations';
 import { punctuality } from '@/lib/punctuality';
-import { clockOf, nextDepartures, steadyInterval } from '@/lib/schedule';
+import { nextDepartures, steadyInterval } from '@/lib/schedule';
 import { useStopNames } from '@/lib/stop-names';
 import { useNow } from '@/lib/use-now';
 
@@ -32,11 +36,7 @@ export default function StopScreen() {
   const stop = getStop(id);
 
   if (!stop) {
-    return (
-      <Page>
-        <Txt>{t.stopNotFound}</Txt>
-      </Page>
-    );
+    return <NotFound text={t.stopNotFound} />;
   }
 
   const rows = new Map<string, { bus: Bus; times: Date[] }>();
@@ -60,7 +60,11 @@ export default function StopScreen() {
         }}
       />
       {nicknameOf(stop.name) ? <Txt muted>{stop.name}</Txt> : null}
-      {naming ? <StopNickname name={stop.name} onDone={() => setNaming(false)} /> : null}
+      {naming ? (
+        <Animated.View entering={Motion.contentIn}>
+          <StopNickname name={stop.name} onDone={() => setNaming(false)} />
+        </Animated.View>
+      ) : null}
       <Affected days={[now, ...[...rows.values()].map((r) => r.times[0])]} lines={lines} />
       {rows.size === 0 ? <Txt muted>{t.noBuses}</Txt> : null}
       <View>
@@ -73,7 +77,7 @@ export default function StopScreen() {
               routeId={bus.routeId}
               title={bus.headsign}
               details={[
-                interval ? t.every(interval) : times.length > 1 ? t.thenAt(times.slice(1, 3).map(clockOf)) : null,
+                interval ? t.every(interval) : thenText(times, now, t),
                 punctualityText(punctuality(observations, bus.routeId, bus.headsign, now), t),
               ]}
               at={times[0]}

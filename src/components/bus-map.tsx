@@ -34,7 +34,7 @@ export type BusMapProps = {
 /** The only map in the app: streets, quarters, water and parks, plus the bus stops we draw. */
 export function BusMap({ stops, label, style, line, center, showUser = false, onOpenStop, onPickStop }: BusMapProps) {
   const theme = useTheme();
-  const { nameOf } = useStopNames();
+  const { nameOf, officialUnder } = useStopNames();
   const map = useRef<MapView>(null);
   const ready = useRef(false);
   const points = line?.path.length ? line.path.map(([lat, lon]) => ({ lat, lon })) : stops;
@@ -90,6 +90,7 @@ export function BusMap({ stops, label, style, line, center, showUser = false, on
           key={`${s.id}-${i}`}
           coordinate={{ latitude: s.lat, longitude: s.lon }}
           title={nameOf(s.name)}
+          description={officialUnder(s.name)}
           onPress={onPickStop ? () => onPickStop(s) : undefined}
           pinColor={line ? `#${line.color}` : theme.accent}
           onCalloutPress={onOpenStop ? () => onOpenStop(s.id) : undefined}

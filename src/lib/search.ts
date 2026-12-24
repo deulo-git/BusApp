@@ -12,6 +12,29 @@ export function normalize(text: string): string {
     .trim();
 }
 
+/** Ways to write the same word: stop names use the short one, people type any. */
+const SAME_WORD = [
+  ['pl', 'placa', 'plaza'],
+  ['c', 'carrer', 'calle'],
+  ['av', 'avinguda', 'avenida'],
+  ['pg', 'passeig', 'paseo'],
+  ['ctra', 'carretera'],
+  ['rbla', 'rambla'],
+  ['rda', 'ronda'],
+  ['st', 'sant', 'san'],
+  ['sta', 'santa'],
+];
+const LINK_WORDS = new Set(['de', 'del', 'd', 'la', 'el', 'les', 'els', 'l', 'las', 'los']);
+
+/** True when every word of the query is in the names, in any order, abbreviated or not. */
+export function matches(query: string, ...names: string[]): boolean {
+  const words = normalize(names.join(' ')).split(' ');
+  const text = words.flatMap((w) => SAME_WORD.find((same) => same.includes(w)) ?? [w]).join(' ');
+  const asked = normalize(query).split(' ').filter(Boolean);
+  const telling = asked.filter((w) => !LINK_WORDS.has(w));
+  return (telling.length > 0 ? telling : asked).every((w) => text.includes(w));
+}
+
 export type SearchResults = {
   routes: Route[];
   stops: Stop[];
@@ -30,19 +53,12 @@ export function search(network: Network, query: string, nicknames: Record<string
       normalize(route.longName).includes(q),
   );
 
-  const words = q.split(' ');
+  const nicknameOf = (stop: Stop) => nicknames[normalize(stop.name)] ?? '';
+  // The user's own name first, then official names that start with the query.
+  const rank = (stop: Stop) => (normalize(nicknameOf(stop)).startsWith(q) ? 0 : normalize(stop.name).startsWith(q) ? 1 : 2);
   const stops = network.stops
-    .filter((stop) => {
-      const official = normalize(stop.name);
-      const name = `${official} ${normalize(nicknames[official] ?? '')}`;
-      return words.every((word) => name.includes(word));
-    })
-    .sort((a, b) => {
-      // Names that start with the query first.
-      const aStarts = normalize(a.name).startsWith(q) ? 0 : 1;
-      const bStarts = normalize(b.name).startsWith(q) ? 0 : 1;
-      return aStarts - bStarts || a.name.localeCompare(b.name, 'ca');
-    })
+    .filter((stop) => matches(q, stop.name, nicknameOf(stop)))
+    .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'ca'))
     .slice(0, limit);
 
   return { routes, stops };

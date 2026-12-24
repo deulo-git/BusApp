@@ -2,21 +2,40 @@ import { IBMPlexSans_400Regular } from '@expo-google-fonts/ibm-plex-sans/400Regu
 import { IBMPlexSans_500Medium } from '@expo-google-fonts/ibm-plex-sans/500Medium';
 import { IBMPlexSans_600SemiBold } from '@expo-google-fonts/ibm-plex-sans/600SemiBold';
 import { useFonts } from 'expo-font';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, type Href, Stack, ThemeProvider, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useColorScheme } from 'react-native';
+import { type ReactNode, useEffect } from 'react';
+import { Platform, StyleSheet, useColorScheme } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import { AlarmHost } from '@/components/alarm-host';
+import { IconButton } from '@/components/button';
 import { NoticePopup } from '@/components/notice-popup';
 import { RideBanner } from '@/components/ride-banner';
+import { Motion } from '@/constants/motion';
 import { Fonts, useTheme } from '@/constants/theme';
 import { useI18n } from '@/i18n';
+
+/** On the web the stack changes screens at once: fade the new one in. */
+function WebScene({ children }: { children: ReactNode }) {
+  return (
+    <Animated.View entering={Motion.contentIn} style={styles.scene}>
+      {children}
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({ scene: { flex: 1 } });
 
 export default function RootLayout() {
   const scheme = useColorScheme();
   const theme = useTheme();
-  const { t } = useI18n();
+  const { language, t } = useI18n();
+  const still = useReducedMotion();
   const [loaded, error] = useFonts({ IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold });
+  useEffect(() => {
+    if (Platform.OS === 'web') document.documentElement.lang = language;
+  }, [language]);
   if (!loaded && !error) return null;
 
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
@@ -25,14 +44,19 @@ export default function RootLayout() {
     <ThemeProvider value={{ ...base, colors }}>
       <StatusBar style="auto" />
       <Stack
-        screenOptions={{
+        screenLayout={Platform.OS === 'web' ? WebScene : undefined}
+        screenOptions={({ navigation }) => ({
+          // iOS slides on its own; Android would use a different one in each version.
+          animation: still ? 'fade' : Platform.OS === 'android' ? 'slide_from_right' : 'default',
           headerBackTitle: t.back,
           headerShadowVisible: false,
           // Without these, iOS 26 draws the header see-through and over the content.
           headerTransparent: false,
           headerStyle: { backgroundColor: theme.background },
           headerTitleStyle: { fontFamily: Fonts.semibold },
-        }}>
+          // Opened from a link there is no screen to go back to.
+          headerLeft: navigation.canGoBack() ? undefined : () => <IconButton name="home" label={t.backHome} onPress={() => router.replace('/' as Href)} />,
+        })}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Bus Girona' }} />
         <Stack.Screen name="cerca" options={{ title: t.search }} />
         <Stack.Screen name="parada/[id]" options={{ title: t.stop }} />

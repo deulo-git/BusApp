@@ -18,13 +18,15 @@ export function TabHeader() {
   const { top } = useSafeAreaInsets();
   const pending = currentNotices(notices, new Date()).length > 0;
   return (
-    <View style={[styles.header, { paddingTop: top + Spacing.sm, backgroundColor: theme.background }]}>
+    <View style={{ paddingTop: top + Spacing.sm, backgroundColor: theme.background }}>
+      <View style={styles.header}>
       <Txt size="title" weight="semibold" style={styles.name} accessibilityRole="header">
         Bus Girona
       </Txt>
       <IconButton name="notice" label={pending ? t.noticesPending : t.notices} badge={pending} onPress={() => router.push('/incidencies')} />
       <IconButton name="search" label={t.searchStopOrLine} onPress={() => router.push('/cerca')} />
       <IconButton name="settings" label={t.settings} onPress={() => router.push('/configuracio')} />
+      </View>
     </View>
   );
 }
@@ -41,7 +43,7 @@ export function Page({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', paddingLeft: Spacing.lg, paddingRight: Spacing.sm, paddingBottom: Spacing.sm },
+  header: { flexDirection: 'row', alignItems: 'center', paddingLeft: Spacing.lg, paddingRight: Spacing.sm, paddingBottom: Spacing.sm, width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' },
   name: { flex: 1 },
   page: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm, gap: Spacing.md, width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' },
 });

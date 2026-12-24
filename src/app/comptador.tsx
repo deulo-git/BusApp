@@ -7,12 +7,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Affected } from '@/components/affected';
 import { Button, IconButton } from '@/components/button';
 import { LineBadge } from '@/components/line-badge';
+import { NotFound } from '@/components/not-found';
 import { AlarmStepper } from '@/components/stepper';
 import { Txt } from '@/components/text';
-import { Spacing, useTheme } from '@/constants/theme';
+import { Spacing, TABLET_WIDTH, useTheme } from '@/constants/theme';
 import { getRoute, getStop, network } from '@/data';
 import { useI18n } from '@/i18n';
 import { punctualityText } from '@/i18n/punctuality';
+import { thenText } from '@/i18n/then';
 import { ringsAt, useAlarms } from '@/lib/alarms';
 import { type Bus, sameBus } from '@/lib/favorites';
 import { useObservations } from '@/lib/observations';
@@ -32,25 +34,38 @@ export default function Counter() {
   const now = useNow(1000);
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const { nameOf } = useStopNames();
+  const { nameOf, nicknameOf } = useStopNames();
   const { settings } = useSettings();
   const { alarms, add: addAlarm, remove: removeAlarm } = useAlarms();
-  const { observations, add: addObservation } = useObservations();
+  const { observations, add: addObservation, remove: removeObservation } = useObservations();
   const [message, setMessage] = useState<string | null>(null);
+  const [noted, setNoted] = useState<{ text: string; at: number } | null>(null);
 
   const route = getRoute(routeId);
   const stop = getStop(stopId);
-  if (!route || !stop) return null;
+  if (!route || !stop) {
+    return (
+      <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top + Spacing.md }]}>
+        <NotFound text={t.stopNotFound} />
+      </View>
+    );
+  }
 
   const times = nextDepartures(network, stopId, now, { bus, perDirection: 5, horizonMinutes: 20 * 60 }).map((d) => d.at);
+  const after = thenText(times, now, t);
   const interval = steadyInterval(times);
   const wide = width > height;
+  const big = Math.min(width, height) >= TABLET_WIDTH;
   const [figure, minutes] = times[0] ? formatWait(times[0], now, t.now).split(' ') : ['–'];
   const unit = times[0] && isAnotherDay(times[0], now) ? t.tomorrow : minutes;
   // "08:05" is wider than "12": keep both inside the screen.
   const room = wide ? width * 0.5 : width - Spacing.lg * 2;
-  const figureSize = Math.floor(Math.min(height * (wide ? 0.6 : 0.34), room / (Math.max(figure.length, 2) * 0.62)));
+  // On its side, what the header leaves has to fit the unit too.
+  const tall = wide ? (height - insets.top - insets.bottom - (big ? 180 : 116)) * 0.75 : height * 0.34;
+  const figureSize = Math.floor(Math.min(tall, room / (Math.max(figure.length, 2) * 0.62)));
 
+  // Only when a bus is due around now, and not right after noting one.
+  const canNote = delayNow(network, stopId, bus, now) !== null && !(noted && now.getTime() - noted.at < 2 * 60000);
   const stats = punctuality(observations, routeId, headsign, now);
   const alarm = alarms.find((a) => sameBus(a, bus) && ringsAt(a) > now.getTime());
   const target = times.find((at) => at.getTime() - settings.alarmMinutes * 60000 > now.getTime());
@@ -59,82 +74,118 @@ export default function Counter() {
     setMessage(null);
     if (alarm) return removeAlarm(alarm);
     if (!target) return;
-    const text = { title: t.alarmTitle(route.shortName), body: t.alarmBody(settings.alarmMinutes, nameOf(stop.name)) };
+    const text = { title: t.alarmTitle(route.shortName, headsign), body: t.alarmBody(clockOf(target), nameOf(stop.name)), channel: t.alarm };
     const closedToo = await addAlarm({ ...bus, departs: target.getTime(), minutes: settings.alarmMinutes }, text, settings.alarmSound);
     if (!closedToo) setMessage(t.alarmOnlyOpen);
   };
   const justPassed = () => {
     const at = new Date();
     const delaySeconds = delayNow(network, stopId, bus, at);
-    if (delaySeconds === null) return setMessage(t.notNoted);
+    if (delaySeconds === null) return;
     addObservation({ routeId, headsign, delaySeconds, at: at.getTime() });
-    setMessage(t.noted(Math.round(delaySeconds / 60)));
+    setNoted({ text: t.noted(Math.round(delaySeconds / 60)), at: at.getTime() });
   };
+  const undo = () => {
+    if (noted) removeObservation(noted.at);
+    setNoted(null);
+  };
+
+  const count = (
+    <View style={styles.count} accessible accessibilityLabel={`${figure} ${unit ?? ''}`} accessibilityRole="timer">
+      <Txt size={figureSize} weight="semibold" allowFontScaling={false} numberOfLines={1} style={[styles.figure, { lineHeight: Math.round(figureSize * 1.05) }]}>
+        {figure}
+      </Txt>
+      {unit ? (
+        <Txt size={Math.max(24, Math.floor(figureSize * 0.18))} weight="medium" muted allowFontScaling={false}>
+          {unit}
+        </Txt>
+      ) : null}
+    </View>
+  );
+  const info = (
+    <View style={styles.info}>
+      <Affected brief days={[times[0] ?? now]} lines={[route.shortName]} />
+      {times.length === 0 ? <Txt muted>{t.noBuses}</Txt> : null}
+      {after ? <Txt size={big ? 28 : 'heading'}>{after}</Txt> : null}
+      {interval ? <Txt muted>{t.every(interval)}</Txt> : null}
+      {stats.samples > 0 ? <Txt muted>{punctualityText(stats, t) ?? t.learning(stats.samples, MIN_SAMPLES)}</Txt> : null}
+      <View style={styles.actions}>
+        {alarm ? (
+          <Txt weight="medium">{t.alarmAt(clockOf(new Date(ringsAt(alarm))), clockOf(new Date(alarm.departs)))}</Txt>
+        ) : (
+          <AlarmStepper />
+        )}
+        <Button
+          icon={alarm ? 'bellOn' : 'bell'}
+          label={alarm ? t.cancelAlarm : t.remindMe(settings.alarmMinutes)}
+          kind={alarm ? 'outline' : 'solid'}
+          onPress={toggleAlarm}
+        />
+        {message ? <Txt accessibilityLiveRegion="polite">{message}</Txt> : null}
+      </View>
+      {canNote ? <Button label={t.justPassed} kind="outline" onPress={justPassed} /> : null}
+      {noted && now.getTime() - noted.at < 2 * 60000 ? (
+        <View style={styles.noted}>
+          <Txt style={styles.names} accessibilityLiveRegion="polite">
+            {noted.text}
+          </Txt>
+          <Button label={t.undo} kind="outline" onPress={undo} />
+        </View>
+      ) : null}
+      <Txt size="small" muted>
+        {t.scheduled}
+      </Txt>
+    </View>
+  );
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }]}>
       <View style={styles.top}>
-        <LineBadge route={route} large />
+        <LineBadge route={route} large size={big ? 56 : undefined} />
         <View style={styles.names}>
-          <Txt size="heading" weight="semibold" numberOfLines={2}>
-            {headsign}
+          <Txt size={big ? 40 : 'heading'} weight="semibold" numberOfLines={2}>
+            {nicknameOf(stop.name) ?? headsign}
           </Txt>
-          <Txt muted numberOfLines={1}>
-            {nameOf(stop.name)}
+          <Txt size={big ? 24 : 'body'} muted numberOfLines={1}>
+            {stop.name}
           </Txt>
-        </View>
-        <IconButton name="close" label={t.close} onPress={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))} />
-      </View>
-      <ScrollView contentContainerStyle={[styles.body, wide && styles.wide]}>
-        <View style={styles.count} accessible accessibilityLabel={`${figure} ${unit ?? ''}`} accessibilityRole="timer">
-          <Txt size={figureSize} weight="semibold" allowFontScaling={false} numberOfLines={1} style={[styles.figure, { lineHeight: Math.round(figureSize * 1.05) }]}>
-            {figure}
-          </Txt>
-          {unit ? (
-            <Txt size={Math.max(24, Math.floor(figureSize * 0.18))} weight="medium" muted allowFontScaling={false}>
-              {unit}
+          {nicknameOf(stop.name) ? (
+            <Txt size={big ? 24 : 'body'} weight="medium" numberOfLines={1}>
+              {t.towards(headsign)}
             </Txt>
           ) : null}
         </View>
-        <View style={[styles.info, wide && styles.infoWide]}>
-          <Affected days={[times[0] ?? now]} lines={[route.shortName]} />
-          {times.length === 0 ? <Txt muted>{t.noBuses}</Txt> : null}
-          {times.length > 1 ? <Txt size="heading">{t.thenAt(times.slice(1, 3).map(clockOf))}</Txt> : null}
-          {interval ? <Txt muted>{t.every(interval)}</Txt> : null}
-          <Txt muted>{punctualityText(stats, t) ?? t.learning(stats.samples, MIN_SAMPLES)}</Txt>
-          <View style={styles.actions}>
-            {alarm ? (
-              <Txt weight="medium">{t.alarmAt(clockOf(new Date(ringsAt(alarm))), clockOf(new Date(alarm.departs)))}</Txt>
-            ) : (
-              <AlarmStepper />
-            )}
-            <Button
-              icon={alarm ? 'bellOn' : 'bell'}
-              label={alarm ? t.cancelAlarm : t.remindMe(settings.alarmMinutes)}
-              kind={alarm ? 'outline' : 'solid'}
-              onPress={toggleAlarm}
-            />
-            <Button label={t.justPassed} kind="outline" onPress={justPassed} />
-            {message ? <Txt accessibilityLiveRegion="polite">{message}</Txt> : null}
-          </View>
-          <Txt size="small" muted>
-            {t.scheduled}
-          </Txt>
+        <IconButton name="close" label={t.close} onPress={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))} />
+      </View>
+      {wide ? (
+        // The figure stays whole beside whatever has to scroll.
+        <View style={styles.wide}>
+          {count}
+          <ScrollView style={styles.side} contentContainerStyle={styles.sideBody}>
+            {info}
+          </ScrollView>
         </View>
-      </ScrollView>
+      ) : (
+        <ScrollView contentContainerStyle={styles.body}>
+          {count}
+          {info}
+        </ScrollView>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  top: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingLeft: Spacing.lg, paddingRight: Spacing.sm, paddingVertical: Spacing.sm },
+  top: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingLeft: Spacing.lg, paddingRight: Spacing.sm, paddingVertical: Spacing.md },
   names: { flex: 1 },
   body: { flexGrow: 1, paddingHorizontal: Spacing.lg, paddingBottom: Spacing.lg, justifyContent: 'space-between', gap: Spacing.md },
-  wide: { flexDirection: 'row', alignItems: 'center' },
+  wide: { flex: 1, flexDirection: 'row' },
+  side: { flexGrow: 0, flexShrink: 0, width: '42%' },
+  sideBody: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: Spacing.lg, paddingBottom: Spacing.lg },
   count: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
   figure: { fontVariant: ['tabular-nums'] },
   info: { gap: Spacing.sm },
-  infoWide: { width: '42%' },
+  noted: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   actions: { gap: Spacing.sm, marginVertical: Spacing.sm },
 });

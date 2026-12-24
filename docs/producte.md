@@ -16,11 +16,11 @@ Gent que es mou cada dia amb el bus urbà de Girona. Les preferides són el cent
 ## Funcions
 1. Tres pestanyes: Preferits, Trajectes i A prop
 2. Preferits: un bus concret (línia, sentit i parada), amb el temps que falta i "cada N min" si passa a intervals regulars
-3. Trajectes: es desa un origen i una destinació; l'app mira totes les línies directes i diu quina surt abans i a quina hora arriba (sense transbords). Es tria al mapa o al llistat, amb les 3 parades més properes al davant
+3. Trajectes: es desa un origen i una destinació; l'app mira totes les línies directes i diu quina surt abans i a quina hora arriba (sense transbords). Primer es tria on vas; després, d'on surts, al mapa o al llistat, amb les 3 parades més properes que hi tenen bus directe i quin bus hi passa abans
 4. A prop: meitat mapa, meitat llistat (de costat en pantalles amples)
 5. Comptador a pantalla completa, amb la pantalla sempre encesa
 6. Alarma N minuts abans d'un bus: sona amb l'app oberta i envia un avís del sistema si està tancada
-7. Incidències: escrites a mà a `src/data/service-notices.ts`, amb enllaç a la web oficial. Els talls de servei s'apliquen també als horaris. Els dies afectats surt un avís en obrir l'app i un senyal d'alerta al costat de les hores. Cada avís porta la data d'actualització i els acabats queden a «Anteriors»
+7. Incidències: escrites a mà a `src/data/service-notices.ts`, amb enllaç a la web oficial. Els talls de servei s'apliquen també als horaris. Els dies afectats surt un avís en obrir l'app i un senyal d'alerta al costat de les hores afectades (tot el dia si canvia l'horari sencer; des d'una hora abans si només s'avança l'últim bus). Cada avís porta la data d'actualització i els acabats queden a «Anteriors»
 8. Puntualitat: calculada amb els busos vistos en aquest mòbil (botó "Acaba de passar" o detecció del viatge). Només es mostra a partir de 5 busos
 9. Detecció del viatge: opcional i amb l'app oberta. La ubicació no es desa ni s'envia
 10. Cerca de parades i línies amb mapa; fitxa de parada i de línia
@@ -40,7 +40,7 @@ Giny a la pantalla d'inici, puntualitat compartida entre usuaris (cal un servido
 - Una persona nova troba una parada sense explicacions
 
 ## Estat de les dades
-- Horaris: GTFS de TMG al Punt d'Accés Nacional (nap.transportes.gob.es). Importat el desembre de 2026, vàlid fins al 31/07/2027.
+- Horaris: GTFS de TMG al Punt d'Accés Nacional (nap.transportes.gob.es). Importat el desembre de 2026, vàlid fins al 31/07/2027. L'app mostra la data que caduca abans, la de Salt (1/06/2027).
 - Salt (L3, L4 i L9, de TEISA): GTFS d'autobusos interurbans de la Generalitat (analisi.transparenciacatalunya.cat, conjunt bca2-b4i3), vàlid fins a l'1/06/2027. El calendari i la L3 hi són malament i es corregeixen a `scripts/gtfs/teisa.ts` amb els horaris publicats per TEISA. L'avís legal de TEISA reserva els seus continguts: demanar-los permís, com a TMG.
 - Incidències: a cada revisió, canviar `reviewedAt` i `updated` a `src/data/service-notices.ts` i no esborrar les antigues.
 - Festius de 2027: el GTFS no els porta; afegits a mà a `scripts/gtfs/holidays.ts`. Pendent de confirmar amb TMG els festius locals de Girona (possible 26/07/2027).

@@ -1,5 +1,5 @@
 import { datedTrips } from './active-trips';
-import { nearestStops } from './geo';
+import { distanceMeters, nearestStops } from './geo';
 import { normalize } from './search';
 import type { Network } from './types';
 
@@ -26,6 +26,41 @@ export function nearestPlaces(network: Network, places: Map<string, Place>, lat:
     if (found.size === limit) break;
   }
   return [...found.values()];
+}
+
+/** Stops this close count as the same place for the way back. */
+const SAME_PLACE_METERS = 400;
+
+/**
+ * The way back. The stop across the street often has another name, so when the very same
+ * two have no direct bus it looks for the closest pair that does, leaving out pairs with
+ * far fewer buses than the best one (a line that only runs on Sundays, say).
+ */
+export function wayBack(network: Network, places: Map<string, Place>, from: Place, to: Place): { from: Place; to: Place } {
+  const direct = reachableFrom(network, to);
+  if (direct.has(from.key)) return { from: to, to: from };
+  const stops = new Map(network.stops.map((s) => [s.id, s]));
+  const around = (place: Place) =>
+    [...places.values()].flatMap((other) => {
+      const meters = Math.min(
+        ...place.stopIds.flatMap((a) =>
+          other.stopIds.map((b) => distanceMeters(stops.get(a)!.lat, stops.get(a)!.lon, stops.get(b)!.lat, stops.get(b)!.lon)),
+        ),
+      );
+      return meters <= SAME_PLACE_METERS ? [{ place: other, meters }] : [];
+    });
+  const ends = around(from);
+  const pairs = around(to).flatMap((start) => {
+    const reachable = reachableFrom(network, start.place);
+    return ends.filter((end) => reachable.has(end.place.key)).map((end) => ({ from: start.place, to: end.place, meters: start.meters + end.meters }));
+  });
+  const counted = pairs.map((pair) => ({
+    ...pair,
+    trips: network.patterns.reduce((sum, p) => sum + (leg(p.stopIds, pair.from, pair.to) ? p.trips.length : 0), 0),
+  }));
+  const most = Math.max(...counted.map((pair) => pair.trips));
+  const best = counted.filter((pair) => pair.trips >= most / 2).sort((a, b) => a.meters - b.meters)[0];
+  return best ? { from: best.from, to: best.to } : { from: to, to: from };
 }
 
 export type Ride = { routeId: string; headsign: string; fromStopId: string; departs: Date; arrives: Date };
@@ -63,6 +98,18 @@ export function directRides(
     });
   }
   return rides.sort((a, b) => a.departs.getTime() - b.departs.getTime()).slice(0, limit);
+}
+
+/** Keys of the places with a direct bus to `to`. */
+export function originsFor(network: Network, to: Place): Set<string> {
+  const names = new Map(network.stops.map((s) => [s.id, normalize(s.name)]));
+  const keys = new Set<string>();
+  for (const { stopIds } of network.patterns) {
+    const alight = stopIds.findLastIndex((id) => to.stopIds.includes(id));
+    stopIds.slice(0, Math.max(alight, 0)).forEach((id) => keys.add(names.get(id)!));
+  }
+  keys.delete(to.key);
+  return keys;
 }
 
 /** Keys of the places with a direct bus from `from`. */

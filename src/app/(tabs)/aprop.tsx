@@ -8,6 +8,7 @@ import { Spacing, useTheme } from '@/constants/theme';
 import { network } from '@/data';
 import { useI18n } from '@/i18n';
 import { formatDistance, nearestStops } from '@/lib/geo';
+import { useNow } from '@/lib/use-now';
 import { useLocation } from '@/lib/use-location';
 
 /** Half map, half list. Side by side when the screen is wider than tall. */
@@ -15,6 +16,7 @@ export default function Nearby() {
   const theme = useTheme();
   const { language, t } = useI18n();
   const { width, height } = useWindowDimensions();
+  const now = useNow();
   const location = useLocation();
   const ready = location.status === 'ready';
   const stops = ready ? nearestStops(network.stops, location.lat, location.lon, { limit: 12, maxMeters: 1500 }) : [];
@@ -40,7 +42,7 @@ export default function Nearby() {
             {message}
           </Txt>
         }
-        renderItem={({ item }) => <StopRow stop={item} detail={formatDistance(item.distance, language === 'en' ? '.' : ',')} />}
+        renderItem={({ item }) => <StopRow stop={item} near={{ distance: formatDistance(item.distance, language === 'en' ? '.' : ','), now }} />}
       />
     </View>
   );
