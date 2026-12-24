@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BusMap } from '@/components/bus-map';
 import { LineBadge } from '@/components/line-badge';
@@ -13,23 +14,26 @@ import { useI18n } from '@/i18n';
 import { nearestStops } from '@/lib/geo';
 import { search } from '@/lib/search';
 import type { Route, Stop } from '@/lib/types';
+import { useStopNames } from '@/lib/stop-names';
 import { useLocation } from '@/lib/use-location';
 
 type Item = { kind: 'route'; id: string; route: Route } | { kind: 'stop'; id: string; stop: Stop };
 
 export default function Search() {
   const theme = useTheme();
+  const { bottom } = useSafeAreaInsets();
   const { t } = useI18n();
   const location = useLocation();
+  const { nicknames } = useStopNames();
   const [typing, setTyping] = useState(false);
   const [query, setQuery] = useState('');
 
   // Nothing typed yet: offer the stops around the user, on the map and in the list.
   const { routes, stops } = useMemo(() => {
-    if (query.trim()) return search(network, query);
+    if (query.trim()) return search(network, query, nicknames);
     if (location.status !== 'ready') return { routes: network.routes, stops: [] };
     return { routes: [], stops: nearestStops(network.stops, location.lat, location.lon, { limit: 10, maxMeters: 1500 }) };
-  }, [query, location]);
+  }, [query, location, nicknames]);
   const items: Item[] = [
     ...routes.map((route) => ({ kind: 'route' as const, id: `r-${route.id}`, route })),
     ...stops.map((stop) => ({ kind: 'stop' as const, id: `s-${stop.id}`, stop })),
@@ -54,6 +58,9 @@ export default function Search() {
         onOpenStop={(id) => router.push({ pathname: '/parada/[id]', params: { id } })}
       />
       <FlatList
+        // To the edge of the screen, so the scroll bar does not cover the line numbers.
+        style={styles.list}
+        contentContainerStyle={{ paddingRight: Spacing.lg, paddingBottom: bottom + Spacing.md }}
         data={items}
         keyExtractor={(item) => item.id}
         keyboardShouldPersistTaps="handled"
@@ -79,6 +86,7 @@ export default function Search() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm, gap: Spacing.md, width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' },
+  list: { marginRight: -Spacing.lg },
   map: { borderRadius: 12, overflow: 'hidden' },
   row: { minHeight: 64, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: Spacing.md, borderBottomWidth: StyleSheet.hairlineWidth },
   label: { flex: 1 },

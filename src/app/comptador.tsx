@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Affected } from '@/components/affected';
 import { Button, IconButton } from '@/components/button';
 import { LineBadge } from '@/components/line-badge';
 import { AlarmStepper } from '@/components/stepper';
@@ -18,6 +19,7 @@ import { useObservations } from '@/lib/observations';
 import { MIN_SAMPLES, delayNow, punctuality } from '@/lib/punctuality';
 import { clockOf, formatWait, isAnotherDay, nextDepartures, steadyInterval } from '@/lib/schedule';
 import { useSettings } from '@/lib/settings';
+import { useStopNames } from '@/lib/stop-names';
 import { useNow } from '@/lib/use-now';
 
 /** One bus, readable from across the kitchen. The screen stays on. */
@@ -30,6 +32,7 @@ export default function Counter() {
   const now = useNow(1000);
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const { nameOf } = useStopNames();
   const { settings } = useSettings();
   const { alarms, add: addAlarm, remove: removeAlarm } = useAlarms();
   const { observations, add: addObservation } = useObservations();
@@ -56,7 +59,7 @@ export default function Counter() {
     setMessage(null);
     if (alarm) return removeAlarm(alarm);
     if (!target) return;
-    const text = { title: t.alarmTitle(route.shortName), body: t.alarmBody(settings.alarmMinutes, stop.name) };
+    const text = { title: t.alarmTitle(route.shortName), body: t.alarmBody(settings.alarmMinutes, nameOf(stop.name)) };
     const closedToo = await addAlarm({ ...bus, departs: target.getTime(), minutes: settings.alarmMinutes }, text, settings.alarmSound);
     if (!closedToo) setMessage(t.alarmOnlyOpen);
   };
@@ -77,7 +80,7 @@ export default function Counter() {
             {headsign}
           </Txt>
           <Txt muted numberOfLines={1}>
-            {stop.name}
+            {nameOf(stop.name)}
           </Txt>
         </View>
         <IconButton name="close" label={t.close} onPress={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))} />
@@ -94,6 +97,7 @@ export default function Counter() {
           ) : null}
         </View>
         <View style={[styles.info, wide && styles.infoWide]}>
+          <Affected days={[times[0] ?? now]} lines={[route.shortName]} />
           {times.length === 0 ? <Txt muted>{t.noBuses}</Txt> : null}
           {times.length > 1 ? <Txt size="heading">{t.thenAt(times.slice(1, 3).map(clockOf))}</Txt> : null}
           {interval ? <Txt muted>{t.every(interval)}</Txt> : null}

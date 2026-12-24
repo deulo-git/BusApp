@@ -14,12 +14,14 @@ import { useFavorites } from '@/lib/favorites';
 import { useObservations } from '@/lib/observations';
 import { punctuality } from '@/lib/punctuality';
 import { nextDepartures, steadyInterval } from '@/lib/schedule';
+import { useStopNames } from '@/lib/stop-names';
 import { useNow } from '@/lib/use-now';
 
 export default function Favourites() {
   const { t } = useI18n();
   const now = useNow();
   const { buses } = useFavorites();
+  const { nameOf } = useStopNames();
   const { observations } = useObservations();
 
   const rows = buses
@@ -31,7 +33,7 @@ export default function Favourites() {
 
   return (
     <Page>
-      <HomeNotices now={now} />
+      <HomeNotices now={now} days={rows.map((r) => r.times[0])} />
       {rows.length === 0 ? (
         <Empty
           title={t.favouritesEmpty}
@@ -48,7 +50,7 @@ export default function Favourites() {
                 routeId={bus.routeId}
                 title={bus.headsign}
                 details={[
-                  getStop(bus.stopId)?.name,
+                  nameOf(getStop(bus.stopId)?.name ?? ''),
                   interval ? t.every(interval) : null,
                   punctualityText(punctuality(observations, bus.routeId, bus.headsign, now), t),
                 ]}

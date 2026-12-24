@@ -86,6 +86,9 @@ export default function SettingsScreen() {
         <Txt size="small" muted>
           {t.scheduled}
         </Txt>
+        <Txt size="small" muted>
+          {t.source}
+        </Txt>
       </Section>
     </Page>
   );

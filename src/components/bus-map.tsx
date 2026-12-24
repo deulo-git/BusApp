@@ -3,6 +3,7 @@ import type { StyleProp, ViewStyle } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 
 import { useTheme } from '@/constants/theme';
+import { useStopNames } from '@/lib/stop-names';
 import type { Stop } from '@/lib/types';
 
 /** Google Maps (Android): no shops, places or other operators' stops. Streets, quarters, water and parks stay. */
@@ -26,18 +27,26 @@ export type BusMapProps = {
   showUser?: boolean;
   /** Tapping the name of a stop. */
   onOpenStop?: (id: string) => void;
+  /** Tapping the stop itself, to choose it. */
+  onPickStop?: (stop: Stop) => void;
 };
 
 /** The only map in the app: streets, quarters, water and parks, plus the bus stops we draw. */
-export function BusMap({ stops, label, style, line, center, showUser = false, onOpenStop }: BusMapProps) {
+export function BusMap({ stops, label, style, line, center, showUser = false, onOpenStop, onPickStop }: BusMapProps) {
   const theme = useTheme();
+  const { nameOf } = useStopNames();
   const map = useRef<MapView>(null);
   const ready = useRef(false);
   const points = line?.path.length ? line.path.map(([lat, lon]) => ({ lat, lon })) : stops;
   const frame = center ? null : points.map((p) => ({ latitude: p.lat, longitude: p.lon }));
-  const key = center ? '' : points.map((p) => `${p.lat},${p.lon}`).join(';');
+  const key = center ? `${center.lat},${center.lon},${center.span}` : points.map((p) => `${p.lat},${p.lon}`).join(';');
 
   const fit = () => {
+    if (center) {
+      if (!ready.current) return; // initialRegion already shows it
+      map.current?.animateToRegion({ latitude: center.lat, longitude: center.lon, latitudeDelta: center.span, longitudeDelta: center.span });
+      return;
+    }
     if (!frame?.length) return;
     if (frame.length === 1) map.current?.animateToRegion({ ...frame[0], latitudeDelta: 0.008, longitudeDelta: 0.008 });
     else map.current?.fitToCoordinates(frame, { edgePadding: PADDING, animated: ready.current });
@@ -80,7 +89,8 @@ export function BusMap({ stops, label, style, line, center, showUser = false, on
         <Marker
           key={`${s.id}-${i}`}
           coordinate={{ latitude: s.lat, longitude: s.lon }}
-          title={s.name}
+          title={nameOf(s.name)}
+          onPress={onPickStop ? () => onPickStop(s) : undefined}
           pinColor={line ? `#${line.color}` : theme.accent}
           onCalloutPress={onOpenStop ? () => onOpenStop(s.id) : undefined}
         />

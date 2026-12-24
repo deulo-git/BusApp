@@ -6,7 +6,7 @@ import { useTheme } from '@/constants/theme';
 import type { BusMapProps } from './bus-map';
 
 /** react-native-maps has no web version. The web is only for previews: a plain sketch of stops and line. */
-export function BusMap({ stops, label, style, line, center, onOpenStop }: BusMapProps) {
+export function BusMap({ stops, label, style, line, center, onOpenStop, onPickStop }: BusMapProps) {
   const theme = useTheme();
   const [size, setSize] = useState({ width: 0, height: 0 });
   const points: [number, number][] = center
@@ -42,7 +42,7 @@ export function BusMap({ stops, label, style, line, center, onOpenStop }: BusMap
             <Pressable
               key={`${s.id}-${i}`}
               accessibilityLabel={s.name}
-              onPress={() => onOpenStop?.(s.id)}
+              onPress={() => (onPickStop ? onPickStop(s) : onOpenStop?.(s.id))}
               style={[place(s.lat, s.lon, 6), { backgroundColor: color, borderWidth: 2, borderColor: theme.card }]}
             />
           ))}

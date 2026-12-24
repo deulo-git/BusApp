@@ -1,4 +1,5 @@
 import { datedTrips } from './active-trips';
+import { nearestStops } from './geo';
 import { normalize } from './search';
 import type { Network } from './types';
 
@@ -14,6 +15,17 @@ export function placesOf(network: Network): Map<string, Place> {
     places.set(key, place);
   }
   return places;
+}
+
+/** The closest places, by their closest stop. */
+export function nearestPlaces(network: Network, places: Map<string, Place>, lat: number, lon: number, limit: number): { place: Place; distance: number }[] {
+  const found = new Map<string, { place: Place; distance: number }>();
+  for (const stop of nearestStops(network.stops, lat, lon, { limit: Infinity, maxMeters: Infinity })) {
+    const place = places.get(normalize(stop.name));
+    if (place && !found.has(place.key)) found.set(place.key, { place, distance: stop.distance });
+    if (found.size === limit) break;
+  }
+  return [...found.values()];
 }
 
 export type Ride = { routeId: string; headsign: string; fromStopId: string; departs: Date; arrives: Date };

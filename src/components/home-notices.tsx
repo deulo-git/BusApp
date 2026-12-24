@@ -1,26 +1,18 @@
-import { router } from 'expo-router';
-
 import { network } from '@/data';
-import { notices } from '@/data/service-notices';
 import { useI18n } from '@/i18n';
-import { currentNotices } from '@/lib/notices';
-import { isDataExpired, toGtfsDate } from '@/lib/schedule';
+import { isDataExpired } from '@/lib/schedule';
 
+import { Affected } from './affected';
 import { Notice } from './notice';
 
-/** What the rider must know before trusting the times: sample or old data, and notices in force today. */
-export function HomeNotices({ now }: { now: Date }) {
-  const { language, t } = useI18n();
-  const today = currentNotices(notices, now).filter((n) => n.from <= toGtfsDate(now));
+/** What the rider must know before trusting the times: sample or old data, and changes on the days shown. */
+export function HomeNotices({ now, days }: { now: Date; days: (Date | undefined)[] }) {
+  const { t } = useI18n();
   return (
     <>
       {network.isSample ? <Notice>{t.sampleData}</Notice> : null}
       {isDataExpired(network, now) ? <Notice>{t.expired}</Notice> : null}
-      {today.map((n) => (
-        <Notice key={n.id} onPress={() => router.push('/incidencies')}>
-          {n.title[language]}
-        </Notice>
-      ))}
+      <Affected days={[now, ...days]} />
     </>
   );
 }

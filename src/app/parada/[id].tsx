@@ -1,10 +1,13 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Affected } from '@/components/affected';
 import { IconButton } from '@/components/button';
 import { BusMap } from '@/components/bus-map';
 import { BusRow } from '@/components/bus-row';
 import { Page } from '@/components/screen';
+import { StopNickname } from '@/components/stop-nickname';
 import { Txt } from '@/components/text';
 import { useTheme } from '@/constants/theme';
 import { getStop, network } from '@/data';
@@ -14,6 +17,7 @@ import { type Bus, useFavorites } from '@/lib/favorites';
 import { useObservations } from '@/lib/observations';
 import { punctuality } from '@/lib/punctuality';
 import { clockOf, nextDepartures, steadyInterval } from '@/lib/schedule';
+import { useStopNames } from '@/lib/stop-names';
 import { useNow } from '@/lib/use-now';
 
 export default function StopScreen() {
@@ -23,6 +27,8 @@ export default function StopScreen() {
   const now = useNow();
   const { isFavorite, toggle } = useFavorites();
   const { observations } = useObservations();
+  const { nameOf, nicknameOf } = useStopNames();
+  const [naming, setNaming] = useState(false);
   const stop = getStop(id);
 
   if (!stop) {
@@ -41,9 +47,21 @@ export default function StopScreen() {
     rows.set(key, row);
   }
 
+  const lines = network.patterns.filter((p) => p.stopIds.includes(id)).map((p) => p.routeId);
+
   return (
     <Page>
-      <Stack.Screen options={{ title: stop.name }} />
+      <Stack.Screen
+        options={{
+          title: nameOf(stop.name),
+          headerRight: () => (
+            <IconButton name="edit" label={nicknameOf(stop.name) ? t.changeNickname : t.addNickname} onPress={() => setNaming(!naming)} />
+          ),
+        }}
+      />
+      {nicknameOf(stop.name) ? <Txt muted>{stop.name}</Txt> : null}
+      {naming ? <StopNickname name={stop.name} onDone={() => setNaming(false)} /> : null}
+      <Affected days={[now, ...[...rows.values()].map((r) => r.times[0])]} lines={lines} />
       {rows.size === 0 ? <Txt muted>{t.noBuses}</Txt> : null}
       <View>
         {[...rows].map(([key, { bus, times }]) => {
@@ -62,14 +80,14 @@ export default function StopScreen() {
               now={now}
               onPress={() => router.push({ pathname: '/linia/[id]', params: { id: bus.routeId, headsign: bus.headsign } })}>
               <View>
-              <IconButton
-                name={favorite ? 'starOn' : 'star'}
-                label={favorite ? t.removeFavourite : t.addFavourite}
-                color={favorite ? theme.accent : theme.textSecondary}
-                selected={favorite}
-                onPress={() => toggle(bus)}
-              />
-              <IconButton name="expand" label={t.bigCounter} onPress={() => router.push({ pathname: '/comptador', params: bus })} />
+                <IconButton
+                  name={favorite ? 'starOn' : 'star'}
+                  label={favorite ? t.removeFavourite : t.addFavourite}
+                  color={favorite ? theme.accent : theme.textSecondary}
+                  selected={favorite}
+                  onPress={() => toggle(bus)}
+                />
+                <IconButton name="expand" label={t.bigCounter} onPress={() => router.push({ pathname: '/comptador', params: bus })} />
               </View>
             </BusRow>
           );
@@ -78,7 +96,7 @@ export default function StopScreen() {
       <Txt size="small" muted>
         {t.scheduled}
       </Txt>
-      <BusMap style={styles.map} stops={[stop]} center={{ lat: stop.lat, lon: stop.lon, span: 0.006 }} label={t.stopMap(stop.name)} />
+      <BusMap style={styles.map} stops={[stop]} center={{ lat: stop.lat, lon: stop.lon, span: 0.006 }} label={t.stopMap(nameOf(stop.name))} />
     </Page>
   );
 }

@@ -4,8 +4,10 @@ import type { Interruption, Network, Pattern, Trip } from './types';
 export type DatedTrip = { pattern: Pattern; trip: Trip; /** Epoch ms that the trip's times count from. */ dayStart: number };
 
 /** On days with an interruption only trips already under way finish; the rest do not run. */
-export function isInterrupted(trip: Trip, serviceDate: string, interruptions: Interruption[] = []): boolean {
-  return interruptions.some((i) => i.date === serviceDate && trip.times[0] >= i.from && trip.times[0] < i.to);
+export function isInterrupted(trip: Trip, routeId: string, serviceDate: string, interruptions: Interruption[] = []): boolean {
+  return interruptions.some(
+    (i) => i.date === serviceDate && trip.times[0] >= i.from && trip.times[0] < i.to && (!i.lines?.length || i.lines.includes(routeId)),
+  );
 }
 
 /**
@@ -22,7 +24,7 @@ export function datedTrips(network: Network, now: Date, accept: (pattern: Patter
     const active = activeServiceIds(network, day);
     return patterns.flatMap((pattern) =>
       pattern.trips
-        .filter((trip) => active.has(trip.serviceId) && !isInterrupted(trip, date, network.interruptions))
+        .filter((trip) => active.has(trip.serviceId) && !isInterrupted(trip, pattern.routeId, date, network.interruptions))
         .map((trip) => ({ pattern, trip, dayStart })),
     );
   });

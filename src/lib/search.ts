@@ -17,8 +17,8 @@ export type SearchResults = {
   stops: Stop[];
 };
 
-/** Lines match by number ("5", "l5"); stops by every word of the query. */
-export function search(network: Network, query: string, limit = 20): SearchResults {
+/** Lines match by number ("5", "l5"); stops by every word of the query, in the official name or the user's own (by normalized official name). */
+export function search(network: Network, query: string, nicknames: Record<string, string> = {}, limit = 20): SearchResults {
   const q = normalize(query);
   if (!q) return { routes: [], stops: [] };
 
@@ -33,7 +33,8 @@ export function search(network: Network, query: string, limit = 20): SearchResul
   const words = q.split(' ');
   const stops = network.stops
     .filter((stop) => {
-      const name = normalize(stop.name);
+      const official = normalize(stop.name);
+      const name = `${official} ${normalize(nicknames[official] ?? '')}`;
       return words.every((word) => name.includes(word));
     })
     .sort((a, b) => {

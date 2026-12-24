@@ -6,46 +6,84 @@ import { Page } from '@/components/screen';
 import { Txt } from '@/components/text';
 import { Spacing, useTheme } from '@/constants/theme';
 import { network } from '@/data';
-import { notices } from '@/data/service-notices';
+import { notices, reviewedAt } from '@/data/service-notices';
 import { useI18n } from '@/i18n';
-import { currentNotices } from '@/lib/notices';
+import { dayAndTime, shortDate } from '@/i18n/dates';
+import { type Notice, currentNotices, pastNotices } from '@/lib/notices';
+import { toGtfsDate } from '@/lib/service-day';
 
 const OFFICIAL = 'https://web2.girona.cat/tmg/cat/index.php';
+const OFFICIAL_SALT = 'https://www.teisa-bus.com/ca/actualitat';
 const OFFICIAL_LIVE = 'https://web2.girona.cat/appbus/cat/index.php';
 
-const shortDate = (date: string) => `${Number(date.slice(6))}/${Number(date.slice(4, 6))}`;
-
-export default function NoticesScreen() {
+function NoticeItem({ notice, today }: { notice: Notice; today: string }) {
   const theme = useTheme();
   const { language, t } = useI18n();
-  const current = currentNotices(notices, new Date());
+  const { from, to, lines, effects } = notice;
+  const title = notice.title[language];
+  return (
+    <View style={[styles.notice, { borderBottomColor: theme.border }]}>
+      <Txt size="small" muted>
+        {from === to ? shortDate(from) : `${shortDate(from)} – ${shortDate(to)}`}
+      </Txt>
+      <Txt size="heading" weight="semibold">
+        {effects.length > 0 ? t.mayAffect(title) : title}
+      </Txt>
+      {lines.length > 0 ? (
+        <View style={styles.lines}>
+          {network.routes
+            .filter((r) => lines.includes(r.shortName))
+            .map((r) => (
+              <LineBadge key={r.id} route={r} />
+            ))}
+        </View>
+      ) : null}
+      {notice.body ? <Txt>{notice.body[language]}</Txt> : null}
+      {effects.map((e) => (
+        <View key={e.date} style={styles.day}>
+          <Txt weight="semibold" muted={e.date < today} style={styles.date}>
+            {e.date === today ? t.today : shortDate(e.date)}
+          </Txt>
+          <Txt muted={e.date < today} style={styles.text}>
+            {e.text[language]}
+          </Txt>
+        </View>
+      ))}
+      <Txt size="small" muted>
+        {t.updatedAt(...dayAndTime(notice.updated))}
+      </Txt>
+    </View>
+  );
+}
+
+export default function NoticesScreen() {
+  const { t } = useI18n();
+  const now = new Date();
+  const today = toGtfsDate(now);
+  const current = currentNotices(notices, now);
+  const past = pastNotices(notices, now);
   return (
     <Page>
+      <Txt size="small" muted>
+        {t.reviewedAt(...dayAndTime(reviewedAt))}
+      </Txt>
       {current.length === 0 ? <Txt>{t.noNotices}</Txt> : null}
       {current.map((n) => (
-        <View key={n.id} style={[styles.notice, { borderBottomColor: theme.border }]}>
-          <Txt size="small" muted>
-            {n.from === n.to ? shortDate(n.from) : `${shortDate(n.from)} – ${shortDate(n.to)}`}
-          </Txt>
-          <Txt size="heading" weight="semibold">
-            {n.title[language]}
-          </Txt>
-          {n.lines.length > 0 ? (
-            <View style={styles.lines}>
-              {network.routes
-                .filter((r) => n.lines.includes(r.shortName))
-                .map((r) => (
-                  <LineBadge key={r.id} route={r} />
-                ))}
-            </View>
-          ) : null}
-          <Txt>{n.body[language]}</Txt>
-        </View>
+        <NoticeItem key={n.id} notice={n} today={today} />
+      ))}
+      {past.length > 0 ? (
+        <Txt size="title" weight="semibold" accessibilityRole="header" style={styles.past}>
+          {t.pastNotices}
+        </Txt>
+      ) : null}
+      {past.map((n) => (
+        <NoticeItem key={n.id} notice={n} today={today} />
       ))}
       <Txt size="small" muted>
         {t.noticesHelp}
       </Txt>
       <Button label={t.officialNotices} kind="outline" onPress={() => Linking.openURL(OFFICIAL)} />
+      <Button label={t.officialNoticesSalt} kind="outline" onPress={() => Linking.openURL(OFFICIAL_SALT)} />
       <Button label={t.officialLive} kind="outline" onPress={() => Linking.openURL(OFFICIAL_LIVE)} />
     </Page>
   );
@@ -54,4 +92,8 @@ export default function NoticesScreen() {
 const styles = StyleSheet.create({
   notice: { gap: Spacing.sm, paddingBottom: Spacing.md, borderBottomWidth: StyleSheet.hairlineWidth },
   lines: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
+  day: { flexDirection: 'row', gap: Spacing.md },
+  date: { minWidth: 52, fontVariant: ['tabular-nums'] },
+  text: { flex: 1 },
+  past: { marginTop: Spacing.md },
 });

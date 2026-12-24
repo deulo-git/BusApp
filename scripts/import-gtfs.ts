@@ -6,8 +6,12 @@
  * 2. Save it as data/gtfs.zip
  * 3. Run: npm run import-gtfs
  *
- * Another zip, or a folder with the unzipped .txt files, can be given instead:
- *    npm run import-gtfs -- path/to/feed
+ * The Salt lines (L3, L4, L9) come from the Generalitat's feed of intercity buses. Save it as
+ * data/busos-interurbans.zip (dataset bca2-b4i3 of https://analisi.transparenciacatalunya.cat).
+ * Read scripts/gtfs/teisa.ts before importing a newer one.
+ *
+ * Other zips, or folders with the unzipped .txt files, can be given instead:
+ *    npm run import-gtfs -- path/to/tmg path/to/intercity
  */
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -15,24 +19,29 @@ import { strFromU8, unzipSync } from 'fflate';
 
 import { buildNetwork } from './gtfs/build-network';
 import { applyHolidays, MISSING_HOLIDAYS } from './gtfs/holidays';
+import { buildTeisa, mergeNetworks } from './gtfs/teisa';
 
-const input = resolve(process.argv[2] ?? 'data/gtfs.zip');
 const output = resolve('src/data/network.json');
 
-const files: Record<string, string> = {};
-if (statSync(input).isDirectory()) {
-  for (const name of readdirSync(input)) {
-    if (name.endsWith('.txt')) files[name] = readFileSync(join(input, name), 'utf8');
+function readFeed(input: string): Record<string, string> {
+  const files: Record<string, string> = {};
+  if (statSync(input).isDirectory()) {
+    for (const name of readdirSync(input)) {
+      if (name.endsWith('.txt')) files[name] = readFileSync(join(input, name), 'utf8');
+    }
+  } else {
+    for (const [path, bytes] of Object.entries(unzipSync(readFileSync(input)))) {
+      const name = path.split('/').pop();
+      if (name?.endsWith('.txt')) files[name] = strFromU8(bytes);
+    }
   }
-} else {
-  for (const [path, bytes] of Object.entries(unzipSync(readFileSync(input)))) {
-    const name = path.split('/').pop();
-    if (name?.endsWith('.txt')) files[name] = strFromU8(bytes);
-  }
+  return files;
 }
 
-const network = buildNetwork(files);
-const holidays = applyHolidays(network, MISSING_HOLIDAYS);
+const tmg = buildNetwork(readFeed(resolve(process.argv[2] ?? 'data/gtfs.zip')));
+const holidays = applyHolidays(tmg, MISSING_HOLIDAYS);
+const teisa = buildTeisa(readFeed(resolve(process.argv[3] ?? 'data/busos-interurbans.zip')));
+const network = mergeNetworks(tmg, teisa);
 writeFileSync(output, JSON.stringify(network));
 
 const tripCount = network.patterns.reduce((sum, p) => sum + p.trips.length, 0);

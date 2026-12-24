@@ -8,6 +8,7 @@ import { useI18n } from '@/i18n';
 import { type Alarm, ringsAt, useAlarms } from '@/lib/alarms';
 import { minutesUntil } from '@/lib/schedule';
 import { useSettings } from '@/lib/settings';
+import { useStopNames } from '@/lib/stop-names';
 
 import { Button } from './button';
 import { LineBadge } from './line-badge';
@@ -38,6 +39,7 @@ export function AlarmHost() {
   const theme = useTheme();
   const { t } = useI18n();
   const { alarms, remove } = useAlarms();
+  const { nameOf } = useStopNames();
   const { settings } = useSettings();
   const [ringing, setRinging] = useState<Alarm | null>(null);
 
@@ -74,7 +76,7 @@ export function AlarmHost() {
             {t.alarmTitle(route.shortName)}
           </Txt>
           <Txt muted style={styles.center}>
-            {t.alarmBody(Math.max(0, minutesUntil(new Date(ringing.departs), new Date()) + 1), getStop(ringing.stopId)?.name ?? '')}
+            {t.alarmBody(Math.max(0, minutesUntil(new Date(ringing.departs), new Date()) + 1), nameOf(getStop(ringing.stopId)?.name ?? ''))}
           </Txt>
           <Button label={t.stopAlarm} onPress={close} />
         </View>

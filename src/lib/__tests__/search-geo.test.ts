@@ -13,6 +13,10 @@ describe('search', () => {
     expect(search(network, 'm2').routes.map((r) => r.id)).toEqual(['R2']);
   });
 
+  it('finds stops by the name the user gave them', () => {
+    const [stop] = network.stops;
+    expect(search(network, 'casa meva', { [normalize(stop.name)]: 'Casa meva' }).stops.map((s) => s.name)).toContain(stop.name);
+  });
   it('returns nothing for an empty query', () => {
     expect(search(network, '   ')).toEqual({ routes: [], stops: [] });
   });

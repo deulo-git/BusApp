@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
 
 import { AlarmHost } from '@/components/alarm-host';
+import { NoticePopup } from '@/components/notice-popup';
 import { RideBanner } from '@/components/ride-banner';
 import { Fonts, useTheme } from '@/constants/theme';
 import { useI18n } from '@/i18n';
@@ -27,6 +28,9 @@ export default function RootLayout() {
         screenOptions={{
           headerBackTitle: t.back,
           headerShadowVisible: false,
+          // Without these, iOS 26 draws the header see-through and over the content.
+          headerTransparent: false,
+          headerStyle: { backgroundColor: theme.background },
           headerTitleStyle: { fontFamily: Fonts.semibold },
         }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Bus Girona' }} />
@@ -41,6 +45,7 @@ export default function RootLayout() {
         <Stack.Screen name="comptador" options={{ headerShown: false, animation: 'fade' }} />
       </Stack>
       <RideBanner />
+      <NoticePopup />
       <AlarmHost />
     </ThemeProvider>
   );

@@ -5,6 +5,7 @@ import { Spacing, useTheme } from '@/constants/theme';
 import { network } from '@/data';
 import { useI18n } from '@/i18n';
 import { linesFromStop } from '@/lib/lines';
+import { useStopNames } from '@/lib/stop-names';
 import type { Stop } from '@/lib/types';
 
 import { LineBadge } from './line-badge';
@@ -14,6 +15,7 @@ import { Txt } from './text';
 export function StopRow({ stop, detail }: { stop: Stop; detail?: string }) {
   const theme = useTheme();
   const { t } = useI18n();
+  const { nameOf } = useStopNames();
   const lines = linesFromStop(network, stop.id);
   const headsigns = [...new Set(lines.flatMap((l) => l.headsigns))].join(', ');
   const text = detail ?? (headsigns ? t.towards(headsigns) : undefined);
@@ -21,10 +23,10 @@ export function StopRow({ stop, detail }: { stop: Stop; detail?: string }) {
     <Pressable
       onPress={() => router.push({ pathname: '/parada/[id]', params: { id: stop.id } })}
       accessibilityRole="button"
-      accessibilityLabel={[t.stopNamed(stop.name), text, lines.map((l) => l.route.shortName).join(', ')].filter(Boolean).join('. ')}
+      accessibilityLabel={[t.stopNamed(nameOf(stop.name)), text, lines.map((l) => l.route.shortName).join(', ')].filter(Boolean).join('. ')}
       style={({ pressed }) => [styles.row, { borderBottomColor: theme.border, opacity: pressed ? 0.6 : 1 }]}>
       <View style={styles.texts}>
-        <Txt weight="medium">{stop.name}</Txt>
+        <Txt weight="medium">{nameOf(stop.name)}</Txt>
         {text ? (
           <Txt size="small" muted numberOfLines={2}>
             {text}

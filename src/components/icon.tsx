@@ -20,6 +20,7 @@ const ICONS = {
   bell: { ios: 'bell', android: 'notifications', web: 'notifications' },
   bellOn: { ios: 'bell.fill', android: 'notifications_active', web: 'notifications_active' },
   swap: { ios: 'arrow.up.arrow.down', android: 'swap_vert', web: 'swap_vert' },
+  edit: { ios: 'pencil', android: 'edit', web: 'edit' },
   next: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' },
 } satisfies Record<string, Glyph>;
 

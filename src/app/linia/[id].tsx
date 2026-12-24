@@ -2,6 +2,7 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Affected } from '@/components/affected';
 import { BusMap } from '@/components/bus-map';
 import { Button } from '@/components/button';
 import { LineBadge } from '@/components/line-badge';
@@ -12,6 +13,7 @@ import { getRoute, getStop, network } from '@/data';
 import { useI18n } from '@/i18n';
 import { directionsForDay } from '@/lib/lines';
 import { formatClock } from '@/lib/schedule';
+import { useStopNames } from '@/lib/stop-names';
 import { useNow } from '@/lib/use-now';
 
 export default function LineScreen() {
@@ -19,6 +21,7 @@ export default function LineScreen() {
   const theme = useTheme();
   const { t } = useI18n();
   const now = useNow();
+  const { nameOf } = useStopNames();
   const route = getRoute(id);
   const directions = directionsForDay(network, id, now);
   const [selected, setSelected] = useState(headsign);
@@ -60,11 +63,12 @@ export default function LineScreen() {
         label={t.lineMap(route.shortName)}
         onOpenStop={(stopId) => router.push({ pathname: '/parada/[id]', params: { id: stopId } })}
       />
+      <Affected days={[now]} lines={[route.shortName]} />
       {direction.origins.length === 0 ? <Txt muted>{t.noServiceToday}</Txt> : null}
       {direction.origins.map(({ stopId, times }) => (
         <View key={stopId} style={styles.section}>
           <Txt size="heading" weight="semibold">
-            {t.departuresToday(getStop(stopId)?.name ?? '')}
+            {t.departuresToday(nameOf(getStop(stopId)?.name ?? ''))}
           </Txt>
           <View style={styles.times}>
             {times.map((time, i) => (
@@ -88,9 +92,9 @@ export default function LineScreen() {
             key={`${s.id}-${i}`}
             onPress={() => router.push({ pathname: '/parada/[id]', params: { id: s.id } })}
             accessibilityRole="button"
-            accessibilityLabel={t.stopNamed(s.name)}
+            accessibilityLabel={t.stopNamed(nameOf(s.name))}
             style={({ pressed }) => [styles.stop, { borderBottomColor: theme.border, opacity: pressed ? 0.6 : 1 }]}>
-            <Txt>{s.name}</Txt>
+            <Txt>{nameOf(s.name)}</Txt>
           </Pressable>
         ))}
       </View>

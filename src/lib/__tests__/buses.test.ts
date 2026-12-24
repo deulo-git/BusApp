@@ -1,6 +1,6 @@
 import { textOn } from '../color';
-import { directRides, placesOf, reachableFrom } from '../journeys';
-import { currentNotices, type Notice } from '../notices';
+import { directRides, nearestPlaces, placesOf, reachableFrom } from '../journeys';
+import { currentNotices, effectsOn, interruptionsOf, pastNotices, type Notice } from '../notices';
 import { delayNow, punctuality, type Observation } from '../punctuality';
 import { guessRide, type Fix } from '../ride';
 import { isAnotherDay, nextDepartures, steadyInterval, timetableForDay } from '../schedule';
@@ -54,6 +54,10 @@ describe('interruptions', () => {
     expect(next.map((d) => d.at.getMinutes())).toEqual([23]); // left the first stop at 20:15
     expect(nextDepartures(network, 'E', at(20, 20), { bus: north, perDirection: 9 }).length).toBeGreaterThan(1);
   });
+  it('leaves other lines alone', () => {
+    const other: Network = { ...network, interruptions: [{ date: '20261224', from: 20.5 * H, to: 30 * H, lines: ['L3'] }] };
+    expect(nextDepartures(other, 'E', at(20, 20), { bus: north, perDirection: 9 }).length).toBeGreaterThan(1);
+  });
   it('applies to the timetable of that day only', () => {
     expect(Math.max(...timetableForDay(cut, 'out', at(12, 0)))).toBe(20.25 * H);
     expect(Math.max(...timetableForDay(cut, 'out', new Date(2026, 11, 23)))).toBeGreaterThan(20.5 * H);
@@ -73,6 +77,15 @@ describe('directRides', () => {
   it('knows which places are reachable', () => {
     expect(reachableFrom(network, b).has('pl final')).toBe(true);
     expect(reachableFrom(network, b).has('parada b')).toBe(false);
+  });
+});
+
+describe('nearestPlaces', () => {
+  it('gives each name once, closest first', () => {
+    const twoSides: Network = { ...network, stops: [...network.stops, { id: 'B2', name: 'Parada B', lat: 41.9831, lon: 2.82 }] };
+    const near = nearestPlaces(twoSides, placesOf(twoSides), 41.983, 2.82, 3);
+    expect(near.map((n) => n.place.key)).toEqual(['parada b', 'parada a', 'parada c']);
+    expect(near[0].distance).toBeLessThan(1);
   });
 });
 
@@ -116,10 +129,22 @@ describe('guessRide', () => {
 
 describe('currentNotices', () => {
   const text = { ca: '', es: '', en: '' };
-  const notice = (id: string, from: string, to: string): Notice => ({ id, from, to, lines: [], title: text, body: text });
+  const notice = (id: string, from: string, to: string): Notice => ({ id, from, to, updated: '2026-12-24T10:00', lines: [], title: text, effects: [] });
   it('keeps current and upcoming ones', () => {
     const all = [notice('soon', '20270102', '20270103'), notice('now', '20261220', '20261224'), notice('old', '20261201', '20261223'), notice('far', '20270301', '20270302')];
     expect(currentNotices(all, at(9, 0)).map((n) => n.id)).toEqual(['now', 'soon']);
+  });
+  it('lists the ones that are over, latest first', () => {
+    const all = [notice('older', '20261001', '20261002'), notice('now', '20261220', '20261224'), notice('old', '20261201', '20261223')];
+    expect(pastNotices(all, at(9, 0)).map((n) => n.id)).toEqual(['old', 'older']);
+  });
+  it('warns on the affected day and line only, and cuts the timetable', () => {
+    const cut = { from: 20 * H, to: 30 * H };
+    const works = { ...notice('works', '20261224', '20261225'), lines: ['L1'], effects: [{ date: '20261224', text, noDepartures: cut }, { date: '20261225', text }] };
+    expect(effectsOn([works], '20261224', ['L1'])).toHaveLength(1);
+    expect(effectsOn([works], '20261224', ['L2'])).toHaveLength(0);
+    expect(effectsOn([works], '20261226', ['L1'])).toHaveLength(0);
+    expect(interruptionsOf([works])).toEqual([{ date: '20261224', ...cut, lines: ['L1'] }]);
   });
 });
 

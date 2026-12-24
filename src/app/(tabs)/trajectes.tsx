@@ -12,11 +12,13 @@ import { useI18n } from '@/i18n';
 import { useJourneys } from '@/lib/favorites';
 import { directRides } from '@/lib/journeys';
 import { clockOf, steadyInterval } from '@/lib/schedule';
+import { useStopNames } from '@/lib/stop-names';
 import { useNow } from '@/lib/use-now';
 
 export default function Journeys() {
   const { t } = useI18n();
   const now = useNow();
+  const { nameOf } = useStopNames();
   const { journeys } = useJourneys();
   const create = { label: t.newJourney, icon: 'add', onPress: () => router.push('/trajecte/nou') } as const;
 
@@ -27,7 +29,7 @@ export default function Journeys() {
 
   return (
     <Page>
-      <HomeNotices now={now} />
+      <HomeNotices now={now} days={rows.map((r) => r.rides[0]?.departs)} />
       {rows.length === 0 ? (
         <Empty title={t.journeysEmpty} body={t.journeysHint} action={create} />
       ) : (
@@ -39,8 +41,8 @@ export default function Journeys() {
                 <BusRow
                   key={`${journey.from}|${journey.to}`}
                   routeId={rides[0]?.routeId}
-                  title={to.name}
-                  details={[t.from(from.name), rides[0] ? t.arrivesAt(clockOf(rides[0].arrives)) : t.noDirect, interval ? t.every(interval) : null]}
+                  title={nameOf(to.name)}
+                  details={[t.from(nameOf(from.name)), rides[0] ? t.arrivesAt(clockOf(rides[0].arrives)) : t.noDirect, interval ? t.every(interval) : null]}
                   at={rides[0]?.departs}
                   now={now}
                   onPress={() => router.push({ pathname: '/trajecte/detall', params: journey })}

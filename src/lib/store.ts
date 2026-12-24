@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react';
 export function createStore<T>(key: string, initial: T) {
   let value = initial;
   let touched = false;
+  let loaded = false;
   const listeners = new Set<() => void>();
   const emit = () => listeners.forEach((listener) => listener());
 
@@ -14,10 +15,13 @@ export function createStore<T>(key: string, initial: T) {
       const parsed = JSON.parse(saved) as T;
       // Objects are merged so settings added in later versions get their default.
       value = Array.isArray(initial) ? parsed : { ...initial, ...parsed };
-      emit();
     })
     .catch(() => {
       // Unreadable storage: start from the defaults.
+    })
+    .finally(() => {
+      loaded = true;
+      emit();
     });
 
   const get = () => value;
@@ -35,5 +39,12 @@ export function createStore<T>(key: string, initial: T) {
       listeners.delete(listener);
     };
   };
-  return { get, set, use: () => useSyncExternalStore(subscribe, get, get) };
+  const isLoaded = () => loaded;
+  return {
+    get,
+    set,
+    use: () => useSyncExternalStore(subscribe, get, get),
+    /** False until the saved value has been read: what is shown before may be wrong. */
+    useLoaded: () => useSyncExternalStore(subscribe, isLoaded, isLoaded),
+  };
 }

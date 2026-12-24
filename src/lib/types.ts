@@ -50,7 +50,13 @@ export type Service = {
 };
 
 /** A gap in the service on one date: trips that start inside it do not run. Seconds of the service day. */
-export type Interruption = { date: string; from: number; to: number };
+export type Interruption = {
+  date: string;
+  from: number;
+  to: number;
+  /** Route ids; all when empty or missing. */
+  lines?: string[];
+};
 
 export type Network = {
   /** True for the bundled demo data; false once real GTFS has been imported. */

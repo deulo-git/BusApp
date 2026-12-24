@@ -12,6 +12,7 @@ export const Colors = {
     tint: '#E2ECE4',
     notice: '#FFF1CC',
     noticeText: '#4D3900',
+    warning: '#9A6400',
   },
   dark: {
     text: '#ECEEE9',
@@ -24,6 +25,7 @@ export const Colors = {
     tint: '#1F2C26',
     notice: '#3A3010',
     noticeText: '#F5DFA0',
+    warning: '#F2BE4B',
   },
 } as const;
 

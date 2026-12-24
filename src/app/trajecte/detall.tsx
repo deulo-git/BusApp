@@ -2,6 +2,7 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Affected } from '@/components/affected';
 import { Button } from '@/components/button';
 import { BusRow } from '@/components/bus-row';
 import { Page } from '@/components/screen';
@@ -12,12 +13,14 @@ import { useI18n } from '@/i18n';
 import { type Journey, useJourneys } from '@/lib/favorites';
 import { directRides } from '@/lib/journeys';
 import { clockOf, steadyInterval } from '@/lib/schedule';
+import { useStopNames } from '@/lib/stop-names';
 import { useNow } from '@/lib/use-now';
 
 export default function JourneyScreen() {
   const params = useLocalSearchParams<Journey>();
   const { t } = useI18n();
   const now = useNow();
+  const { nameOf } = useStopNames();
   const { remove } = useJourneys();
   const [back, setBack] = useState(false);
   const from = places.get(back ? params.to : params.from);
@@ -29,15 +32,16 @@ export default function JourneyScreen() {
 
   return (
     <Page>
-      <Stack.Screen options={{ title: to.name }} />
+      <Stack.Screen options={{ title: nameOf(to.name) }} />
       <View style={styles.names}>
-        <Txt muted>{t.from(from.name)}</Txt>
+        <Txt muted>{t.from(nameOf(from.name))}</Txt>
         <Txt size="title" weight="semibold">
-          {to.name}
+          {nameOf(to.name)}
         </Txt>
         {interval ? <Txt muted>{t.every(interval)}</Txt> : null}
       </View>
       <Button label={t.swap} icon="swap" kind="outline" onPress={() => setBack(!back)} />
+      <Affected days={rides.map((r) => r.departs)} lines={rides.map((r) => r.routeId)} />
       <View>
         <Txt size="heading" weight="semibold">
           {t.directBuses}

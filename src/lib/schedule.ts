@@ -59,7 +59,7 @@ export function timetableForDay(network: Network, patternId: string, date: Date)
   if (!pattern) return [];
   const active = activeServiceIds(network, startOfDay(date));
   return pattern.trips
-    .filter((trip) => active.has(trip.serviceId) && !isInterrupted(trip, toGtfsDate(date), network.interruptions))
+    .filter((trip) => active.has(trip.serviceId) && !isInterrupted(trip, pattern.routeId, toGtfsDate(date), network.interruptions))
     .map((trip) => trip.times[0])
     .sort((a, b) => a - b);
 }
