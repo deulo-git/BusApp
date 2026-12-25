@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { StyleProp, ViewStyle } from 'react-native';
+import { Image, Platform, type StyleProp, View, type ViewStyle } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 
 import { useI18n } from '@/i18n';
@@ -37,6 +37,7 @@ export type BusMapProps = {
   onPickStop?: (stop: Stop) => void;
 };
 
+const IOS = Platform.OS === 'ios';
 const LAYER = { middle: 1, start: 2, end: 3 } as const;
 
 /** The only map in the app: streets, quarters, water and parks, plus the bus stops we draw. */
@@ -89,7 +90,7 @@ export function BusMap({ stops, label, style, line, center, kindOf, showUser = f
       ) : null}
       {stops.map((s, i) => {
         const kind = line ? routeKind(i, stops.length) : kindOf?.(s);
-        const { image, height, tip } = markOf(kind, stops.length > MANY, language);
+        const { image, width, height, tip } = markOf(kind, stops.length > MANY, language);
         return (
           <Marker
             // Another picture is another marker.
@@ -99,12 +100,18 @@ export function BusMap({ stops, label, style, line, center, kindOf, showUser = f
             description={officialUnder(s.name)}
             onCalloutPress={onOpenStop ? () => onOpenStop(s.id) : undefined}
             onPress={onPickStop && !kind ? () => onPickStop(s) : undefined}
-            image={image}
+            // On iOS react-native-maps never gets to load `image`: there the picture goes inside.
+            image={IOS ? undefined : image}
             // The tip is on the stop. Apple Maps counts from the middle instead.
             anchor={{ x: 0.5, y: 0.5 + tip / height }}
             centerOffset={{ x: 0, y: -tip }}
-            zIndex={kind ? LAYER[kind] : undefined}
-          />
+            zIndex={kind ? LAYER[kind] : undefined}>
+            {IOS ? (
+              <View collapsable={false} style={{ width, height }}>
+                <Image source={image} style={{ width, height }} fadeDuration={0} />
+              </View>
+            ) : null}
+          </Marker>
         );
       })}
     </MapView>
