@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button, IconButton } from '@/components/button';
 import { BusRow } from '@/components/bus-row';
+import { LineBadges } from '@/components/line-badges';
 import { NicknameForm } from '@/components/nickname-form';
 import { NotFound } from '@/components/not-found';
 import { RideMap } from '@/components/ride-map';
@@ -15,7 +16,7 @@ import { network, places } from '@/data';
 import { useI18n } from '@/i18n';
 import { type Journey, useJourneys } from '@/lib/favorites';
 import { feelRemoved } from '@/lib/haptics';
-import { directRides, originsFor, wayBack } from '@/lib/journeys';
+import { directLines, directRides, originsFor, wayBack } from '@/lib/journeys';
 import { clockOf, steadyInterval } from '@/lib/schedule';
 import { useStopNames } from '@/lib/stop-names';
 import { showToast } from '@/lib/toast';
@@ -69,6 +70,7 @@ export default function JourneyScreen() {
         <Txt size="heading" weight="semibold">
           {t.directBuses}
         </Txt>
+        {rides.length === 0 ? <LineBadges across routeIds={directLines(network, from, to)} /> : null}
         {rides.length === 0 ? <Txt muted>{originsFor(network, to).has(from.key) ? t.noDirect : t.noDirectLine}</Txt> : null}
         {rides.map((ride, index) => (
           <BusRow

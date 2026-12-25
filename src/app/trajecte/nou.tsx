@@ -8,6 +8,7 @@ import { BusMap } from '@/components/bus-map';
 import { BusRow } from '@/components/bus-row';
 import { Button, IconButton } from '@/components/button';
 import { Icon } from '@/components/icon';
+import { LineBadges } from '@/components/line-badges';
 import { LineBadge } from '@/components/line-badge';
 import { RideMap } from '@/components/ride-map';
 import { RowIn } from '@/components/row-in';
@@ -22,7 +23,7 @@ import { farText } from '@/i18n/far';
 import { useJourneys } from '@/lib/favorites';
 import { walkMinutes } from '@/lib/geo';
 import { feelDone } from '@/lib/haptics';
-import { type Place, directRides, nearestPlaces, originsFor, reachableFrom } from '@/lib/journeys';
+import { type Place, directLines, directRides, nearestPlaces, originsFor, reachableFrom } from '@/lib/journeys';
 import { linesFromStop } from '@/lib/lines';
 import { matches, normalize } from '@/lib/search';
 import { clockOf } from '@/lib/schedule';
@@ -246,7 +247,12 @@ export default function NewJourney() {
         {t.directBuses}
       </Txt>
       {walk !== undefined ? <Txt muted>{`${nameOf(from.name)}: ${farText(walk, language, t)}`}</Txt> : null}
-      {rides.length === 0 ? <Txt muted>{t.noDirect}</Txt> : null}
+      {rides.length === 0 ? (
+        <>
+          <LineBadges across routeIds={directLines(network, from, to)} />
+          <Txt muted>{t.noDirect}</Txt>
+        </>
+      ) : null}
       {rides.map((ride, index) => (
         <BusRow
           index={index}
@@ -288,6 +294,7 @@ export default function NewJourney() {
             <BusRow
               index={index}
               routeId={ride?.routeId}
+              lineIds={directLines(network, place, to)}
               title={nameOf(place.name)}
               towards={nameOf(to.name)}
               details={[officialUnder(place.name), far, ride ? t.arrivesAt(clockOf(ride.arrives)) : t.noDirect]}

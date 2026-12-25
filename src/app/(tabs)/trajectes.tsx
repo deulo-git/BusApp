@@ -7,11 +7,12 @@ import { Empty } from '@/components/empty';
 import { HomeNotices } from '@/components/home-notices';
 import { Page } from '@/components/screen';
 import { Txt } from '@/components/text';
+import { TabSwipe } from '@/components/tab-swipe';
 import { network, places } from '@/data';
 import { useI18n } from '@/i18n';
 import { type Journey, useJourneys } from '@/lib/favorites';
 import { feelRemoved } from '@/lib/haptics';
-import { directRides, originsFor } from '@/lib/journeys';
+import { directLines, directRides, originsFor } from '@/lib/journeys';
 import { clockOf, steadyInterval } from '@/lib/schedule';
 import { useStopNames } from '@/lib/stop-names';
 import { showToast } from '@/lib/toast';
@@ -35,50 +36,53 @@ export default function Journeys() {
   });
 
   return (
-    <Page>
-      <HomeNotices now={now} />
-      {!loaded ? null : rows.length === 0 ? (
-        <Empty title={t.journeysEmpty} action={create} />
-      ) : (
-        <>
-          <View>
-            {rows.map(({ journey, from, to, rides }, index) => {
-              const interval = steadyInterval(rides.map((r) => r.departs));
-              return (
-                <BusRow
-                  index={index}
-                  key={`${journey.from}|${journey.to}`}
-                  routeId={rides[0]?.routeId}
-                  title={journey.name ?? t.upTo(nameOf(to.name))}
-                  towards={rides[0]?.headsign}
-                  details={[
-                    t.boardAt(nameOf(from.name)),
-                    journey.name ? t.alightAt(nameOf(to.name)) : officialUnder(to.name) ? t.alightAt(to.name) : null,
-                    rides[0] && rides[0].headsign !== to.name ? { strong: t.towards(rides[0].headsign) } : null,
-                    rides[0] ? t.arrivesAt(clockOf(rides[0].arrives)) : originsFor(network, to).has(from.key) ? t.noDirect : t.noDirectLine, interval ? t.every(interval) : null]}
-                  at={rides[0]?.departs}
-                  now={now}
-                  href={{ pathname: '/trajecte/detall', params: { from: from.key, to: to.key } }}
-                  toLeft={{ label: t.remove, icon: 'trash', destructive: true, onPress: () => removeIt(journey) }}
-                  menu={[
-                    { label: t.seeWayBack, icon: 'swap', onPress: () => router.push({ pathname: '/trajecte/detall', params: { from: from.key, to: to.key, back: '1' } }) },
-                    {
-                      label: journey.name ? t.changeJourneyNickname : t.addJourneyNickname,
-                      icon: 'edit',
-                      onPress: () => router.push({ pathname: '/trajecte/detall', params: { from: from.key, to: to.key, naming: '1' } }),
-                    },
-                    { label: t.removeJourney, icon: 'trash', destructive: true, onPress: () => removeIt(journey) },
-                  ]}
-                />
-              );
-            })}
-          </View>
-          <Button {...create} />
-        </>
-      )}
-      <Txt size="small" muted>
-        {t.scheduled}
-      </Txt>
-    </Page>
+    <TabSwipe tab="/trajectes">
+      <Page>
+        <HomeNotices now={now} />
+        {!loaded ? null : rows.length === 0 ? (
+          <Empty title={t.journeysEmpty} action={create} />
+        ) : (
+          <>
+            <View>
+              {rows.map(({ journey, from, to, rides }, index) => {
+                const interval = steadyInterval(rides.map((r) => r.departs));
+                return (
+                  <BusRow
+                    index={index}
+                    key={`${journey.from}|${journey.to}`}
+                    routeId={rides[0]?.routeId}
+                    lineIds={directLines(network, from, to)}
+                    title={journey.name ?? t.upTo(nameOf(to.name))}
+                    towards={rides[0]?.headsign}
+                    details={[
+                      t.boardAt(nameOf(from.name)),
+                      journey.name ? t.alightAt(nameOf(to.name)) : officialUnder(to.name) ? t.alightAt(to.name) : null,
+                      rides[0] && rides[0].headsign !== to.name ? { strong: t.towards(rides[0].headsign) } : null,
+                      rides[0] ? t.arrivesAt(clockOf(rides[0].arrives)) : originsFor(network, to).has(from.key) ? t.noDirect : t.noDirectLine, interval ? t.every(interval) : null]}
+                    at={rides[0]?.departs}
+                    now={now}
+                    href={{ pathname: '/trajecte/detall', params: { from: from.key, to: to.key } }}
+                    toLeft={{ label: t.remove, icon: 'trash', destructive: true, onPress: () => removeIt(journey) }}
+                    menu={[
+                      { label: t.seeWayBack, icon: 'swap', onPress: () => router.push({ pathname: '/trajecte/detall', params: { from: from.key, to: to.key, back: '1' } }) },
+                      {
+                        label: journey.name ? t.changeJourneyNickname : t.addJourneyNickname,
+                        icon: 'edit',
+                        onPress: () => router.push({ pathname: '/trajecte/detall', params: { from: from.key, to: to.key, naming: '1' } }),
+                      },
+                      { label: t.removeJourney, icon: 'trash', destructive: true, onPress: () => removeIt(journey) },
+                    ]}
+                  />
+                );
+              })}
+            </View>
+            <Button {...create} />
+          </>
+        )}
+        <Txt size="small" muted>
+          {t.scheduled}
+        </Txt>
+      </Page>
+    </TabSwipe>
   );
 }

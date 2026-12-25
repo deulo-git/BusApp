@@ -3,6 +3,7 @@ import { FlatList, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { BusMap } from '@/components/bus-map';
 import { StopRow } from '@/components/stop-row';
+import { TabSwipe } from '@/components/tab-swipe';
 import { Txt } from '@/components/text';
 import { Spacing, useTheme } from '@/constants/theme';
 import { network } from '@/data';
@@ -32,19 +33,22 @@ export default function Nearby() {
         showUser={ready}
         onOpenStop={(id) => router.push({ pathname: '/parada/[id]', params: { id } })}
       />
-      <FlatList
-        alwaysBounceVertical={false}
-        style={styles.half}
-        contentContainerStyle={styles.list}
-        data={stops}
-        keyExtractor={(s) => s.id}
-        ListEmptyComponent={
-          <Txt muted style={styles.message}>
-            {message}
-          </Txt>
-        }
-        renderItem={({ item, index }) => <StopRow index={index} stop={item} near={{ distance: formatDistance(item.distance, language === 'en' ? '.' : ','), now }} />}
-      />
+      {/* The map keeps its own gestures. */}
+      <TabSwipe tab="/aprop">
+        <FlatList
+          alwaysBounceVertical={false}
+          style={styles.half}
+          contentContainerStyle={styles.list}
+          data={stops}
+          keyExtractor={(s) => s.id}
+          ListEmptyComponent={
+            <Txt muted style={styles.message}>
+              {message}
+            </Txt>
+          }
+          renderItem={({ item, index }) => <StopRow index={index} stop={item} near={{ distance: formatDistance(item.distance, language === 'en' ? '.' : ','), now }} />}
+        />
+      </TabSwipe>
     </View>
   );
 }

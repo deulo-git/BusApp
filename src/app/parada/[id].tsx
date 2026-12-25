@@ -21,7 +21,7 @@ import { thenText } from '@/i18n/then';
 import { type Bus, useFavorites } from '@/lib/favorites';
 import { distanceMeters, walkMinutes } from '@/lib/geo';
 import { feelDone, feelRemoved } from '@/lib/haptics';
-import { directRides, nearestPlaces, originsFor } from '@/lib/journeys';
+import { directLines, directRides, nearestPlaces, originsFor } from '@/lib/journeys';
 import { linesFromStop } from '@/lib/lines';
 import { useObservations } from '@/lib/observations';
 import { punctuality } from '@/lib/punctuality';
@@ -182,6 +182,7 @@ export default function StopScreen() {
                   key={origin.key}
                   index={index}
                   routeId={ride?.routeId}
+                  lineIds={directLines(network, origin, place)}
                   title={t.fromStop(nameOf(origin.name))}
                   towards={ride?.headsign}
                   details={[farText(distance, language, t), ride ? t.arrivesAt(clockOf(ride.arrives)) : t.noDirect]}

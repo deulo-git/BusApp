@@ -1,15 +1,16 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Spacing, useTheme } from '@/constants/theme';
 import { getRoute, network } from '@/data';
 import { useI18n } from '@/i18n';
 import { linesFromStop } from '@/lib/lines';
-import { formatWait, nextDepartures } from '@/lib/schedule';
+import { formatWait, isSoon, nextDepartures } from '@/lib/schedule';
 import { useStopNames } from '@/lib/stop-names';
 import type { Stop } from '@/lib/types';
 
 import { LineBadge } from './line-badge';
+import { PressCard } from './press-card';
 import { RowIn } from './row-in';
 import { Txt } from './text';
 
@@ -22,14 +23,15 @@ export function StopRow({ index, stop, near, save }: { index: number; stop: Stop
   const headsigns = [...new Set(lines.flatMap((l) => l.headsigns))].join(', ');
   const text = headsigns ? t.busesTo(headsigns) : undefined;
   const next = near && nextDepartures(network, stop.id, near.now, { perDirection: 1 })[0];
-  const nearby = near && [near.distance, next && t.nextBus(getRoute(next.routeId)?.shortName ?? '', formatWait(next.at, near.now, t.now))].filter(Boolean).join('. ');
+  const wait = near && next ? formatWait(next.at, near.now, t.now) : '';
+  const nearby = near && [near.distance, next && t.nextBus(getRoute(next.routeId)?.shortName ?? '', wait)].filter(Boolean).join('. ');
   return (
     <RowIn index={index}>
-      <Pressable
+      <PressCard
         onPress={() => router.push({ pathname: '/parada/[id]', params: save ? { id: stop.id, save: '1' } : { id: stop.id } })}
         accessibilityRole="button"
         accessibilityLabel={[t.stopNamed(nameOf(stop.name)), nearby, text, lines.map((l) => l.route.shortName).join(', ')].filter(Boolean).join('. ')}
-        style={({ pressed }) => [styles.row, { borderBottomColor: theme.border, opacity: pressed ? 0.6 : 1 }]}>
+        style={[styles.row, { borderBottomColor: theme.border }]}>
         <View style={styles.texts}>
           <Txt weight="medium">{officialUnder(stop.name) ? nameOf(stop.name) : t.stopNamed(stop.name)}</Txt>
           {officialUnder(stop.name) ? (
@@ -39,7 +41,13 @@ export function StopRow({ index, stop, near, save }: { index: number; stop: Stop
           ) : null}
           {nearby ? (
             <Txt size={15} weight="medium">
-              {nearby}
+              {/* The wait comes last in every language. */}
+            {nearby.slice(0, nearby.length - wait.length)}
+            {near && next ? (
+              <Txt size={15} weight={isSoon(next.at, near.now) ? 'semibold' : 'medium'} color={isSoon(next.at, near.now) ? theme.soon : undefined}>
+                {wait}
+              </Txt>
+            ) : null}
             </Txt>
           ) : null}
           {text ? (
@@ -50,10 +58,10 @@ export function StopRow({ index, stop, near, save }: { index: number; stop: Stop
         </View>
         <View style={styles.lines}>
           {lines.map(({ route }) => (
-            <LineBadge key={route.id} route={route} />
+            <LineBadge key={route.id} route={route} index={index} />
           ))}
         </View>
-      </Pressable>
+      </PressCard>
     </RowIn>
   );
 }

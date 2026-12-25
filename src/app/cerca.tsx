@@ -1,10 +1,11 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BusMap } from '@/components/bus-map';
 import { LineBadge } from '@/components/line-badge';
+import { PressCard } from '@/components/press-card';
 import { RowIn } from '@/components/row-in';
 import { SearchField, useTyping } from '@/components/search-field';
 import { StopRow } from '@/components/stop-row';
@@ -84,14 +85,14 @@ export default function Search() {
             <StopRow index={index} stop={item.stop} save={save} />
           ) : (
             <RowIn index={index}>
-              <Pressable
+              <PressCard
                 accessibilityRole="button"
                 accessibilityLabel={`${t.lineNamed(item.route.shortName)}, ${item.route.longName}`}
                 onPress={() => router.push({ pathname: '/linia/[id]', params: { id: item.route.id } })}
-                style={({ pressed }) => [styles.row, { borderBottomColor: theme.border, opacity: pressed ? 0.6 : 1 }]}>
-                <LineBadge route={item.route} />
+                style={[styles.row, { borderBottomColor: theme.border }]}>
+                <LineBadge route={item.route} index={index} />
                 <Txt style={styles.label}>{item.route.longName}</Txt>
-              </Pressable>
+              </PressCard>
             </RowIn>
           )
         }

@@ -13,7 +13,7 @@ import { Txt } from './text';
 /** Without the space for the system bar under it. */
 export const BAR_HEIGHT = 64;
 
-const TABS = [
+export const TABS = [
   { href: '/', icon: 'star', label: 'favourites' },
   { href: '/trajectes', icon: 'route', label: 'journeys' },
   { href: '/aprop', icon: 'pin', label: 'nearby' },

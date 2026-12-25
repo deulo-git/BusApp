@@ -15,6 +15,8 @@ export const Colors = {
     notice: '#FFF1CC',
     noticeText: '#4D3900',
     warning: '#9A6400',
+    /** The time of a bus about to come. */
+    soon: '#C62828',
     danger: '#B3261E',
     onDanger: '#FFFFFF',
   },
@@ -31,6 +33,7 @@ export const Colors = {
     notice: '#3A3010',
     noticeText: '#F5DFA0',
     warning: '#F2BE4B',
+    soon: '#FF6B61',
     danger: '#F2B8B5',
     onDanger: '#3B0A08',
   },

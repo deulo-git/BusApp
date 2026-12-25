@@ -22,7 +22,7 @@ import type { Bus } from '@/lib/favorites';
 import { isAffected } from '@/lib/notices';
 import { useObservations } from '@/lib/observations';
 import { MIN_SAMPLES, delayNow, punctuality } from '@/lib/punctuality';
-import { clockOf, formatWait, isAnotherDay, nextDepartures, steadyInterval } from '@/lib/schedule';
+import { clockOf, formatWait, isAnotherDay, isSoon, nextDepartures, steadyInterval } from '@/lib/schedule';
 import { useSettings } from '@/lib/settings';
 import { useStopNames } from '@/lib/stop-names';
 import { useBusAlarm } from '@/lib/use-bus-alarm';
@@ -57,6 +57,7 @@ export default function Counter() {
     );
   }
 
+  const color = times[0] && isSoon(times[0], now) ? theme.soon : undefined;
   const after = thenText(times, now, t);
   const interval = steadyInterval(times);
   const wide = width > height;
@@ -93,11 +94,11 @@ export default function Counter() {
 
   const count = (
     <View style={styles.count} accessible accessibilityLabel={`${figure} ${unit ?? ''}`} accessibilityRole="timer">
-      <Txt size={figureSize} weight="semibold" allowFontScaling={false} numberOfLines={1} style={[styles.figure, { lineHeight: Math.round(figureSize * 1.05) }]}>
+      <Txt size={figureSize} weight="semibold" color={color} allowFontScaling={false} numberOfLines={1} style={[styles.figure, { lineHeight: Math.round(figureSize * 1.05) }]}>
         {figure}
       </Txt>
       {unit ? (
-        <Txt size={Math.max(24, Math.floor(figureSize * 0.18))} weight="medium" muted allowFontScaling={false}>
+        <Txt size={Math.max(24, Math.floor(figureSize * 0.18))} weight="medium" muted={!color} color={color} allowFontScaling={false}>
           {unit}
         </Txt>
       ) : null}

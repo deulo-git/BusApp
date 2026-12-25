@@ -92,6 +92,10 @@ export function minutesUntil(at: Date, now: Date): number {
   return Math.floor((at.getTime() - now.getTime()) / 60000);
 }
 
+/** Less than this and the bus is about to come. */
+const SOON_MINUTES = 5;
+export const isSoon = (at: Date, now: Date) => minutesUntil(at, now) < SOON_MINUTES;
+
 /** "ara" (or `nowLabel`), "4 min" or "08:05" for departures more than an hour away. */
 export function formatWait(at: Date, now: Date, nowLabel = 'ara'): string {
   const minutes = minutesUntil(at, now);

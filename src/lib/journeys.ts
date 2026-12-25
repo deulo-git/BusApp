@@ -121,6 +121,12 @@ export function directRides(network: Network, from: Place, to: Place, now: Date,
   return rides.sort((a, b) => a.departs.getTime() - b.departs.getTime()).slice(0, limit);
 }
 
+/** Ids of the lines that go from one place to another without changing, whatever the day. */
+export function directLines(network: Network, from: Place, to: Place): string[] {
+  const ids = new Set(network.patterns.filter((p) => leg(p.stopIds, from, to)).map((p) => p.routeId));
+  return network.routes.filter((r) => ids.has(r.id)).map((r) => r.id);
+}
+
 /** Keys of the places with a direct bus to `to`. */
 export function originsFor(network: Network, to: Place): Set<string> {
   const names = new Map(network.stops.map((s) => [s.id, normalize(s.name)]));

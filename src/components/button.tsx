@@ -1,7 +1,6 @@
 import { Pressable, StyleSheet } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 
-import { Motion } from '@/constants/motion';
 import { Spacing, useTheme } from '@/constants/theme';
 
 import { Icon, type IconName } from './icon';
@@ -57,23 +56,13 @@ export function IconButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={selected === undefined ? undefined : { selected }}
-      style={[styles.icon, { backgroundColor: selected ? theme.tint : undefined }]}>
-      {({ pressed }) => (
-        <>
-          <Animated.View style={[still ? null : PRESS, { opacity: pressed ? 0.6 : 1, transform: [{ scale: pressed && !still ? 0.8 : 1 }] }]}>
-            {/* Another icon is another view, so it pops in. */}
-            <Animated.View key={name} entering={Motion.pop}>
-              <Icon name={name} color={color} />
-            </Animated.View>
-          </Animated.View>
-          {badge ? <Animated.View style={[styles.dot, still ? null : BLINK, { backgroundColor: theme.accent, borderColor: theme.background }]} /> : null}
-        </>
-      )}
+      style={({ pressed }) => [styles.icon, { opacity: pressed ? 0.5 : 1, backgroundColor: selected ? theme.tint : undefined }]}>
+      <Icon name={name} color={color} />
+      {badge ? <Animated.View style={[styles.dot, still ? null : BLINK, { backgroundColor: theme.accent, borderColor: theme.background }]} /> : null}
     </Pressable>
   );
 }
 
-const PRESS = { transitionProperty: ['transform', 'opacity'] as ('transform' | 'opacity')[], transitionDuration: '140ms' as const };
 /** Outside the style sheet, which does not know it on the web. */
 const BLINK = {
   animationName: { from: { opacity: 1 }, to: { opacity: 0.1 } },

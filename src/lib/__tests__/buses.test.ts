@@ -1,10 +1,10 @@
 import { textOn } from '../color';
-import { directRides, nearestPlaces, originsFor, placesOf, reachableFrom, wayBack } from '../journeys';
+import { directLines, directRides, nearestPlaces, originsFor, placesOf, reachableFrom, wayBack } from '../journeys';
 import { currentNotices, effectsOn, interruptionsOf, isAffected, pastNotices, type Notice } from '../notices';
 import { delayNow, punctuality, type Observation } from '../punctuality';
 import { currentHeadsign } from '../headsigns';
 import { guessRide, type Fix } from '../ride';
-import { isAnotherDay, nextDepartures, steadyInterval, timetableForDay } from '../schedule';
+import { isAnotherDay, isSoon, nextDepartures, steadyInterval, timetableForDay } from '../schedule';
 import type { Network } from '../types';
 
 const allDays: Network['services'][string]['days'] = [true, true, true, true, true, true, true];
@@ -27,6 +27,22 @@ const network: Network = {
 };
 const at = (h: number, m: number, s = 0) => new Date(2026, 11, 24, h, m, s);
 const north = { routeId: 'L1', headsign: 'Nord' };
+
+describe('directLines', () => {
+  it('names the lines that go there, also when none runs that day', () => {
+    const places = placesOf(network);
+    const idle = { ...network, routes: [{ id: 'L1', shortName: 'L1', longName: '', color: '', textColor: '' }], services: {} };
+    expect(directLines(idle, places.get('parada a')!, places.get('parada c')!)).toEqual(['L1']);
+    expect(directLines(idle, places.get('parada a')!, places.get('parada a')!)).toEqual([]);
+  });
+});
+
+describe('isSoon', () => {
+  it('is true with less than 5 minutes left', () => {
+    expect(isSoon(at(8, 5), at(8, 0, 1))).toBe(true);
+    expect(isSoon(at(8, 5), at(8, 0))).toBe(false);
+  });
+});
 
 describe('steadyInterval', () => {
   const times = (...minutes: number[]) => minutes.map((m) => at(8, m));

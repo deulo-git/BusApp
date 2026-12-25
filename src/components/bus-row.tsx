@@ -1,6 +1,6 @@
 import { type Href, Link, router } from 'expo-router';
 import { type ReactNode, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { Platform, StyleSheet, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 
 import { Spacing, TABLET_WIDTH, useTheme } from '@/constants/theme';
 import { getRoute } from '@/data';
@@ -8,18 +8,22 @@ import { notices } from '@/data/service-notices';
 import { useI18n } from '@/i18n';
 import { isAffected } from '@/lib/notices';
 import { feelMenu } from '@/lib/haptics';
-import { formatWait, isAnotherDay } from '@/lib/schedule';
+import { formatWait, isAnotherDay, isSoon } from '@/lib/schedule';
 
 import { ActionMenu, type RowAction } from './action-menu';
 import { AffectedSign } from './affected';
 import { sfSymbol } from './icon';
 import { LineBadge } from './line-badge';
+import { LineBadges } from './line-badges';
 import { RowIn } from './row-in';
+import { PressCard } from './press-card';
 import { SwipeRow } from './swipe-row';
 import { Txt } from './text';
 
 type Props = {
   routeId?: string;
+  /** Without a bus to show: the lines that would do. */
+  lineIds?: string[];
   title: string;
   /** Where the bus goes, when the title is something else. */
   towards?: string;
@@ -42,7 +46,7 @@ type Props = {
 };
 
 /** The row used everywhere: line, where it goes, how long it takes. */
-export function BusRow({ routeId, title, towards, details, at, now, onPress, href, menu, toLeft, toRight, index = 0, children }: Props) {
+export function BusRow({ routeId, lineIds, title, towards, details, at, now, onPress, href, menu, toLeft, toRight, index = 0, children }: Props) {
   const theme = useTheme();
   const [open, setOpen] = useState(false);
   const big = useWindowDimensions().width >= TABLET_WIDTH;
@@ -51,6 +55,7 @@ export function BusRow({ routeId, title, towards, details, at, now, onPress, hre
   const wait = at ? formatWait(at, now, t.now) : '–';
   const [figure, unit] = wait.split(' ');
   const tomorrow = at !== undefined && isAnotherDay(at, now);
+  const soon = at !== undefined && isSoon(at, now);
   const affected = at !== undefined && route !== undefined && isAffected(notices, at, route.shortName);
   const lines = details.filter((d) => d !== null && d !== undefined).filter((d) => d !== '');
   const spoken = lines.filter((d) => typeof d === 'string');
@@ -75,7 +80,7 @@ export function BusRow({ routeId, title, towards, details, at, now, onPress, hre
   } as const;
   const content = (
     <>
-      {route ? <LineBadge route={route} /> : null}
+      {route ? <LineBadge route={route} index={index} /> : lineIds?.length ? <LineBadges routeIds={lineIds} /> : null}
       <View style={styles.texts}>
         <Txt size={big ? 'heading' : 'body'} weight="medium">
           {title}
@@ -95,8 +100,8 @@ export function BusRow({ routeId, title, towards, details, at, now, onPress, hre
       <View style={styles.wait}>
         <View style={styles.time}>
           {affected ? <AffectedSign size={20} inRow /> : null}
-          <Txt size="small" muted style={styles.figures}>
-            <Txt size={big ? (unit ? 40 : 28) : unit ? 'wait' : 'heading'} weight="semibold">
+          <Txt size="small" muted={!soon} color={soon ? theme.soon : undefined} style={styles.figures}>
+            <Txt size={big ? (unit ? 40 : 28) : unit ? 'wait' : 'heading'} weight="semibold" color={soon ? theme.soon : undefined}>
               {figure}
             </Txt>
             {unit ? ` ${unit}` : ''}
@@ -134,8 +139,9 @@ export function BusRow({ routeId, title, towards, details, at, now, onPress, hre
         </Link.Menu>
       </Link>
     ) : (
-      <Pressable
+      <PressCard
         {...spokenRow}
+        grow
         onPress={go}
         onLongPress={
           menu
@@ -145,9 +151,9 @@ export function BusRow({ routeId, title, towards, details, at, now, onPress, hre
               }
             : undefined
         }
-        style={({ pressed }) => [styles.main, { opacity: pressed ? 0.6 : 1 }]}>
+        style={styles.main}>
         {content}
-      </Pressable>
+      </PressCard>
     );
   const row = (
     <View style={[styles.row, { borderBottomColor: theme.border }]}>
