@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { Button } from '@/components/button';
+import { Button, IconButton } from '@/components/button';
 import { BusRow } from '@/components/bus-row';
 import { HomeNotices } from '@/components/home-notices';
 import { Page } from '@/components/screen';
@@ -46,12 +46,14 @@ export default function Journeys() {
             <View>
               {rows.map(({ journey, from, to, rides }, index) => {
                 const interval = steadyInterval(rides.map((r) => r.departs));
+                const lines = directLines(network, from, to);
+                const openCounter = () => router.push({ pathname: '/comptador', params: { from: from.key, to: to.key } });
                 return (
                   <BusRow
                     index={index}
                     key={`${journey.from}|${journey.to}`}
                     routeId={rides[0]?.routeId}
-                    lineIds={directLines(network, from, to)}
+                    lineIds={lines}
                     title={journey.name ?? t.upTo(nameOf(to.name))}
                     towards={rides[0]?.headsign}
                     details={[
@@ -64,6 +66,7 @@ export default function Journeys() {
                     href={{ pathname: '/trajecte/detall', params: { from: from.key, to: to.key } }}
                     toLeft={{ label: t.remove, icon: 'trash', destructive: true, onPress: () => removeIt(journey) }}
                     menu={[
+                      ...(lines.length > 0 ? [{ label: t.bigCounter, icon: 'expand', onPress: openCounter } as const] : []),
                       { label: t.seeWayBack, icon: 'swap', onPress: () => router.push({ pathname: '/trajecte/detall', params: { from: from.key, to: to.key, back: '1' } }) },
                       {
                         label: journey.name ? t.changeJourneyNickname : t.addJourneyNickname,
@@ -71,8 +74,9 @@ export default function Journeys() {
                         onPress: () => router.push({ pathname: '/trajecte/detall', params: { from: from.key, to: to.key, naming: '1' } }),
                       },
                       { label: t.removeJourney, icon: 'trash', destructive: true, onPress: () => removeIt(journey) },
-                    ]}
-                  />
+                    ]}>
+                    {lines.length > 0 ? <IconButton name="expand" label={t.bigCounter} onPress={openCounter} /> : null}
+                  </BusRow>
                 );
               })}
             </View>

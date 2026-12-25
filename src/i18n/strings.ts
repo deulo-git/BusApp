@@ -136,7 +136,7 @@ const ca = {
   pastNotices: 'Anteriors',
   officialNotices: 'Incidències a la web de TMG',
   officialNoticesSalt: 'Avisos a la web de TEISA (Salt)',
-  source: "Fonts: TMG (Punt d'Accés Nacional) i dades obertes de la Generalitat de Catalunya del 18/12/2026, corregides amb els horaris de TEISA.",
+  source: "Fonts: TMG (Punt d'Accés Nacional) i dades obertes de la Generalitat de Catalunya del 18 Desembre 2026, corregides amb els horaris de TEISA.",
   officialLive: 'Temps real a la web oficial',
 
   showPast: 'Veure també les que ja han sortit',
@@ -307,7 +307,7 @@ const es: Strings = {
   pastNotices: 'Anteriores',
   officialNotices: 'Incidencias en la web de TMG',
   officialNoticesSalt: 'Avisos en la web de TEISA (Salt)',
-  source: 'Fuentes: TMG (Punto de Acceso Nacional) y datos abiertos de la Generalitat de Catalunya del 18/12/2026, corregidos con los horarios de TEISA.',
+  source: 'Fuentes: TMG (Punto de Acceso Nacional) y datos abiertos de la Generalitat de Catalunya del 18 Diciembre 2026, corregidos con los horarios de TEISA.',
   officialLive: 'Tiempo real en la web oficial',
 
   showPast: 'Ver también las que ya han salido',
@@ -476,7 +476,7 @@ const en: Strings = {
   pastNotices: 'Past notices',
   officialNotices: 'Notices on the TMG website',
   officialNoticesSalt: 'Notices on the TEISA website (Salt)',
-  source: 'Sources: TMG (National Access Point) and open data from the Generalitat de Catalunya of 18/12/2026, corrected with the TEISA timetables.',
+  source: 'Sources: TMG (National Access Point) and open data from the Generalitat de Catalunya of 18 December 2026, corrected with the TEISA timetables.',
   officialLive: 'Live times on the official website',
 
   showPast: 'Show those already gone too',

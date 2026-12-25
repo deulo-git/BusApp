@@ -56,7 +56,8 @@ export function IconButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={selected === undefined ? undefined : { selected }}
-      style={({ pressed }) => [styles.icon, { opacity: pressed ? 0.5 : 1, backgroundColor: selected ? theme.tint : undefined }]}>
+      // Still when touched: these icons do not move nor fade.
+      style={[styles.icon, { backgroundColor: selected ? theme.tint : undefined }]}>
       <Icon name={name} color={color} />
       {badge ? <Animated.View style={[styles.dot, still ? null : BLINK, { backgroundColor: theme.accent, borderColor: theme.background }]} /> : null}
     </Pressable>

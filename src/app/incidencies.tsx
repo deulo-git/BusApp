@@ -31,7 +31,7 @@ function NoticeItem({ notice, today }: { notice: Notice; today: string }) {
   return (
     <View style={[styles.notice, { borderBottomColor: theme.border }]}>
       <Txt size="small" muted>
-        {from === to ? shortDate(from) : `${shortDate(from)} – ${shortDate(to)}`}
+        {from === to ? shortDate(from, language) : `${shortDate(from, language)} – ${shortDate(to, language)}`}
       </Txt>
       <Txt size="heading" weight="semibold">
         {effects.length > 0 ? t.mayAffect(title) : title}
@@ -60,7 +60,7 @@ function NoticeItem({ notice, today }: { notice: Notice; today: string }) {
       {effects.map((e) => (
         <View key={e.date} style={styles.day}>
           <Txt weight="semibold" muted={e.date < today} style={styles.date}>
-            {e.date === today ? t.today : shortDate(e.date)}
+            {e.date === today ? t.today : shortDate(e.date, language)}
           </Txt>
           <Txt muted={e.date < today} style={styles.text}>
             {e.text[language]}
@@ -68,7 +68,7 @@ function NoticeItem({ notice, today }: { notice: Notice; today: string }) {
         </View>
       ))}
       <Txt size="small" muted>
-        {t.updatedAt(...dayAndTime(notice.updated))}
+        {t.updatedAt(...dayAndTime(notice.updated, language))}
       </Txt>
     </View>
   );
@@ -100,7 +100,7 @@ function IncidentItem({ incident }: { incident: Incident }) {
 }
 
 export default function NoticesScreen() {
-  const { t } = useI18n();
+  const { language, t } = useI18n();
   const { checkedAt, fresh, check } = useLiveNotices();
   useEffect(() => {
     refreshNotices();
@@ -114,8 +114,8 @@ export default function NoticesScreen() {
       <Txt size="small" muted>
         {[
           check === 'checking' ? t.checking : check === 'failed' ? t.checkFailed : null,
-          checkedAt && check !== 'checking' ? t.checkedAt(...dayAndTimeOf(checkedAt)) : null,
-          checkedAt ? null : t.reviewedAt(...dayAndTime(reviewedAt)),
+          checkedAt && check !== 'checking' ? t.checkedAt(...dayAndTimeOf(checkedAt, language)) : null,
+          checkedAt ? null : t.reviewedAt(...dayAndTime(reviewedAt, language)),
         ]
           .filter(Boolean)
           .join(' ')}
@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
   lines: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
   line: { minHeight: 44, justifyContent: 'center' },
   day: { flexDirection: 'row', gap: Spacing.md },
-  date: { minWidth: 52, fontVariant: ['tabular-nums'] },
+  date: { minWidth: 104, fontVariant: ['tabular-nums'] },
   text: { flex: 1 },
   past: { marginTop: Spacing.md },
 });

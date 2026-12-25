@@ -10,6 +10,7 @@ import { Txt } from '@/components/text';
 import { Spacing, useTheme } from '@/constants/theme';
 import { network } from '@/data';
 import { useI18n } from '@/i18n';
+import { fullDate } from '@/i18n/dates';
 import { needsExactAlarms, requestExactAlarms } from '@/lib/alarms';
 import { useObservations } from '@/lib/observations';
 import { useSettings } from '@/lib/settings';
@@ -53,7 +54,7 @@ function Toggle({ label, value, onChange }: { label: string; value: boolean; onC
 }
 
 export default function SettingsScreen() {
-  const { t } = useI18n();
+  const { language, t } = useI18n();
   const { settings, update } = useSettings();
   const { observations, clear } = useObservations();
   const [inexact, setInexact] = useState(false);
@@ -61,7 +62,6 @@ export default function SettingsScreen() {
     needsExactAlarms().then(setInexact, () => {});
   }, []);
   const allowExact = () => requestExactAlarms().then((granted) => setInexact(!granted), () => {});
-  const until = network.validUntil;
 
   return (
     <Page>
@@ -85,7 +85,7 @@ export default function SettingsScreen() {
         {observations.length > 0 ? <Button label={t.clearSeen} kind="outline" onPress={clear} /> : null}
       </Section>
       <Section title={t.data}>
-        <Txt>{t.validUntil(`${until.slice(6)}/${until.slice(4, 6)}/${until.slice(0, 4)}`)}</Txt>
+        <Txt>{t.validUntil(fullDate(network.validUntil, language))}</Txt>
         <Txt size="small" muted>
           {t.scheduled}
         </Txt>

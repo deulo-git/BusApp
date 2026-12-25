@@ -13,13 +13,14 @@ import { AlarmStepper } from '@/components/stepper';
 import { Txt } from '@/components/text';
 import { ScreenHeading, TOP_HEIGHT } from '@/components/top-bar';
 import { Spacing, TABLET_WIDTH, useTheme } from '@/constants/theme';
-import { getRoute, getStop, network } from '@/data';
+import { getRoute, getStop, network, places } from '@/data';
 import { notices } from '@/data/service-notices';
 import { useI18n } from '@/i18n';
 import { punctualityText } from '@/i18n/punctuality';
 import { thenText } from '@/i18n/then';
 import { ringsAt } from '@/lib/alarms';
-import type { Bus } from '@/lib/favorites';
+import { type Bus, type Journey, useJourneys } from '@/lib/favorites';
+import { directLines, directRides } from '@/lib/journeys';
 import { isAffected } from '@/lib/notices';
 import { useObservations } from '@/lib/observations';
 import { MIN_SAMPLES, delayNow, punctuality } from '@/lib/punctuality';
@@ -29,34 +30,57 @@ import { useStopNames } from '@/lib/stop-names';
 import { useBusAlarm } from '@/lib/use-bus-alarm';
 import { useNow } from '@/lib/use-now';
 
-/** One bus, readable from across the kitchen. The screen stays on. */
+/** One bus, or the next one of a trip, readable from across the kitchen. The screen stays on. */
 export default function Counter() {
   useKeepAwake(undefined, { suppressDeactivateWarnings: true });
-  const { stopId, routeId, headsign } = useLocalSearchParams<Bus>();
-  const bus = { stopId, routeId, headsign };
-  const theme = useTheme();
+  const { stopId, routeId, headsign, from, to } = useLocalSearchParams<Partial<Bus> & { from?: string; to?: string }>();
   const { t } = useI18n();
   const now = useNow(1000);
+  if (stopId && routeId && headsign && getStop(stopId) && getRoute(routeId)) {
+    const bus = { stopId, routeId, headsign };
+    const times = nextDepartures(network, stopId, now, { bus, perDirection: 5, horizonMinutes: 20 * 60 }).map((d) => d.at);
+    return <BusCounter bus={bus} times={times} alarmTimes={times} now={now} />;
+  }
+  const [origin, end] = [places.get(from ?? ''), places.get(to ?? '')];
+  const line = origin && end ? directLines(network, origin, end)[0] : undefined;
+  if (!origin || !end || !line) return <NotFound text={t.stopNotFound} />;
+  // Any line that goes there: the one of the next bus is the one on show.
+  const rides = directRides(network, origin, end, now);
+  const next = rides[0];
+  const bus = { stopId: next?.fromStopId ?? origin.stopIds[0], routeId: next?.routeId ?? line, headsign: next?.headsign ?? '' };
+  const same = rides.filter((r) => r.fromStopId === bus.stopId && r.routeId === bus.routeId && r.headsign === bus.headsign);
+  return <BusCounter bus={bus} times={rides.map((r) => r.departs)} alarmTimes={same.map((r) => r.departs)} now={now} journey={{ from: origin.key, to: end.key }} arrives={next?.arrives} />;
+}
+
+type Props = {
+  bus: Bus;
+  times: Date[];
+  /** Those of this very bus: the alarm names it. */ alarmTimes: Date[];
+  now: Date;
+  journey?: Journey;
+  arrives?: Date;
+};
+
+function BusCounter({ bus, times, alarmTimes, now, journey, arrives }: Props) {
+  const { stopId, routeId, headsign } = bus;
+  const theme = useTheme();
+  const { t } = useI18n();
   const { width, height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const height = windowHeight - BAR_HEIGHT - TOP_HEIGHT;
-  const { nicknameOf } = useStopNames();
+  const { nameOf, nicknameOf } = useStopNames();
+  const { nameOfJourney } = useJourneys();
   const { settings } = useSettings();
   const { observations, add: addObservation, remove: removeObservation } = useObservations();
   const [message, setMessage] = useState<string | null>(null);
   const [noted, setNoted] = useState<{ text: string; at: number } | null>(null);
 
-  const times = nextDepartures(network, stopId, now, { bus, perDirection: 5, horizonMinutes: 20 * 60 }).map((d) => d.at);
-  const { alarm, set, clear } = useBusAlarm(bus, times, now);
+  const { alarm, set, clear } = useBusAlarm(bus, alarmTimes, now);
   const route = getRoute(routeId);
   const stop = getStop(stopId);
-  if (!route || !stop) {
-    return (
-      <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top + Spacing.md }]}>
-        <NotFound text={t.stopNotFound} />
-      </View>
-    );
-  }
+  if (!route || !stop) return null;
+  const end = journey ? places.get(journey.to) : undefined;
+  const title = journey && end ? (nameOfJourney(journey) ?? t.upTo(nameOf(end.name))) : t.fromStop(nicknameOf(stop.name) ?? stop.name);
 
   const color = times[0] && isSoon(times[0], now) ? theme.soon : undefined;
   const after = thenText(times, now, t);
@@ -107,7 +131,8 @@ export default function Counter() {
   );
   const info = (
     <View style={styles.info}>
-      {times.length === 0 ? <Txt muted>{t.noBuses}</Txt> : null}
+      {times.length === 0 ? <Txt muted>{journey ? t.noDirect : t.noBuses}</Txt> : null}
+      {arrives ? <Txt size={big ? 28 : 'heading'}>{t.arrivesAt(clockOf(arrives))}</Txt> : null}
       {after ? <Txt size={big ? 28 : 'heading'}>{after}</Txt> : null}
       {interval ? <Txt muted>{t.every(interval)}</Txt> : null}
       {stats.samples > 0 ? <Txt muted>{punctualityText(stats, t) ?? t.learning(stats.samples, MIN_SAMPLES)}</Txt> : null}
@@ -142,16 +167,18 @@ export default function Counter() {
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }]}>
-      <ScreenHeading title={t.fromStop(nicknameOf(stop.name) ?? stop.name)} />
+      <ScreenHeading title={title} />
       <View style={styles.top}>
         <LineBadge route={route} large size={big ? 56 : undefined} />
         <View style={styles.names}>
-          <Txt size={big ? 40 : 'heading'} weight="semibold" numberOfLines={2}>
-            {t.towards(headsign)}
-          </Txt>
+          {headsign ? (
+            <Txt size={big ? 40 : 'heading'} weight="semibold" numberOfLines={2}>
+              {t.towards(headsign)}
+            </Txt>
+          ) : null}
           {/* Whole: on the bar over it a long name is cut. */}
           <Txt size={big ? 24 : 'body'} muted numberOfLines={2}>
-            {t.stopNamed(stop.name)}
+            {journey ? t.boardAt(nameOf(stop.name)) : t.stopNamed(stop.name)}
           </Txt>
         </View>
         {times[0] && isAffected(notices, times[0], route.shortName) ? <AffectedSign size={big ? 32 : 24} /> : null}
