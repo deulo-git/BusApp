@@ -218,7 +218,7 @@ export default function NewJourney() {
   const justStop =
     from || to || typing ? null : (
       <View style={styles.justStop}>
-        <Button label={t.justStop} icon="pin" kind="outline" onPress={() => router.push({ pathname: '/cerca', params: { save: '1' } })} />
+        <Button label={t.justStop} icon="pin" kind="outline" onPress={() => router.push('/triar-parada')} />
       </View>
     );
   const routeMap = (style: StyleProp<ViewStyle>) => (done ? <RideMap style={style} from={from} to={to} ride={rides[0]} /> : null);

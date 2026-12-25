@@ -1,16 +1,8 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BusMap } from '@/components/bus-map';
-import { LineBadge } from '@/components/line-badge';
-import { PressCard } from '@/components/press-card';
-import { RowIn } from '@/components/row-in';
-import { SearchField, useTyping } from '@/components/search-field';
-import { StopRow } from '@/components/stop-row';
-import { Txt } from '@/components/text';
-import { ScreenHeading } from '@/components/top-bar';
 import { MAX_WIDTH, Spacing, useTheme } from '@/constants/theme';
 import { network } from '@/data';
 import { useI18n } from '@/i18n';
@@ -20,16 +12,25 @@ import type { Route, Stop } from '@/lib/types';
 import { useStopNames } from '@/lib/stop-names';
 import { useLocation } from '@/lib/use-location';
 
+import { BusMap } from './bus-map';
+import { LineBadge } from './line-badge';
+import { PressCard } from './press-card';
+import { RowIn } from './row-in';
+import { SearchField, useTyping } from './search-field';
+import { StopRow } from './stop-row';
+import { TabSwipe } from './tab-swipe';
+import { Txt } from './text';
+import { ScreenHeading } from './top-bar';
+
 const byName = [...network.stops].sort((a, b) => a.name.localeCompare(b.name, 'ca'));
 
 type Item = { kind: 'route'; id: string; route: Route } | { kind: 'stop'; id: string; stop: Stop };
 
-export default function Search() {
+/** Stops and lines by name. `save`: only stops, to choose the one to keep; next comes its bus. */
+export function SearchScreen({ save = false }: { save?: boolean }) {
   const theme = useTheme();
   const { bottom } = useSafeAreaInsets();
   const { t } = useI18n();
-  /** Looking for the stop to save: only stops, and next comes the bus. */
-  const save = useLocalSearchParams<{ save?: string }>().save === '1';
   const location = useLocation();
   const { nicknames } = useStopNames();
   const [query, setQuery] = useState('');
@@ -45,6 +46,37 @@ export default function Search() {
     ...(save ? [] : routes).map((route) => ({ kind: 'route' as const, id: `r-${route.id}`, route })),
     ...stops.map((stop) => ({ kind: 'stop' as const, id: `s-${stop.id}`, stop })),
   ];
+
+  const list = (
+    <FlatList
+      alwaysBounceVertical={false}
+      // To the edge of the screen, so the scroll bar does not cover the line numbers.
+      style={styles.list}
+      contentContainerStyle={{ paddingRight: Spacing.lg, paddingBottom: bottom + Spacing.md }}
+      data={items}
+      keyExtractor={(item) => item.id}
+      // The keyboard covers the tabs.
+      keyboardDismissMode="on-drag"
+      keyboardShouldPersistTaps="handled"
+      ListEmptyComponent={query.trim() ? <Txt muted>{t.noResults(query)}</Txt> : undefined}
+      renderItem={({ item, index }) =>
+        item.kind === 'stop' ? (
+          <StopRow index={index} stop={item.stop} save={save} />
+        ) : (
+          <RowIn index={index}>
+            <PressCard
+              accessibilityRole="button"
+              accessibilityLabel={`${t.lineNamed(item.route.shortName)}, ${item.route.longName}`}
+              onPress={() => router.push({ pathname: '/linia/[id]', params: { id: item.route.id } })}
+              style={[styles.row, { borderBottomColor: theme.border }]}>
+              <LineBadge route={item.route} index={index} />
+              <Txt style={styles.label}>{item.route.longName}</Txt>
+            </PressCard>
+          </RowIn>
+        )
+      }
+    />
+  );
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
@@ -72,32 +104,7 @@ export default function Search() {
         showUser={location.status === 'ready'}
         onOpenStop={(id) => router.push({ pathname: '/parada/[id]', params: save ? { id, save: '1' } : { id } })}
       />
-      <FlatList
-        alwaysBounceVertical={false}
-        // To the edge of the screen, so the scroll bar does not cover the line numbers.
-        style={styles.list}
-        contentContainerStyle={{ paddingRight: Spacing.lg, paddingBottom: bottom + Spacing.md }}
-        data={items}
-        keyExtractor={(item) => item.id}
-        keyboardShouldPersistTaps="handled"
-        ListEmptyComponent={query.trim() ? <Txt muted>{t.noResults(query)}</Txt> : undefined}
-        renderItem={({ item, index }) =>
-          item.kind === 'stop' ? (
-            <StopRow index={index} stop={item.stop} save={save} />
-          ) : (
-            <RowIn index={index}>
-              <PressCard
-                accessibilityRole="button"
-                accessibilityLabel={`${t.lineNamed(item.route.shortName)}, ${item.route.longName}`}
-                onPress={() => router.push({ pathname: '/linia/[id]', params: { id: item.route.id } })}
-                style={[styles.row, { borderBottomColor: theme.border }]}>
-                <LineBadge route={item.route} index={index} />
-                <Txt style={styles.label}>{item.route.longName}</Txt>
-              </PressCard>
-            </RowIn>
-          )
-        }
-      />
+      {save ? list : <TabSwipe tab="/cerca">{list}</TabSwipe>}
     </View>
   );
 }

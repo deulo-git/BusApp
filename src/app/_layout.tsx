@@ -65,7 +65,7 @@ export default function RootLayout() {
                 contentStyle: { backgroundColor: theme.background },
               }}>
               <Stack.Screen name="(tabs)" options={{ title: 'Bus Girona' }} />
-              <Stack.Screen name="cerca" options={{ title: t.search }} />
+              <Stack.Screen name="triar-parada" options={{ title: t.addStop }} />
               <Stack.Screen name="parada/[id]" options={{ title: t.stop }} />
               <Stack.Screen name="linia/[id]" options={{ title: t.line }} />
               <Stack.Screen name="trajecte/nou" options={{ title: t.addFavourite }} />

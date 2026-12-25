@@ -53,7 +53,7 @@ export function ScreenHeading({ title, icon, label, onPress }: { title: string; 
 }
 
 const TITLES: [string, keyof Strings][] = [
-  ['/cerca', 'search'],
+  ['/triar-parada', 'addStop'],
   ['/parada/', 'stop'],
   ['/linia/', 'line'],
   ['/trajecte/nou', 'addFavourite'],
@@ -84,7 +84,6 @@ export function TopBar() {
               Bus Girona
             </Txt>
             <IconButton name="notice" label={pending ? t.noticesPending : t.notices} badge={pending} onPress={() => router.push('/incidencies')} />
-            <IconButton name="search" label={t.searchStopOrLine} onPress={() => router.push('/cerca')} />
             <IconButton name="settings" label={t.settings} onPress={() => router.push('/configuracio')} />
           </>
         ) : (
