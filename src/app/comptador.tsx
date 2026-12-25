@@ -90,9 +90,11 @@ function BusCounter({ bus, times, departures, now, journey, arrives }: Props) {
   const unit = times[0] && isAnotherDay(times[0], now) ? t.tomorrow : minutes;
   // "08:05" is wider than "12": keep both inside the screen.
   const room = wide ? width * 0.5 : width - Spacing.lg * 2;
+  // The "w" of "now" is wider than any digit.
+  const glyph = figure.includes('w') ? 0.72 : 0.62;
   // On its side, what the header leaves has to fit the unit too.
   const tall = wide ? (height - insets.top - insets.bottom - (big ? 200 : 136)) * 0.75 : height * 0.34;
-  const figureSize = Math.floor(Math.min(tall, room / (Math.max(figure.length, 2) * 0.62)));
+  const figureSize = Math.floor(Math.min(tall, room / (Math.max(figure.length, 2) * glyph)));
 
   // Only when a bus is due around now, and not right after noting one.
   const canNote = delayNow(network, stopId, bus, now) !== null && !(noted && now.getTime() - noted.at < 2 * 60000);
