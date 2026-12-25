@@ -68,8 +68,8 @@ export default function RootLayout() {
               <Stack.Screen name="cerca" options={{ title: t.search }} />
               <Stack.Screen name="parada/[id]" options={{ title: t.stop }} />
               <Stack.Screen name="linia/[id]" options={{ title: t.line }} />
-              <Stack.Screen name="trajecte/nou" options={{ title: t.newJourney }} />
-              <Stack.Screen name="trajecte/detall" options={{ title: t.journeys }} />
+              <Stack.Screen name="trajecte/nou" options={{ title: t.addFavourite }} />
+              <Stack.Screen name="trajecte/detall" options={{ title: t.journey }} />
               <Stack.Screen name="configuracio" options={{ title: t.settings }} />
               <Stack.Screen name="incidencies" options={{ title: t.notices }} />
               {/* Not a modal: on iOS the alarm could not open over one. */}

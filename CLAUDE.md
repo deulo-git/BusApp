@@ -21,7 +21,7 @@ Abast complet de la versio 1: docs/producte.md
 - Tornar a les dades de mostra: `npm run sample-data`
 
 ## Estructura
-- `src/app/`: pantalles; `(tabs)/` son les tres pestanyes (index, trajectes, aprop)
+- `src/app/`: pantalles; `(tabs)/` son les dues pestanyes (index, aprop)
 - `src/components/`: components de la interficie
 - `src/lib/`: logica pura (horaris, cerca, distancies) amb tests a `src/lib/__tests__/`
 - `src/data/`: dades de la xarxa i funcions d'acces

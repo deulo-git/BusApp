@@ -71,6 +71,9 @@ export type Ride = {
   arrives: Date;
 };
 
+/** What to look for at the stop where a ride is boarded. */
+export const busOf = ({ fromStopId, routeId, headsign }: Ride) => ({ stopId: fromStopId, routeId, headsign });
+
 /** Where a bus goes from `from` to `to`: boarding as late and leaving as early as possible. */
 function leg(stopIds: string[], from: Place, to: Place): [number, number] | null {
   let board = -1;

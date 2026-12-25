@@ -20,14 +20,14 @@ import { punctualityText } from '@/i18n/punctuality';
 import { thenText } from '@/i18n/then';
 import { ringsAt } from '@/lib/alarms';
 import { type Bus, type Journey, useJourneys } from '@/lib/favorites';
-import { directLines, directRides } from '@/lib/journeys';
+import { busOf, directLines, directRides } from '@/lib/journeys';
 import { isAffected } from '@/lib/notices';
 import { useObservations } from '@/lib/observations';
 import { MIN_SAMPLES, delayNow, punctuality } from '@/lib/punctuality';
 import { clockOf, formatWait, isAnotherDay, isSoon, nextDepartures, steadyInterval } from '@/lib/schedule';
 import { useSettings } from '@/lib/settings';
 import { useStopNames } from '@/lib/stop-names';
-import { useBusAlarm } from '@/lib/use-bus-alarm';
+import { type Departure, useBusAlarm } from '@/lib/use-bus-alarm';
 import { useNow } from '@/lib/use-now';
 
 /** One bus, or the next one of a trip, readable from across the kitchen. The screen stays on. */
@@ -39,7 +39,7 @@ export default function Counter() {
   if (stopId && routeId && headsign && getStop(stopId) && getRoute(routeId)) {
     const bus = { stopId, routeId, headsign };
     const times = nextDepartures(network, stopId, now, { bus, perDirection: 5, horizonMinutes: 20 * 60 }).map((d) => d.at);
-    return <BusCounter bus={bus} times={times} alarmTimes={times} now={now} />;
+    return <BusCounter bus={bus} times={times} departures={times.map((at) => ({ bus, at }))} now={now} />;
   }
   const [origin, end] = [places.get(from ?? ''), places.get(to ?? '')];
   const line = origin && end ? directLines(network, origin, end)[0] : undefined;
@@ -47,21 +47,20 @@ export default function Counter() {
   // Any line that goes there: the one of the next bus is the one on show.
   const rides = directRides(network, origin, end, now);
   const next = rides[0];
-  const bus = { stopId: next?.fromStopId ?? origin.stopIds[0], routeId: next?.routeId ?? line, headsign: next?.headsign ?? '' };
-  const same = rides.filter((r) => r.fromStopId === bus.stopId && r.routeId === bus.routeId && r.headsign === bus.headsign);
-  return <BusCounter bus={bus} times={rides.map((r) => r.departs)} alarmTimes={same.map((r) => r.departs)} now={now} journey={{ from: origin.key, to: end.key }} arrives={next?.arrives} />;
+  const bus = next ? busOf(next) : { stopId: origin.stopIds[0], routeId: line, headsign: '' };
+  return <BusCounter bus={bus} times={rides.map((r) => r.departs)} departures={rides.map((r) => ({ bus: busOf(r), at: r.departs }))} now={now} journey={{ from: origin.key, to: end.key }} arrives={next?.arrives} />;
 }
 
 type Props = {
   bus: Bus;
   times: Date[];
-  /** Those of this very bus: the alarm names it. */ alarmTimes: Date[];
+  /** What the alarm can be set for: on a trip, any line. */ departures: Departure[];
   now: Date;
   journey?: Journey;
   arrives?: Date;
 };
 
-function BusCounter({ bus, times, alarmTimes, now, journey, arrives }: Props) {
+function BusCounter({ bus, times, departures, now, journey, arrives }: Props) {
   const { stopId, routeId, headsign } = bus;
   const theme = useTheme();
   const { t } = useI18n();
@@ -75,7 +74,7 @@ function BusCounter({ bus, times, alarmTimes, now, journey, arrives }: Props) {
   const [message, setMessage] = useState<string | null>(null);
   const [noted, setNoted] = useState<{ text: string; at: number } | null>(null);
 
-  const { alarm, set, clear } = useBusAlarm(bus, alarmTimes, now);
+  const { alarm, set, clear } = useBusAlarm(departures, now);
   const route = getRoute(routeId);
   const stop = getStop(stopId);
   if (!route || !stop) return null;

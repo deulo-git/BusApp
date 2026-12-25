@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { type Href, router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Image, Keyboard, Pressable, ScrollView, SectionList, type StyleProp, StyleSheet, View, type ViewStyle, useWindowDimensions } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -141,7 +141,7 @@ export default function NewJourney() {
     if (name.trim()) rename(journey, name);
     feelDone();
     if (router.canGoBack()) router.back();
-    else router.replace('/trajectes');
+    else router.replace('/' as Href);
   };
 
   const swap = () => {
@@ -214,6 +214,13 @@ export default function NewJourney() {
       {from || to ? <IconButton name="swap" label={t.swap} onPress={swap} /> : null}
     </View>
   );
+  // Whoever only wants to know when a bus goes by needs no destination.
+  const justStop =
+    from || to || typing ? null : (
+      <View style={styles.justStop}>
+        <Button label={t.justStop} icon="pin" kind="outline" onPress={() => router.push({ pathname: '/cerca', params: { save: '1' } })} />
+      </View>
+    );
   const routeMap = (style: StyleProp<ViewStyle>) => (done ? <RideMap style={style} from={from} to={to} ride={rides[0]} /> : null);
   const map = done ? (
     routeMap(styles.fill)
@@ -345,6 +352,7 @@ export default function NewJourney() {
       {step || done ? map : null}
       <View style={styles.fill}>
         {top}
+        {justStop}
         {step || done ? list : null}
         {footer}
       </View>
@@ -352,6 +360,7 @@ export default function NewJourney() {
   ) : (
     <View style={[styles.fill, { backgroundColor: theme.background }]}>
       {top}
+      {justStop}
       {/* The keyboard takes its place while typing. */}
       {step || done ? (
         <Animated.View key={done ? 'done' : 'choosing'} entering={Motion.contentIn} style={styles.fill}>
@@ -380,6 +389,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.xs,
     gap: Spacing.sm,
   },
+  justStop: { marginHorizontal: Spacing.lg, marginBottom: Spacing.md },
   rail: { alignSelf: 'stretch', width: 26, alignItems: 'center', paddingVertical: 20 },
   pin: { width: 18, height: 24 },
   track: { flex: 1, width: 3, marginVertical: Spacing.xs, borderRadius: 2 },

@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { type Href, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -94,7 +94,7 @@ export default function JourneyScreen() {
           feelRemoved();
           showToast({ text: t.journeyRemoved, undo, brief: true });
           if (router.canGoBack()) router.back();
-          else router.replace('/trajectes');
+          else router.replace('/' as Href);
         }}
       />
     </Page>

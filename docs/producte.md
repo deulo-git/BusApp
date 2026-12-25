@@ -14,9 +14,9 @@ Gent que es mou cada dia amb el bus urbà de Girona. Les preferides són el cent
 - En català (castellà o anglès si el dispositiu hi està), clara i accessible
 
 ## Funcions
-1. Tres pestanyes: Preferits, Trajectes i A prop. La barra és sempre visible, també dins d'una parada, una línia o el comptador
-2. Preferits: el bus que agafes en una parada. Es llegeix sempre igual: «Des de» on puges i «Cap a» on va, amb el temps que falta i «cada N min» si passa a intervals regulars. «Afegir una parada» ho pregunta en dos passos: des de quina parada surts i quin bus hi agafes
-3. Trajectes: es desa un origen i una destinació; l'app mira totes les línies directes i diu quina surt abans i a quina hora arriba (sense transbords). Primer es tria on vas; després, d'on surts, al mapa o al llistat, amb les 3 parades més properes que hi tenen bus directe i quin bus hi passa abans
+1. Dues pestanyes: Preferits i A prop. La barra és sempre visible, també dins d'una parada, una línia o el comptador
+2. Preferits: una sola llista amb tot el que es desa, primer el bus que passa abans. N'hi ha de dues menes: amb destinació (un trajecte) o només una parada i un bus («Des de» on puges i «Cap a» on va). Totes diuen el temps que falta i «cada N min» si passa a intervals regulars. «Afegir a preferits» pregunta primer on vas; qui no vol destinació tria «Només una parada», i llavors la parada i el bus
+3. Preferits amb destinació: es desa un origen i una destinació; l'app mira totes les línies directes i diu quina surt abans i a quina hora arriba (sense transbords). Primer es tria on vas; després, d'on surts, al mapa o al llistat, amb les 3 parades més properes que hi tenen bus directe i quin bus hi passa abans
 4. A prop: meitat mapa, meitat llistat (de costat en pantalles amples)
 5. Comptador gran, d'una parada o d'un trajecte (el proper bus de qualsevol línia que hi va), amb la pantalla sempre encesa
 6. Alarma N minuts abans d'un bus: sona amb l'app oberta i envia un avís del sistema si està tancada
@@ -27,7 +27,7 @@ Gent que es mou cada dia amb el bus urbà de Girona. Les preferides són el cent
 11. Etiqueta "hores previstes segons l'horari"
 12. Horaris sense connexió
 13. Àlies: cada usuari pot posar el seu nom a una parada o a un trajecte. Es desa només al mòbil
-14. Gestos als preferits i trajectes: lliscar només ensenya el botó, i cal tocar-lo perquè faci res: a l'esquerra, treure (amb «Desfer»); a la dreta, l'alarma (només preferits). A les tres pestanyes, lliscar fora d'una fila passa a la del costat. Mantenir premut obre totes les opcions. Són dreceres: tot es pot fer també amb botons
+14. Gestos als preferits: lliscar només ensenya el botó, i cal tocar-lo perquè faci res: a l'esquerra, treure (amb «Desfer»); a la dreta, l'alarma. A les dues pestanyes, lliscar fora d'una fila passa a la del costat. Mantenir premut obre totes les opcions. Són dreceres: tot es pot fer també amb botons
 15. Idioma: el del mòbil, o català, castellà o anglès des de Configuració
 16. Horari de cada línia per dies, per a les dues setmanes següents (festius inclosos)
 17. Mapes de recorregut amb dues xinxetes, «Inici» (verda) i «Final» (taronja), i punts petits a les parades intermèdies

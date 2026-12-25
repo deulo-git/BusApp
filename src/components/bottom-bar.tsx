@@ -15,7 +15,6 @@ export const BAR_HEIGHT = 64;
 
 export const TABS = [
   { href: '/', icon: 'star', label: 'favourites' },
-  { href: '/trajectes', icon: 'route', label: 'journeys' },
   { href: '/aprop', icon: 'pin', label: 'nearby' },
 ] as const;
 
@@ -30,7 +29,7 @@ function useKeyboardOpen() {
   return open;
 }
 
-/** The three tabs, under every screen and not only their own. The one the rider came from stays lit. */
+/** The tabs, under every screen and not only their own. The one the rider came from stays lit. */
 export function BottomBar() {
   const theme = useTheme();
   const { t } = useI18n();
@@ -39,7 +38,7 @@ export function BottomBar() {
   const path = usePathname();
   const typing = useKeyboardOpen();
   const [last, setLast] = useState<string>('/');
-  const here = TABS.find((tab) => tab.href === path)?.href ?? (path.startsWith('/trajecte/') ? '/trajectes' : last);
+  const here = TABS.find((tab) => tab.href === path)?.href ?? last;
   if (here !== last) setLast(here);
   if (typing) return null;
 

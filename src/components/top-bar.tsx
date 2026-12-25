@@ -56,7 +56,7 @@ const TITLES: [string, keyof Strings][] = [
   ['/cerca', 'search'],
   ['/parada/', 'stop'],
   ['/linia/', 'line'],
-  ['/trajecte/nou', 'newJourney'],
+  ['/trajecte/nou', 'addFavourite'],
   ['/trajecte/detall', 'journey'],
   ['/configuracio', 'settings'],
   ['/incidencies', 'notices'],

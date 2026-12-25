@@ -1,44 +1,54 @@
 import { router } from 'expo-router';
+import { Fragment } from 'react';
 import { View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { Empty } from '@/components/empty';
 import { FavouriteRow } from '@/components/favourite-row';
 import { HomeNotices } from '@/components/home-notices';
+import { JourneyRow } from '@/components/journey-row';
 import { Page } from '@/components/screen';
-import { Txt } from '@/components/text';
 import { TabSwipe } from '@/components/tab-swipe';
-import { network } from '@/data';
+import { Txt } from '@/components/text';
+import { network, places } from '@/data';
 import { useI18n } from '@/i18n';
-import { useFavorites } from '@/lib/favorites';
+import { useFavorites, useJourneys } from '@/lib/favorites';
+import { directRides } from '@/lib/journeys';
 import { nextDepartures } from '@/lib/schedule';
 import { useNow } from '@/lib/use-now';
 
+/** Everything saved, with a destination or without, in one list: the first bus to come goes first. */
 export default function Favourites() {
   const { t } = useI18n();
   const now = useNow();
-  const { buses, loaded } = useFavorites();
+  const { buses, loaded: busesLoaded } = useFavorites();
+  const { journeys, loaded: journeysLoaded } = useJourneys();
 
-  const add = { label: t.addStop, icon: 'add', onPress: () => router.push({ pathname: '/cerca', params: { save: '1' } }) } as const;
-
-  const rows = buses
-    .map((bus) => ({
-      bus,
-      times: nextDepartures(network, bus.stopId, now, { bus, perDirection: 5, horizonMinutes: 20 * 60 }).map((d) => d.at),
-    }))
-    .sort((a, b) => (a.times[0]?.getTime() ?? Infinity) - (b.times[0]?.getTime() ?? Infinity));
-
-  // EmptyTabs covers this.
-  if (loaded && rows.length === 0) return null;
+  const rows = [
+    ...buses.map((bus) => {
+      const times = nextDepartures(network, bus.stopId, now, { bus, perDirection: 5, horizonMinutes: 20 * 60 }).map((d) => d.at);
+      return { key: `${bus.stopId}|${bus.routeId}|${bus.headsign}`, next: times[0], row: (index: number) => <FavouriteRow index={index} bus={bus} times={times} now={now} /> };
+    }),
+    ...journeys.flatMap((journey) => {
+      const [from, to] = [places.get(journey.from), places.get(journey.to)];
+      if (!from || !to) return [];
+      const rides = directRides(network, from, to, now);
+      return [{ key: `${journey.from}|${journey.to}`, next: rides[0]?.departs, row: (index: number) => <JourneyRow index={index} journey={journey} from={from} to={to} rides={rides} now={now} /> }];
+    }),
+  ].sort((a, b) => (a.next?.getTime() ?? Infinity) - (b.next?.getTime() ?? Infinity));
+  const add = { label: t.addFavourite, icon: 'add', onPress: () => router.push('/trajecte/nou') } as const;
 
   return (
     <TabSwipe tab="/">
       <Page>
         <HomeNotices now={now} />
-        {!loaded ? null : (
+        {!busesLoaded || !journeysLoaded ? null : rows.length === 0 ? (
+          <Empty title={t.favouritesEmpty} action={add} />
+        ) : (
           <>
             <View>
-              {rows.map(({ bus, times }, index) => (
-                <FavouriteRow key={`${bus.stopId}|${bus.routeId}|${bus.headsign}`} index={index} bus={bus} times={times} now={now} />
+              {rows.map(({ key, row }, index) => (
+                <Fragment key={key}>{row(index)}</Fragment>
               ))}
             </View>
             <Button {...add} />
