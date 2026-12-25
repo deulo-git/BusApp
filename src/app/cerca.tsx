@@ -1,4 +1,4 @@
-import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import { RowIn } from '@/components/row-in';
 import { SearchField, useTyping } from '@/components/search-field';
 import { StopRow } from '@/components/stop-row';
 import { Txt } from '@/components/text';
+import { ScreenHeading } from '@/components/top-bar';
 import { MAX_WIDTH, Spacing, useTheme } from '@/constants/theme';
 import { network } from '@/data';
 import { useI18n } from '@/i18n';
@@ -49,7 +50,7 @@ export default function Search() {
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
       {save ? (
         <>
-          <Stack.Screen options={{ title: t.addStop }} />
+          <ScreenHeading title={t.addStop} />
           <Txt size="title" weight="semibold" accessibilityRole="header">
             {t.whichStop}
           </Txt>

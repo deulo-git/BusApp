@@ -31,6 +31,7 @@ const ICONS = {
   phone: { ios: 'iphone', android: 'smartphone', web: 'smartphone' },
   down: { ios: 'chevron.down', android: 'keyboard_arrow_down', web: 'keyboard_arrow_down' },
   up: { ios: 'chevron.up', android: 'keyboard_arrow_up', web: 'keyboard_arrow_up' },
+  back: { ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' },
   next: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' },
 } satisfies Record<string, Glyph>;
 

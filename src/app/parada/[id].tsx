@@ -1,5 +1,5 @@
-import { type Href, Stack, router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { type Href, router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
@@ -11,6 +11,7 @@ import { NotFound } from '@/components/not-found';
 import { Page } from '@/components/screen';
 import { NicknameForm } from '@/components/nickname-form';
 import { Txt } from '@/components/text';
+import { ScreenHeading } from '@/components/top-bar';
 import { Motion } from '@/constants/motion';
 import { Spacing, useTheme } from '@/constants/theme';
 import { getRoute, getStop, network, places } from '@/data';
@@ -50,6 +51,7 @@ export default function StopScreen() {
   const { observations } = useObservations();
   const { nameOf, nicknameOf, officialUnder, rename } = useStopNames();
   const [naming, setNaming] = useState(startNaming === '1');
+  const toggleNaming = useCallback(() => setNaming((open) => !open), []);
   const stop = getStop(id);
 
   if (!stop) {
@@ -94,13 +96,11 @@ export default function StopScreen() {
 
   return (
     <Page>
-      <Stack.Screen
-        options={{
-          title: saving ? t.addStop : nameOf(stop.name),
-          headerRight: saving ? undefined : () => (
-            <IconButton name="edit" label={nicknameOf(stop.name) ? t.changeNickname : t.addNickname} onPress={() => setNaming(!naming)} />
-          ),
-        }}
+      <ScreenHeading
+        title={saving ? t.addStop : nameOf(stop.name)}
+        icon={saving ? undefined : 'edit'}
+        label={nicknameOf(stop.name) ? t.changeNickname : t.addNickname}
+        onPress={toggleNaming}
       />
       <View style={styles.here}>
         <Icon name="pin" size={28} color={theme.accent} />

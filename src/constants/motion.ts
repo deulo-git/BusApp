@@ -37,5 +37,5 @@ export const Motion = {
   /** Once the bus is there, the street appears around it. */
   streetIn: FadeIn.duration(900).delay(1100),
   /** What goes with the drawing, without a jump from what was there before. */
-  captionIn: FadeIn.duration(500).delay(350),
+  captionIn: FadeIn.duration(350).delay(100),
 };

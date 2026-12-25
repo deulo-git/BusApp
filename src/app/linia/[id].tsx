@@ -1,4 +1,4 @@
-import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -7,10 +7,10 @@ import { BusMap } from '@/components/bus-map';
 import { Button } from '@/components/button';
 import { DayPicker } from '@/components/day-picker';
 import { LineBadge } from '@/components/line-badge';
-import { StopLegend } from '@/components/stop-mark';
 import { NotFound } from '@/components/not-found';
 import { Page } from '@/components/screen';
 import { Txt } from '@/components/text';
+import { ScreenHeading } from '@/components/top-bar';
 import { Spacing, useTheme } from '@/constants/theme';
 import { getRoute, getStop, network } from '@/data';
 import { notices } from '@/data/service-notices';
@@ -60,7 +60,7 @@ export default function LineScreen() {
 
   return (
     <Page>
-      <Stack.Screen options={{ title: t.lineNamed(route.shortName) }} />
+      <ScreenHeading title={t.lineNamed(route.shortName)} />
       <View style={styles.header}>
         <LineBadge route={route} large />
         <Txt size="heading" weight="semibold" style={styles.fill}>
@@ -110,7 +110,6 @@ export default function LineScreen() {
         label={t.lineMap(route.shortName)}
         onOpenStop={(stopId) => router.push({ pathname: '/parada/[id]', params: { id: stopId } })}
       />
-      <StopLegend />
       <View>
         <Txt size="heading" weight="semibold">
           {t.stops}

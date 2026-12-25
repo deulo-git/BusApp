@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Keyboard, Pressable, ScrollView, SectionList, type StyleProp, StyleSheet, View, type ViewStyle, useWindowDimensions } from 'react-native';
+import { Image, Keyboard, Pressable, ScrollView, SectionList, type StyleProp, StyleSheet, View, type ViewStyle, useWindowDimensions } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,9 +11,9 @@ import { Icon } from '@/components/icon';
 import { LineBadges } from '@/components/line-badges';
 import { LineBadge } from '@/components/line-badge';
 import { RideMap } from '@/components/ride-map';
+import { SMALL_PIN } from '@/components/map-images';
 import { RowIn } from '@/components/row-in';
 import { SearchField, useTyping } from '@/components/search-field';
-import { StopLegend, StopMark } from '@/components/stop-mark';
 import { Txt } from '@/components/text';
 import { Motion } from '@/constants/motion';
 import { Spacing, useTheme } from '@/constants/theme';
@@ -202,9 +202,9 @@ export default function NewJourney() {
   const top = (
     <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.control }]}>
       <View style={styles.rail} aria-hidden>
-        <StopMark kind="start" />
+        <Image source={SMALL_PIN.start} style={styles.pin} />
         <View style={[styles.track, { backgroundColor: theme.border }]} />
-        <StopMark kind="end" />
+        <Image source={SMALL_PIN.end} style={styles.pin} />
       </View>
       <View style={styles.fill}>
         {field('from', t.journeyFrom, from)}
@@ -242,7 +242,6 @@ export default function NewJourney() {
         <SearchField label={t.journeyNickname} placeholder={t.journeyNicknameExample} value={name} onChangeText={setName} maxLength={30} returnKeyType="done" />
       </View>
       {wide ? null : routeMap(styles.route)}
-      <StopLegend />
       <Txt size="heading" weight="semibold" style={styles.section} accessibilityRole="header">
         {t.directBuses}
       </Txt>
@@ -382,6 +381,7 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   rail: { alignSelf: 'stretch', width: 26, alignItems: 'center', paddingVertical: 20 },
+  pin: { width: 18, height: 24 },
   track: { flex: 1, width: 3, marginVertical: Spacing.xs, borderRadius: 2 },
   field: {
     minHeight: 64,

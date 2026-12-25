@@ -3,7 +3,6 @@ import { View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { BusRow } from '@/components/bus-row';
-import { Empty } from '@/components/empty';
 import { HomeNotices } from '@/components/home-notices';
 import { Page } from '@/components/screen';
 import { Txt } from '@/components/text';
@@ -35,13 +34,14 @@ export default function Journeys() {
     return from && to ? [{ journey, from, to, rides: directRides(network, from, to, now) }] : [];
   });
 
+  // EmptyTabs covers this.
+  if (loaded && rows.length === 0) return null;
+
   return (
     <TabSwipe tab="/trajectes">
       <Page>
         <HomeNotices now={now} />
-        {!loaded ? null : rows.length === 0 ? (
-          <Empty title={t.journeysEmpty} action={create} />
-        ) : (
+        {!loaded ? null : (
           <>
             <View>
               {rows.map(({ journey, from, to, rides }, index) => {

@@ -1,0 +1,108 @@
+import { type Href, router, useFocusEffect, useIsPreview, usePathname } from 'expo-router';
+import { useCallback, useSyncExternalStore } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { MAX_WIDTH, Spacing, useTheme } from '@/constants/theme';
+import { notices } from '@/data/service-notices';
+import { useI18n } from '@/i18n';
+import type { Strings } from '@/i18n/strings';
+import { useLiveNotices } from '@/lib/live-notices';
+import { currentNotices } from '@/lib/notices';
+
+import { IconButton } from './button';
+import { TABS } from './bottom-bar';
+import type { IconName } from './icon';
+import { Txt } from './text';
+
+/** Without the space for the system bar over it. */
+export const TOP_HEIGHT = 52;
+
+type Heading = { title: string; action?: { icon: IconName; label: string; onPress: () => void } };
+
+/** What the screen in front says of itself. */
+let current: Heading | null = null;
+const listeners = new Set<() => void>();
+const change = (next: Heading | null) => {
+  current = next;
+  listeners.forEach((listener) => listener());
+};
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+const get = () => current;
+
+/** Puts a title, and maybe a button, on the bar while the screen is in front. */
+export function ScreenHeading({ title, icon, label, onPress }: { title: string; icon?: IconName; label?: string; onPress?: () => void }) {
+  const preview = useIsPreview();
+  useFocusEffect(
+    useCallback(() => {
+      if (preview) return;
+      const mine: Heading = { title, action: icon && label && onPress ? { icon, label, onPress } : undefined };
+      change(mine);
+      return () => {
+        // The next screen may have put its own already.
+        if (current === mine) change(null);
+      };
+    }, [preview, title, icon, label, onPress]),
+  );
+  return null;
+}
+
+const TITLES: [string, keyof Strings][] = [
+  ['/cerca', 'search'],
+  ['/parada/', 'stop'],
+  ['/linia/', 'line'],
+  ['/trajecte/nou', 'newJourney'],
+  ['/trajecte/detall', 'journey'],
+  ['/configuracio', 'settings'],
+  ['/incidencies', 'notices'],
+];
+
+/** The same bar over every screen: it stays still while the screens change under it. */
+export function TopBar() {
+  const theme = useTheme();
+  const { t } = useI18n();
+  const { top, left, right } = useSafeAreaInsets();
+  const path = usePathname();
+  const heading = useSyncExternalStore(subscribe, get, get);
+  const { fresh } = useLiveNotices();
+  const pending = fresh.length > 0 || currentNotices(notices, new Date()).length > 0;
+  const onTab = TABS.some(({ href }) => href === path);
+  const name = TITLES.find(([start]) => path.startsWith(start))?.[1];
+  const title = heading?.title ?? (name ? (t[name] as string) : 'Bus Girona');
+
+  return (
+    <View style={{ paddingTop: top, paddingLeft: left, paddingRight: right, backgroundColor: theme.background }}>
+      <View style={[styles.bar, { paddingLeft: onTab ? Spacing.lg : Spacing.xs }]}>
+        {onTab ? (
+          <>
+            <Txt size="title" weight="semibold" style={styles.title} accessibilityRole="header">
+              Bus Girona
+            </Txt>
+            <IconButton name="notice" label={pending ? t.noticesPending : t.notices} badge={pending} onPress={() => router.push('/incidencies')} />
+            <IconButton name="search" label={t.searchStopOrLine} onPress={() => router.push('/cerca')} />
+            <IconButton name="settings" label={t.settings} onPress={() => router.push('/configuracio')} />
+          </>
+        ) : (
+          <>
+            {/* Opened from a link there is no screen to go back to. */}
+            <IconButton name="back" label={t.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))} />
+            <Txt size="heading" weight="semibold" numberOfLines={1} style={styles.title} accessibilityRole="header">
+              {title}
+            </Txt>
+            {heading?.action ? <IconButton name={heading.action.icon} label={heading.action.label} onPress={heading.action.onPress} /> : null}
+          </>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: { height: TOP_HEIGHT, flexDirection: 'row', alignItems: 'center', paddingRight: Spacing.sm, width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' },
+  title: { flex: 1 },
+});

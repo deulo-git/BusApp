@@ -2,7 +2,6 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { Empty } from '@/components/empty';
 import { FavouriteRow } from '@/components/favourite-row';
 import { HomeNotices } from '@/components/home-notices';
 import { Page } from '@/components/screen';
@@ -28,13 +27,14 @@ export default function Favourites() {
     }))
     .sort((a, b) => (a.times[0]?.getTime() ?? Infinity) - (b.times[0]?.getTime() ?? Infinity));
 
+  // EmptyTabs covers this.
+  if (loaded && rows.length === 0) return null;
+
   return (
     <TabSwipe tab="/">
       <Page>
         <HomeNotices now={now} />
-        {!loaded ? null : rows.length === 0 ? (
-          <Empty title={t.favouritesEmpty} action={add} />
-        ) : (
+        {!loaded ? null : (
           <>
             <View>
               {rows.map(({ bus, times }, index) => (

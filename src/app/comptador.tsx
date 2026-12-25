@@ -1,16 +1,17 @@
 import { useKeepAwake } from 'expo-keep-awake';
-import { type Href, router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AffectedSign } from '@/components/affected';
 import { BAR_HEIGHT } from '@/components/bottom-bar';
-import { Button, IconButton } from '@/components/button';
+import { Button } from '@/components/button';
 import { LineBadge } from '@/components/line-badge';
 import { NotFound } from '@/components/not-found';
 import { AlarmStepper } from '@/components/stepper';
 import { Txt } from '@/components/text';
+import { ScreenHeading, TOP_HEIGHT } from '@/components/top-bar';
 import { Spacing, TABLET_WIDTH, useTheme } from '@/constants/theme';
 import { getRoute, getStop, network } from '@/data';
 import { notices } from '@/data/service-notices';
@@ -38,7 +39,7 @@ export default function Counter() {
   const now = useNow(1000);
   const { width, height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const height = windowHeight - BAR_HEIGHT;
+  const height = windowHeight - BAR_HEIGHT - TOP_HEIGHT;
   const { nicknameOf } = useStopNames();
   const { settings } = useSettings();
   const { observations, add: addObservation, remove: removeObservation } = useObservations();
@@ -67,7 +68,7 @@ export default function Counter() {
   // "08:05" is wider than "12": keep both inside the screen.
   const room = wide ? width * 0.5 : width - Spacing.lg * 2;
   // On its side, what the header leaves has to fit the unit too.
-  const tall = wide ? (height - insets.top - insets.bottom - (big ? 180 : 116)) * 0.75 : height * 0.34;
+  const tall = wide ? (height - insets.top - insets.bottom - (big ? 200 : 136)) * 0.75 : height * 0.34;
   const figureSize = Math.floor(Math.min(tall, room / (Math.max(figure.length, 2) * 0.62)));
 
   // Only when a bus is due around now, and not right after noting one.
@@ -141,23 +142,19 @@ export default function Counter() {
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }]}>
+      <ScreenHeading title={t.fromStop(nicknameOf(stop.name) ?? stop.name)} />
       <View style={styles.top}>
         <LineBadge route={route} large size={big ? 56 : undefined} />
         <View style={styles.names}>
           <Txt size={big ? 40 : 'heading'} weight="semibold" numberOfLines={2}>
-            {t.fromStop(nicknameOf(stop.name) ?? stop.name)}
-          </Txt>
-          {nicknameOf(stop.name) ? (
-            <Txt size={big ? 24 : 'body'} muted numberOfLines={1}>
-              {t.stopNamed(stop.name)}
-            </Txt>
-          ) : null}
-          <Txt size={big ? 24 : 'body'} weight="medium" numberOfLines={1}>
             {t.towards(headsign)}
+          </Txt>
+          {/* Whole: on the bar over it a long name is cut. */}
+          <Txt size={big ? 24 : 'body'} muted numberOfLines={2}>
+            {t.stopNamed(stop.name)}
           </Txt>
         </View>
         {times[0] && isAffected(notices, times[0], route.shortName) ? <AffectedSign size={big ? 32 : 24} /> : null}
-        <IconButton name="close" label={t.close} onPress={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))} />
       </View>
       {wide ? (
         // The figure stays whole beside whatever has to scroll.
@@ -179,7 +176,7 @@ export default function Counter() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  top: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingLeft: Spacing.lg, paddingRight: Spacing.sm, paddingVertical: Spacing.md },
+  top: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md },
   names: { flex: 1 },
   body: { flexGrow: 1, paddingHorizontal: Spacing.lg, paddingBottom: Spacing.lg, justifyContent: 'space-between', gap: Spacing.md },
   wide: { flex: 1, flexDirection: 'row' },

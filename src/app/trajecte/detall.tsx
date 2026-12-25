@@ -1,16 +1,16 @@
-import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, IconButton } from '@/components/button';
+import { Button } from '@/components/button';
 import { BusRow } from '@/components/bus-row';
 import { LineBadges } from '@/components/line-badges';
 import { NicknameForm } from '@/components/nickname-form';
 import { NotFound } from '@/components/not-found';
 import { RideMap } from '@/components/ride-map';
-import { StopLegend } from '@/components/stop-mark';
 import { Page } from '@/components/screen';
 import { Txt } from '@/components/text';
+import { ScreenHeading } from '@/components/top-bar';
 import { Spacing } from '@/constants/theme';
 import { network, places } from '@/data';
 import { useI18n } from '@/i18n';
@@ -30,6 +30,7 @@ export default function JourneyScreen() {
   const { remove, rename, nameOfJourney } = useJourneys();
   const name = nameOfJourney(params);
   const [naming, setNaming] = useState(params.naming === '1');
+  const toggleNaming = useCallback(() => setNaming((open) => !open), []);
   const [back, setBack] = useState(params.back === '1');
   const [origin, end] = [places.get(params.from), places.get(params.to)];
   if (!origin || !end) return <NotFound text={t.stopNotFound} />;
@@ -40,12 +41,7 @@ export default function JourneyScreen() {
 
   return (
     <Page>
-      <Stack.Screen
-        options={{
-          title: t.journey,
-          headerRight: () => <IconButton name="edit" label={name ? t.changeJourneyNickname : t.addJourneyNickname} onPress={() => setNaming(!naming)} />,
-        }}
-      />
+      <ScreenHeading title={t.journey} icon="edit" label={name ? t.changeJourneyNickname : t.addJourneyNickname} onPress={toggleNaming} />
       {naming ? (
         <NicknameForm
           label={t.journeyNickname}
@@ -90,7 +86,6 @@ export default function JourneyScreen() {
         {t.scheduled}
       </Txt>
       <RideMap style={styles.map} from={from} to={to} ride={rides[0]} />
-      <StopLegend />
       <Button
         label={t.removeJourney}
         kind="outline"

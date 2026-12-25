@@ -2,7 +2,7 @@ import { IBMPlexSans_400Regular } from '@expo-google-fonts/ibm-plex-sans/400Regu
 import { IBMPlexSans_500Medium } from '@expo-google-fonts/ibm-plex-sans/500Medium';
 import { IBMPlexSans_600SemiBold } from '@expo-google-fonts/ibm-plex-sans/600SemiBold';
 import { useFonts } from 'expo-font';
-import { DarkTheme, DefaultTheme, type Href, Stack, ThemeProvider, router } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useEffect } from 'react';
 import { Platform, StyleSheet, View, useColorScheme } from 'react-native';
@@ -12,11 +12,11 @@ import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area
 
 import { AlarmHost } from '@/components/alarm-host';
 import { BottomBar } from '@/components/bottom-bar';
-import { IconButton } from '@/components/button';
 import { RideBanner } from '@/components/ride-banner';
 import { ToastHost } from '@/components/toast-host';
+import { TopBar } from '@/components/top-bar';
 import { Motion } from '@/constants/motion';
-import { Fonts, useTheme } from '@/constants/theme';
+import { useTheme } from '@/constants/theme';
 import { useI18n } from '@/i18n';
 import { useNoticeRefresh } from '@/lib/live-notices';
 import { useSettingsLoaded } from '@/lib/settings';
@@ -52,24 +52,19 @@ export default function RootLayout() {
     <GestureHandlerRootView style={styles.scene}>
       <ThemeProvider value={{ ...base, colors }}>
         <StatusBar style="auto" />
+        <TopBar />
         <View style={styles.scene}>
-          {/* The bar below already leaves room for the system one. */}
-          <SafeAreaInsetsContext.Provider value={{ ...insets, bottom: 0 }}>
+          {/* The bars already leave room for the ones of the system. */}
+          <SafeAreaInsetsContext.Provider value={{ ...insets, top: 0, bottom: 0 }}>
             <Stack
               screenLayout={Platform.OS === 'web' ? WebScene : undefined}
-              screenOptions={({ navigation }) => ({
+              screenOptions={{
                 // iOS slides on its own; Android would use a different one in each version.
                 animation: still ? 'fade' : Platform.OS === 'android' ? 'slide_from_right' : 'default',
-                headerBackTitle: t.back,
-                headerShadowVisible: false,
-                // Without these, iOS 26 draws the header see-through and over the content.
-                headerTransparent: false,
-                headerStyle: { backgroundColor: theme.background },
-                headerTitleStyle: { fontFamily: Fonts.semibold },
-                // Opened from a link there is no screen to go back to.
-                headerLeft: navigation.canGoBack() ? undefined : () => <IconButton name="home" label={t.backHome} onPress={() => router.replace('/' as Href)} />,
-              })}>
-              <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Bus Girona' }} />
+                headerShown: false,
+                contentStyle: { backgroundColor: theme.background },
+              }}>
+              <Stack.Screen name="(tabs)" options={{ title: 'Bus Girona' }} />
               <Stack.Screen name="cerca" options={{ title: t.search }} />
               <Stack.Screen name="parada/[id]" options={{ title: t.stop }} />
               <Stack.Screen name="linia/[id]" options={{ title: t.line }} />
@@ -78,7 +73,7 @@ export default function RootLayout() {
               <Stack.Screen name="configuracio" options={{ title: t.settings }} />
               <Stack.Screen name="incidencies" options={{ title: t.notices }} />
               {/* Not a modal: on iOS the alarm could not open over one. */}
-              <Stack.Screen name="comptador" options={{ headerShown: false, animation: 'fade' }} />
+              <Stack.Screen name="comptador" options={{ animation: 'fade' }} />
             </Stack>
           </SafeAreaInsetsContext.Provider>
         </View>

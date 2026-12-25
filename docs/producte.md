@@ -30,7 +30,7 @@ Gent que es mou cada dia amb el bus urbà de Girona. Les preferides són el cent
 14. Gestos als preferits i trajectes: lliscar només ensenya el botó, i cal tocar-lo perquè faci res: a l'esquerra, treure (amb «Desfer»); a la dreta, l'alarma (només preferits). A les tres pestanyes, lliscar fora d'una fila passa a la del costat. Mantenir premut obre totes les opcions. Són dreceres: tot es pot fer també amb botons
 15. Idioma: el del mòbil, o català, castellà o anglès des de Configuració
 16. Horari de cada línia per dies, per a les dues setmanes següents (festius inclosos)
-17. Mapes de recorregut amb tres marques: parada inicial, intermèdies i final
+17. Mapes de recorregut amb dues xinxetes, «Inici» (verda) i «Final» (taronja), i punts petits a les parades intermèdies
 
 ## Fora d'abast (v1)
 Planificador de rutes, comptes, punts, notícies, publicitat, compra de bitllets.

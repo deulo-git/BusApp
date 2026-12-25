@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
-import MapView, { type MapMarkerProps, Marker, Polyline } from 'react-native-maps';
+import MapView, { Marker, Polyline } from 'react-native-maps';
 
+import { useI18n } from '@/i18n';
 import { useStopNames } from '@/lib/stop-names';
 import { routeKind } from '@/lib/route-kind';
 import type { Stop } from '@/lib/types';
 
-import { DOT, MANY, PIN } from './map-images';
-import { type StopKind, StopMark } from './stop-mark';
+import { MANY, type StopKind, markOf } from './map-images';
 
 /** Google Maps (Android): no shops, places or other operators' stops. Streets, quarters, water and parks stay. */
 const GOOGLE_STYLE = [
@@ -17,7 +17,8 @@ const GOOGLE_STYLE = [
   { featureType: 'transit', stylers: [{ visibility: 'off' }] },
 ];
 const GIRONA = { latitude: 41.9834, longitude: 2.8232, latitudeDelta: 0.03, longitudeDelta: 0.03 };
-const PADDING = { top: 48, right: 40, bottom: 32, left: 40 };
+/** Room for the pins, which stand on their tip. */
+const PADDING = { top: 88, right: 40, bottom: 32, left: 40 };
 
 export type BusMapProps = {
   stops: Stop[];
@@ -38,24 +39,10 @@ export type BusMapProps = {
 
 const LAYER = { middle: 1, start: 2, end: 3 } as const;
 
-/** Android turns the mark into a picture, and only while it is being tracked. */
-function MarkedStop({ kind, ...marker }: MapMarkerProps & { kind: StopKind }) {
-  const [tracks, setTracks] = useState(true);
-  useEffect(() => {
-    const timer = setTimeout(() => setTracks(false), 1000);
-    return () => clearTimeout(timer);
-  }, []);
-  return (
-    <Marker {...marker} anchor={{ x: 0.5, y: 0.5 }} zIndex={LAYER[kind]} tracksViewChanges={tracks}>
-      <StopMark kind={kind} />
-    </Marker>
-  );
-}
-
 /** The only map in the app: streets, quarters, water and parks, plus the bus stops we draw. */
 export function BusMap({ stops, label, style, line, center, kindOf, showUser = false, onOpenStop, onPickStop }: BusMapProps) {
+  const { language } = useI18n();
   const { nameOf, officialUnder } = useStopNames();
-  const dots = stops.length > MANY;
   const map = useRef<MapView>(null);
   const ready = useRef(false);
   const points = line?.path.length ? line.path.map(([lat, lon]) => ({ lat, lon })) : stops;
@@ -102,24 +89,21 @@ export function BusMap({ stops, label, style, line, center, kindOf, showUser = f
       ) : null}
       {stops.map((s, i) => {
         const kind = line ? routeKind(i, stops.length) : kindOf?.(s);
-        const shared = {
-          coordinate: { latitude: s.lat, longitude: s.lon },
-          title: nameOf(s.name),
-          description: officialUnder(s.name),
-          onCalloutPress: onOpenStop ? () => onOpenStop(s.id) : undefined,
-        };
-        return kind ? (
-          // Drawn again from scratch when it changes: its picture is taken only once.
-          <MarkedStop key={`${s.id}-${i}-${kind}`} {...shared} kind={kind} />
-        ) : (
+        const { image, height, tip } = markOf(kind, stops.length > MANY, language);
+        return (
           <Marker
-            {...shared}
-            key={`${s.id}-${i}-${dots}`}
-            onPress={onPickStop ? () => onPickStop(s) : undefined}
-            image={dots ? DOT : PIN}
-            // The tip of the pin is on the stop. Apple Maps counts from the middle instead.
-            anchor={dots ? { x: 0.5, y: 0.5 } : { x: 0.5, y: 0.92 }}
-            centerOffset={dots ? undefined : { x: 0, y: -19 }}
+            // Another picture is another marker.
+            key={`${s.id}-${i}-${image}`}
+            coordinate={{ latitude: s.lat, longitude: s.lon }}
+            title={nameOf(s.name)}
+            description={officialUnder(s.name)}
+            onCalloutPress={onOpenStop ? () => onOpenStop(s.id) : undefined}
+            onPress={onPickStop && !kind ? () => onPickStop(s) : undefined}
+            image={image}
+            // The tip is on the stop. Apple Maps counts from the middle instead.
+            anchor={{ x: 0.5, y: 0.5 + tip / height }}
+            centerOffset={{ x: 0, y: -tip }}
+            zIndex={kind ? LAYER[kind] : undefined}
           />
         );
       })}
