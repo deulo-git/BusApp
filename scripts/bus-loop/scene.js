@@ -1,8 +1,9 @@
 /**
- * Source of assets/images/bus-loop.webp, the bus of the empty screens. Not part of the app.
+ * Source of assets/images/bus-street.webp and bus-drive.webp, the empty screens. Not part
+ * of the app. Two layers, so that the bus can drive into the street.
  *
  * To draw it again: bundle this file with `three` into a page with a <canvas>, call
- * `drawFrame(i / FRAMES)` for each frame, save the canvas as a transparent PNG and join
+ * `drawFrame(i / FRAMES, layer)` for each frame of each layer, save the canvas as a transparent PNG and join
  * them into an animated WebP. After one turn everything is back where it started.
  */
 import * as THREE from 'three';
@@ -176,19 +177,28 @@ for (const x of [-1.62, 1.42]) {
   }
 }
 
+// On its own layer the bus only keeps its shadow on the road.
+const shade = new THREE.Mesh(new THREE.PlaneGeometry(HALF * 2 + 0.5, 2.8).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.3 }));
+shade.position.set(0, -0.055, 0.45);
+shade.receiveShadow = true;
+const street = scene.children.filter((c) => c !== bus && !c.isLight);
+scene.add(shade);
+
 const smooth = (v) => {
   const c = Math.min(1, Math.max(0, v));
   return c * c * (3 - 2 * c);
 };
 
 /** `t` from 0 to 1. */
-window.drawFrame = (t) => {
+window.drawFrame = (t, layer) => {
+  bus.visible = shade.visible = layer === 'bus';
+  for (const thing of street) thing.visible = layer === 'street';
   const moved = t * PERIOD;
   for (const { group, x } of passing) {
     const at = x - moved;
     // Things grow at one end of the street and shrink at the other.
     const size = smooth((HALF - 0.35 - Math.abs(at)) / 0.75);
-    group.visible = size > 0.01;
+    group.visible = layer === 'street' && size > 0.01;
     group.position.x = at;
     group.scale.setScalar(Math.max(size, 0.01));
   }
@@ -197,7 +207,7 @@ window.drawFrame = (t) => {
     const middle = (i - 5.5) * gap - (moved % gap);
     const from = Math.max(middle - 0.32, -HALF - 0.2);
     const to = Math.min(middle + 0.32, HALF + 0.2);
-    dash.visible = to - from > 0.01;
+    dash.visible = layer === 'street' && to - from > 0.01;
     dash.scale.x = Math.max(to - from, 0.01);
     dash.position.x = (from + to) / 2;
   });
@@ -208,4 +218,4 @@ window.drawFrame = (t) => {
   body.rotation.x = 0.007 * Math.sin(turn * 2);
   renderer.render(scene, camera);
 };
-window.drawFrame(0);
+window.drawFrame(0, 'street');

@@ -17,3 +17,10 @@ export function dayAndTime(moment: string): [string, string] {
   const [year, month, day] = date.split('-').map(Number);
   return [`${day}/${month}/${year}`, time];
 }
+
+const two = (n: number) => String(n).padStart(2, '0');
+/** The same from a time in milliseconds. */
+export function dayAndTimeOf(ms: number): [string, string] {
+  const at = new Date(ms);
+  return [`${at.getDate()}/${at.getMonth() + 1}/${at.getFullYear()}`, `${two(at.getHours())}:${two(at.getMinutes())}`];
+}

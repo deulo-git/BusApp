@@ -1,16 +1,18 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 
 import { useTheme } from '@/constants/theme';
 
 import { routeKind } from '@/lib/route-kind';
 
 import type { BusMapProps } from './bus-map';
+import { DOT, MANY, PIN } from './map-images';
 import { MARK_SIZE, StopMark } from './stop-mark';
 
 /** react-native-maps has no web version. The web is only for previews: a plain sketch of stops and line. */
 export function BusMap({ stops, label, style, line, center, kindOf, onOpenStop, onPickStop }: BusMapProps) {
   const theme = useTheme();
+  const dots = stops.length > MANY;
   const [size, setSize] = useState({ width: 0, height: 0 });
   const points: [number, number][] = center
     ? [
@@ -56,9 +58,11 @@ export function BusMap({ stops, label, style, line, center, kindOf, onOpenStop, 
                 style={
                   kind
                     ? [place(s.lat, s.lon, MARK_SIZE[kind] / 2), { zIndex: kind === 'middle' ? 1 : 2 }]
-                    : [place(s.lat, s.lon, 6), { backgroundColor: color, borderWidth: 2, borderColor: theme.card }]
+                    : dots
+                      ? place(s.lat, s.lon, 9)
+                      : [place(s.lat, s.lon, 23), { alignItems: 'center', transform: [{ translateY: -19 }] }]
                 }>
-                {kind ? <StopMark kind={kind} /> : null}
+                {kind ? <StopMark kind={kind} /> : <Image source={dots ? DOT : PIN} style={dots ? { width: 18, height: 18 } : { width: 38, height: 46 }} />}
               </Pressable>
             );
           })}

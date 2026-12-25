@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MAX_WIDTH, Spacing, useTheme } from '@/constants/theme';
 import { notices } from '@/data/service-notices';
 import { useI18n } from '@/i18n';
+import { useLiveNotices } from '@/lib/live-notices';
 import { currentNotices } from '@/lib/notices';
 
 import { IconButton } from './button';
@@ -16,7 +17,8 @@ export function TabHeader() {
   const theme = useTheme();
   const { t } = useI18n();
   const { top } = useSafeAreaInsets();
-  const pending = currentNotices(notices, new Date()).length > 0;
+  const { fresh } = useLiveNotices();
+  const pending = fresh.length > 0 || currentNotices(notices, new Date()).length > 0;
   return (
     <View style={{ paddingTop: top + Spacing.sm, backgroundColor: theme.background }}>
       <View style={styles.header}>
@@ -36,7 +38,11 @@ export function Page({ children }: { children: ReactNode }) {
   const theme = useTheme();
   const { bottom } = useSafeAreaInsets();
   return (
-    <ScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={[styles.page, { paddingBottom: bottom + Spacing.xl }]}>
+    <ScrollView
+      // It only moves when there is more to see.
+      alwaysBounceVertical={false}
+      style={{ backgroundColor: theme.background }}
+      contentContainerStyle={[styles.page, { paddingBottom: bottom + Spacing.md }]}>
       {children}
     </ScrollView>
   );

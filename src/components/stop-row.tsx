@@ -10,48 +10,51 @@ import { useStopNames } from '@/lib/stop-names';
 import type { Stop } from '@/lib/types';
 
 import { LineBadge } from './line-badge';
+import { RowIn } from './row-in';
 import { Txt } from './text';
 
 /** A stop with its lines and where they go, which tells apart stops that share a name. With `near`, also how far it is and its next bus. */
-export function StopRow({ stop, near }: { stop: Stop; near?: { distance: string; now: Date } }) {
+export function StopRow({ index, stop, near, save }: { index: number; stop: Stop; /** To choose a bus to save there. */ save?: boolean; near?: { distance: string; now: Date } }) {
   const theme = useTheme();
   const { t } = useI18n();
   const { nameOf, officialUnder } = useStopNames();
   const lines = linesFromStop(network, stop.id);
   const headsigns = [...new Set(lines.flatMap((l) => l.headsigns))].join(', ');
-  const text = headsigns ? t.towards(headsigns) : undefined;
+  const text = headsigns ? t.busesTo(headsigns) : undefined;
   const next = near && nextDepartures(network, stop.id, near.now, { perDirection: 1 })[0];
   const nearby = near && [near.distance, next && t.nextBus(getRoute(next.routeId)?.shortName ?? '', formatWait(next.at, near.now, t.now))].filter(Boolean).join('. ');
   return (
-    <Pressable
-      onPress={() => router.push({ pathname: '/parada/[id]', params: { id: stop.id } })}
-      accessibilityRole="button"
-      accessibilityLabel={[t.stopNamed(nameOf(stop.name)), nearby, text, lines.map((l) => l.route.shortName).join(', ')].filter(Boolean).join('. ')}
-      style={({ pressed }) => [styles.row, { borderBottomColor: theme.border, opacity: pressed ? 0.6 : 1 }]}>
-      <View style={styles.texts}>
-        <Txt weight="medium">{officialUnder(stop.name) ? nameOf(stop.name) : t.stopNamed(stop.name)}</Txt>
-        {officialUnder(stop.name) ? (
-          <Txt size="small" muted>
-            {t.stopNamed(stop.name)}
-          </Txt>
-        ) : null}
-        {nearby ? (
-          <Txt size={15} weight="medium">
-            {nearby}
-          </Txt>
-        ) : null}
-        {text ? (
-          <Txt size="small" muted numberOfLines={2}>
-            {text}
-          </Txt>
-        ) : null}
-      </View>
-      <View style={styles.lines}>
-        {lines.map(({ route }) => (
-          <LineBadge key={route.id} route={route} />
-        ))}
-      </View>
-    </Pressable>
+    <RowIn index={index}>
+      <Pressable
+        onPress={() => router.push({ pathname: '/parada/[id]', params: save ? { id: stop.id, save: '1' } : { id: stop.id } })}
+        accessibilityRole="button"
+        accessibilityLabel={[t.stopNamed(nameOf(stop.name)), nearby, text, lines.map((l) => l.route.shortName).join(', ')].filter(Boolean).join('. ')}
+        style={({ pressed }) => [styles.row, { borderBottomColor: theme.border, opacity: pressed ? 0.6 : 1 }]}>
+        <View style={styles.texts}>
+          <Txt weight="medium">{officialUnder(stop.name) ? nameOf(stop.name) : t.stopNamed(stop.name)}</Txt>
+          {officialUnder(stop.name) ? (
+            <Txt size="small" muted>
+              {t.stopNamed(stop.name)}
+            </Txt>
+          ) : null}
+          {nearby ? (
+            <Txt size={15} weight="medium">
+              {nearby}
+            </Txt>
+          ) : null}
+          {text ? (
+            <Txt size="small" muted numberOfLines={2}>
+              {text}
+            </Txt>
+          ) : null}
+        </View>
+        <View style={styles.lines}>
+          {lines.map(({ route }) => (
+            <LineBadge key={route.id} route={route} />
+          ))}
+        </View>
+      </Pressable>
+    </RowIn>
   );
 }
 

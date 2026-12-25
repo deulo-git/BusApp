@@ -1,17 +1,21 @@
 import { router } from 'expo-router';
+import { useEffect } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { LineBadge } from '@/components/line-badge';
+import { RowIn } from '@/components/row-in';
 import { Page } from '@/components/screen';
 import { Txt } from '@/components/text';
 import { Spacing, useTheme } from '@/constants/theme';
 import { network } from '@/data';
 import { notices, reviewedAt } from '@/data/service-notices';
 import { useI18n } from '@/i18n';
-import { dayAndTime, shortDate } from '@/i18n/dates';
+import { dayAndTime, dayAndTimeOf, shortDate } from '@/i18n/dates';
+import { refreshNotices, useLiveNotices } from '@/lib/live-notices';
 import { type Notice, currentNotices, pastNotices } from '@/lib/notices';
 import { toGtfsDate } from '@/lib/service-day';
+import type { Incident } from '@/lib/tmg-incidents';
 
 const OFFICIAL = 'https://web2.girona.cat/tmg/cat/index.php';
 const OFFICIAL_SALT = 'https://www.teisa-bus.com/ca/actualitat';
@@ -70,8 +74,37 @@ function NoticeItem({ notice, today }: { notice: Notice; today: string }) {
   );
 }
 
+/** As TMG wrote it, until the app has its own version. */
+function IncidentItem({ incident }: { incident: Incident }) {
+  const theme = useTheme();
+  const { t } = useI18n();
+  const routes = network.routes.filter((r) => incident.lines.includes(r.shortName));
+  return (
+    <View style={[styles.notice, { borderBottomColor: theme.border }]}>
+      <Txt size="small" muted>
+        {t.incident}
+      </Txt>
+      <Txt size="heading" weight="semibold">
+        {incident.title}
+      </Txt>
+      {routes.length > 0 ? (
+        <View style={styles.lines}>
+          {routes.map((r) => (
+            <LineBadge key={r.id} route={r} />
+          ))}
+        </View>
+      ) : null}
+      {incident.body ? <Txt>{incident.body}</Txt> : null}
+    </View>
+  );
+}
+
 export default function NoticesScreen() {
   const { t } = useI18n();
+  const { checkedAt, fresh, check } = useLiveNotices();
+  useEffect(() => {
+    refreshNotices();
+  }, []);
   const now = new Date();
   const today = toGtfsDate(now);
   const current = currentNotices(notices, now);
@@ -79,11 +112,24 @@ export default function NoticesScreen() {
   return (
     <Page>
       <Txt size="small" muted>
-        {t.reviewedAt(...dayAndTime(reviewedAt))}
+        {[
+          check === 'checking' ? t.checking : check === 'failed' ? t.checkFailed : null,
+          checkedAt && check !== 'checking' ? t.checkedAt(...dayAndTimeOf(checkedAt)) : null,
+          checkedAt ? null : t.reviewedAt(...dayAndTime(reviewedAt)),
+        ]
+          .filter(Boolean)
+          .join(' ')}
       </Txt>
-      {current.length === 0 ? <Txt>{t.noNotices}</Txt> : null}
-      {current.map((n) => (
-        <NoticeItem key={n.id} notice={n} today={today} />
+      {fresh.map((incident, index) => (
+        <RowIn key={incident.id} index={index}>
+          <IncidentItem incident={incident} />
+        </RowIn>
+      ))}
+      {current.length === 0 && fresh.length === 0 ? <Txt>{t.noNotices}</Txt> : null}
+      {current.map((n, index) => (
+        <RowIn key={n.id} index={index}>
+          <NoticeItem notice={n} today={today} />
+        </RowIn>
       ))}
       {past.length > 0 ? (
         <Txt size="title" weight="semibold" accessibilityRole="header" style={styles.past}>

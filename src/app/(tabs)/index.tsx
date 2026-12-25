@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { Button } from '@/components/button';
 import { Empty } from '@/components/empty';
 import { FavouriteRow } from '@/components/favourite-row';
 import { HomeNotices } from '@/components/home-notices';
@@ -17,6 +18,8 @@ export default function Favourites() {
   const now = useNow();
   const { buses, loaded } = useFavorites();
 
+  const add = { label: t.addStop, icon: 'add', onPress: () => router.push({ pathname: '/cerca', params: { save: '1' } }) } as const;
+
   const rows = buses
     .map((bus) => ({
       bus,
@@ -28,16 +31,16 @@ export default function Favourites() {
     <Page>
       <HomeNotices now={now} />
       {!loaded ? null : rows.length === 0 ? (
-        <Empty
-          title={t.favouritesEmpty}
-          action={{ label: t.searchStopOrLine, icon: 'search', onPress: () => router.push('/cerca') }}
-        />
+        <Empty title={t.favouritesEmpty} action={add} />
       ) : (
-        <View>
-          {rows.map(({ bus, times }) => (
-            <FavouriteRow key={`${bus.stopId}|${bus.routeId}|${bus.headsign}`} bus={bus} times={times} now={now} />
-          ))}
-        </View>
+        <>
+          <View>
+            {rows.map(({ bus, times }, index) => (
+              <FavouriteRow key={`${bus.stopId}|${bus.routeId}|${bus.headsign}`} index={index} bus={bus} times={times} now={now} />
+            ))}
+          </View>
+          <Button {...add} />
+        </>
       )}
       <Txt size="small" muted>
         {t.scheduled}

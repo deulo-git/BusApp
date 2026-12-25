@@ -27,6 +27,9 @@ export function nearestStops(
     .slice(0, limit);
 }
 
+/** Time to walk there: streets are about a third longer than a straight line, at 4.5 km/h. */
+export const walkMinutes = (meters: number) => Math.ceil((meters * 1.3) / 75);
+
 /** "120 m" or "1,2 km". Catalan and Spanish use a decimal comma. */
 export function formatDistance(meters: number, decimalSeparator = ','): string {
   if (meters < 1000) return `${Math.round(meters / 10) * 10} m`;

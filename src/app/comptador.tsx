@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AffectedSign } from '@/components/affected';
+import { BAR_HEIGHT } from '@/components/bottom-bar';
 import { Button, IconButton } from '@/components/button';
 import { LineBadge } from '@/components/line-badge';
 import { NotFound } from '@/components/not-found';
@@ -35,8 +36,9 @@ export default function Counter() {
   const theme = useTheme();
   const { t } = useI18n();
   const now = useNow(1000);
-  const { width, height } = useWindowDimensions();
+  const { width, height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const height = windowHeight - BAR_HEIGHT;
   const { nicknameOf } = useStopNames();
   const { settings } = useSettings();
   const { observations, add: addObservation, remove: removeObservation } = useObservations();
@@ -142,16 +144,16 @@ export default function Counter() {
         <LineBadge route={route} large size={big ? 56 : undefined} />
         <View style={styles.names}>
           <Txt size={big ? 40 : 'heading'} weight="semibold" numberOfLines={2}>
-            {nicknameOf(stop.name) ?? t.towards(headsign)}
-          </Txt>
-          <Txt size={big ? 24 : 'body'} muted numberOfLines={1}>
-            {t.stopNamed(stop.name)}
+            {t.fromStop(nicknameOf(stop.name) ?? stop.name)}
           </Txt>
           {nicknameOf(stop.name) ? (
-            <Txt size={big ? 24 : 'body'} weight="medium" numberOfLines={1}>
-              {t.towards(headsign)}
+            <Txt size={big ? 24 : 'body'} muted numberOfLines={1}>
+              {t.stopNamed(stop.name)}
             </Txt>
           ) : null}
+          <Txt size={big ? 24 : 'body'} weight="medium" numberOfLines={1}>
+            {t.towards(headsign)}
+          </Txt>
         </View>
         {times[0] && isAffected(notices, times[0], route.shortName) ? <AffectedSign size={big ? 32 : 24} /> : null}
         <IconButton name="close" label={t.close} onPress={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))} />
@@ -160,12 +162,12 @@ export default function Counter() {
         // The figure stays whole beside whatever has to scroll.
         <View style={styles.wide}>
           {count}
-          <ScrollView style={styles.side} contentContainerStyle={styles.sideBody}>
+          <ScrollView alwaysBounceVertical={false} style={styles.side} contentContainerStyle={styles.sideBody}>
             {info}
           </ScrollView>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.body}>
+        <ScrollView alwaysBounceVertical={false} contentContainerStyle={styles.body}>
           {count}
           {info}
         </ScrollView>

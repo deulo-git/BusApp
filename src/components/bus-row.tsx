@@ -14,6 +14,7 @@ import { ActionMenu, type RowAction } from './action-menu';
 import { AffectedSign } from './affected';
 import { sfSymbol } from './icon';
 import { LineBadge } from './line-badge';
+import { RowIn } from './row-in';
 import { SwipeRow } from './swipe-row';
 import { Txt } from './text';
 
@@ -34,12 +35,14 @@ type Props = {
   /** The button that dragging it to a side uncovers. */
   toLeft?: RowAction;
   toRight?: RowAction;
+  /** Its place in the list, to come in after the ones above. */
+  index?: number;
   /** Buttons at the end of the row. */
   children?: ReactNode;
 };
 
 /** The row used everywhere: line, where it goes, how long it takes. */
-export function BusRow({ routeId, title, towards, details, at, now, onPress, href, menu, toLeft, toRight, children }: Props) {
+export function BusRow({ routeId, title, towards, details, at, now, onPress, href, menu, toLeft, toRight, index = 0, children }: Props) {
   const theme = useTheme();
   const [open, setOpen] = useState(false);
   const big = useWindowDimensions().width >= TABLET_WIDTH;
@@ -156,6 +159,7 @@ export function BusRow({ routeId, title, towards, details, at, now, onPress, hre
     <>
       {toLeft || toRight ? (
         <SwipeRow
+          index={index}
           toLeft={toLeft}
           toRight={toRight}
           onDrag={() => {
@@ -164,7 +168,7 @@ export function BusRow({ routeId, title, towards, details, at, now, onPress, hre
           {row}
         </SwipeRow>
       ) : (
-        row
+        <RowIn index={index}>{row}</RowIn>
       )}
       {menu && Platform.OS !== 'ios' ? (
         <ActionMenu title={[route?.shortName, title].filter(Boolean).join(' ')} actions={menu} open={open} onClose={() => setOpen(false)} />

@@ -9,9 +9,8 @@ import { useI18n } from '@/i18n';
 import { feelDone } from '@/lib/haptics';
 import { hideToast, useToast } from '@/lib/toast';
 
+import { BAR_HEIGHT } from './bottom-bar';
 import { Txt } from './text';
-
-const TAB_BAR = 64;
 
 /** Shows the last message over any screen, above the tabs. */
 export function ToastHost() {
@@ -25,7 +24,7 @@ export function ToastHost() {
   if (!toast) return null;
   const { text, undo } = toast;
   return (
-    <Animated.View entering={Motion.shadeIn} exiting={Motion.shadeOut} style={[styles.box, { bottom: bottom + TAB_BAR + Spacing.sm, backgroundColor: theme.text }]}>
+    <Animated.View entering={Motion.toastIn} exiting={Motion.shadeOut} style={[styles.box, { bottom: bottom + BAR_HEIGHT + Spacing.sm, backgroundColor: theme.text }]}>
       <Txt color={theme.background} style={styles.text}>
         {text}
       </Txt>

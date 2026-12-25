@@ -7,6 +7,9 @@ export type LocationState =
   | { status: 'unavailable' }
   | { status: 'ready'; lat: number; lon: number };
 
+/** An older position could be from another part of the town, and distances would be wrong. */
+const MAX_AGE_MS = 2 * 60000;
+
 /** Asks for foreground location once and returns an approximate position. */
 export function useLocation(): LocationState {
   const [state, setState] = useState<LocationState>({ status: 'loading' });
@@ -20,7 +23,7 @@ export function useLocation(): LocationState {
           if (!cancelled) setState({ status: 'denied' });
           return;
         }
-        const last = await Location.getLastKnownPositionAsync();
+        const last = await Location.getLastKnownPositionAsync({ maxAge: MAX_AGE_MS });
         const position =
           last ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
         if (!cancelled) {

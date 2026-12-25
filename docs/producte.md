@@ -14,16 +14,16 @@ Gent que es mou cada dia amb el bus urbà de Girona. Les preferides són el cent
 - En català (castellà o anglès si el dispositiu hi està), clara i accessible
 
 ## Funcions
-1. Tres pestanyes: Preferits, Trajectes i A prop
-2. Preferits: un bus concret (línia, sentit i parada), amb el temps que falta i "cada N min" si passa a intervals regulars
+1. Tres pestanyes: Preferits, Trajectes i A prop. La barra és sempre visible, també dins d'una parada, una línia o el comptador
+2. Preferits: el bus que agafes en una parada. Es llegeix sempre igual: «Des de» on puges i «Cap a» on va, amb el temps que falta i «cada N min» si passa a intervals regulars. «Afegir una parada» ho pregunta en dos passos: des de quina parada surts i quin bus hi agafes
 3. Trajectes: es desa un origen i una destinació; l'app mira totes les línies directes i diu quina surt abans i a quina hora arriba (sense transbords). Primer es tria on vas; després, d'on surts, al mapa o al llistat, amb les 3 parades més properes que hi tenen bus directe i quin bus hi passa abans
 4. A prop: meitat mapa, meitat llistat (de costat en pantalles amples)
 5. Comptador a pantalla completa, amb la pantalla sempre encesa
 6. Alarma N minuts abans d'un bus: sona amb l'app oberta i envia un avís del sistema si està tancada
-7. Incidències: escrites a mà a `src/data/service-notices.ts`, amb enllaç a la web oficial. Els talls de servei s'apliquen també als horaris. Les hores afectades porten un símbol d'avís (i només elles); tocar-lo obre les incidències. A la capçalera, un punt pampallugueja mentre hi ha avisos vigents
+7. Incidències: en obrir l'app es llegeixen les de la portada de TMG i es mostren tal com les escriu; no canvien els horaris. Les revisades, i les de TEISA, són a mà a `src/data/service-notices.ts` (cal posar-ne la versió a `reviewedIncidents` perquè no surtin dues vegades). Els talls de servei s'apliquen també als horaris. Les hores afectades porten un símbol d'avís (i només elles); tocar-lo obre les incidències. A la capçalera, un punt pampallugueja mentre hi ha avisos vigents
 8. Puntualitat: calculada amb els busos vistos en aquest mòbil (botó "Acaba de passar" o detecció del viatge). Només es mostra a partir de 5 busos
 9. Detecció del viatge: opcional i amb l'app oberta. La ubicació no es desa ni s'envia
-10. Cerca de parades i línies amb mapa; fitxa de parada i de línia
+10. Cerca de parades i línies amb mapa; fitxa de línia. La fitxa de parada diu a quina distància és, quines línies en surten i, a «Com arribar-hi», des de quines parades properes s'hi va directe
 11. Etiqueta "hores previstes segons l'horari"
 12. Horaris sense connexió
 13. Àlies: cada usuari pot posar el seu nom a una parada o a un trajecte. Es desa només al mòbil

@@ -33,6 +33,7 @@ export default function Nearby() {
         onOpenStop={(id) => router.push({ pathname: '/parada/[id]', params: { id } })}
       />
       <FlatList
+        alwaysBounceVertical={false}
         style={styles.half}
         contentContainerStyle={styles.list}
         data={stops}
@@ -42,7 +43,7 @@ export default function Nearby() {
             {message}
           </Txt>
         }
-        renderItem={({ item }) => <StopRow stop={item} near={{ distance: formatDistance(item.distance, language === 'en' ? '.' : ','), now }} />}
+        renderItem={({ item, index }) => <StopRow index={index} stop={item} near={{ distance: formatDistance(item.distance, language === 'en' ? '.' : ','), now }} />}
       />
     </View>
   );

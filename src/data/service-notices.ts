@@ -3,6 +3,9 @@ import { type Effect, type Notice, interruptionsOf } from '@/lib/notices';
 /** Last time the TMG and TEISA websites were checked for notices, local time. Change it on every review. */
 export const reviewedAt = '2026-12-24T16:50';
 
+/** The TMG incidents already told below, as they were written on that review (`versionOf`). Any other one is shown as TMG has it. */
+export const reviewedIncidents = ['23360-aeuxb9', '23356-14i6wk6'];
+
 const at = (hours: number, minutes: number) => (hours * 60 + minutes) * 60;
 
 const TMG_LINES = ['L1', 'L2', 'L5', 'L7', 'L8', 'L10', 'L11', 'L12'];

@@ -70,8 +70,9 @@ export default function JourneyScreen() {
           {t.directBuses}
         </Txt>
         {rides.length === 0 ? <Txt muted>{originsFor(network, to).has(from.key) ? t.noDirect : t.noDirectLine}</Txt> : null}
-        {rides.map((ride) => (
+        {rides.map((ride, index) => (
           <BusRow
+            index={index}
             key={`${ride.routeId}|${ride.headsign}|${ride.departs.getTime()}`}
             routeId={ride.routeId}
             title={t.departsAt(clockOf(ride.departs))}
@@ -94,7 +95,7 @@ export default function JourneyScreen() {
         onPress={() => {
           const undo = remove({ from: params.from, to: params.to });
           feelRemoved();
-          showToast({ text: t.journeyRemoved, undo });
+          showToast({ text: t.journeyRemoved, undo, brief: true });
           if (router.canGoBack()) router.back();
           else router.replace('/trajectes');
         }}

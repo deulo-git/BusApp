@@ -8,16 +8,16 @@ import { Txt } from './text';
 export type StopKind = 'start' | 'middle' | 'end';
 
 /** Width and height of each mark. */
-export const MARK_SIZE = { start: 26, middle: 14, end: 22 } as const;
+export const MARK_SIZE = { start: 24, middle: 12, end: 24 } as const;
 
 /**
- * Told apart by shape: a ring, a small dot and a square. Always dark on white, because
+ * Told apart by shape: a ring, a small dot and a disc with a square, as on a stop button. Always dark on white, because
  * some lines are yellow and would not show on the map.
  */
 export function StopMark({ kind }: { kind: StopKind }) {
   return (
-    <View style={[styles.mark, { width: MARK_SIZE[kind], height: MARK_SIZE[kind], borderRadius: kind === 'end' ? 6 : 13 }]}>
-      <View style={[styles.fill, styles[kind]]} />
+    <View style={[styles.mark, { width: MARK_SIZE[kind], height: MARK_SIZE[kind] }]}>
+      <View style={[styles.fill, styles[kind]]}>{kind === 'end' ? <View style={styles.square} /> : null}</View>
     </View>
   );
 }
@@ -46,11 +46,12 @@ export function StopLegend() {
 }
 
 const styles = StyleSheet.create({
-  mark: { padding: 2, backgroundColor: '#FFFFFF' },
-  fill: { flex: 1, borderColor: '#14201B' },
-  start: { borderRadius: 11, borderWidth: 6 },
-  middle: { borderRadius: 5, borderWidth: 3 },
-  end: { borderRadius: 4, backgroundColor: '#14201B' },
+  mark: { padding: 2, borderRadius: 12, backgroundColor: '#FFFFFF' },
+  fill: { flex: 1, borderRadius: 10, borderColor: '#14201B', alignItems: 'center', justifyContent: 'center' },
+  start: { borderWidth: 5 },
+  middle: { borderWidth: 2 },
+  end: { backgroundColor: '#14201B' },
+  square: { width: 7, height: 7, borderRadius: 1.5, backgroundColor: '#FFFFFF' },
   legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing.md, rowGap: Spacing.sm },
   item: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
 });

@@ -1,10 +1,11 @@
-import { router } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BusMap } from '@/components/bus-map';
 import { LineBadge } from '@/components/line-badge';
+import { RowIn } from '@/components/row-in';
 import { SearchField, useTyping } from '@/components/search-field';
 import { StopRow } from '@/components/stop-row';
 import { Txt } from '@/components/text';
@@ -17,12 +18,16 @@ import type { Route, Stop } from '@/lib/types';
 import { useStopNames } from '@/lib/stop-names';
 import { useLocation } from '@/lib/use-location';
 
+const byName = [...network.stops].sort((a, b) => a.name.localeCompare(b.name, 'ca'));
+
 type Item = { kind: 'route'; id: string; route: Route } | { kind: 'stop'; id: string; stop: Stop };
 
 export default function Search() {
   const theme = useTheme();
   const { bottom } = useSafeAreaInsets();
   const { t } = useI18n();
+  /** Looking for the stop to save: only stops, and next comes the bus. */
+  const save = useLocalSearchParams<{ save?: string }>().save === '1';
   const location = useLocation();
   const { nicknames } = useStopNames();
   const [query, setQuery] = useState('');
@@ -31,19 +36,27 @@ export default function Search() {
   // Nothing typed yet: offer the stops around the user, on the map and in the list.
   const { routes, stops } = useMemo(() => {
     if (query.trim()) return search(network, query, nicknames);
-    if (location.status !== 'ready') return { routes: network.routes, stops: [] };
+    if (location.status !== 'ready') return { routes: network.routes, stops: save ? byName : [] };
     return { routes: [], stops: nearestStops(network.stops, location.lat, location.lon, { limit: 10, maxMeters: 1500 }) };
-  }, [query, location, nicknames]);
+  }, [query, location, nicknames, save]);
   const items: Item[] = [
-    ...routes.map((route) => ({ kind: 'route' as const, id: `r-${route.id}`, route })),
+    ...(save ? [] : routes).map((route) => ({ kind: 'route' as const, id: `r-${route.id}`, route })),
     ...stops.map((stop) => ({ kind: 'stop' as const, id: `s-${stop.id}`, stop })),
   ];
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
+      {save ? (
+        <>
+          <Stack.Screen options={{ title: t.addStop }} />
+          <Txt size="title" weight="semibold" accessibilityRole="header">
+            {t.whichStop}
+          </Txt>
+        </>
+      ) : null}
       <SearchField
-        label={t.searchStopOrLine}
-        placeholder={t.searchPlaceholder}
+        label={save ? t.searchStop : t.searchStopOrLine}
+        placeholder={save ? t.searchStop : t.searchPlaceholder}
         value={query}
         onChangeText={setQuery}
         onFocus={onFocus}
@@ -55,9 +68,10 @@ export default function Search() {
         stops={stops.length > 0 || query.trim() ? stops : network.stops}
         label={t.searchMap}
         showUser={location.status === 'ready'}
-        onOpenStop={(id) => router.push({ pathname: '/parada/[id]', params: { id } })}
+        onOpenStop={(id) => router.push({ pathname: '/parada/[id]', params: save ? { id, save: '1' } : { id } })}
       />
       <FlatList
+        alwaysBounceVertical={false}
         // To the edge of the screen, so the scroll bar does not cover the line numbers.
         style={styles.list}
         contentContainerStyle={{ paddingRight: Spacing.lg, paddingBottom: bottom + Spacing.md }}
@@ -65,18 +79,20 @@ export default function Search() {
         keyExtractor={(item) => item.id}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={query.trim() ? <Txt muted>{t.noResults(query)}</Txt> : undefined}
-        renderItem={({ item }) =>
+        renderItem={({ item, index }) =>
           item.kind === 'stop' ? (
-            <StopRow stop={item.stop} />
+            <StopRow index={index} stop={item.stop} save={save} />
           ) : (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${t.lineNamed(item.route.shortName)}, ${item.route.longName}`}
-              onPress={() => router.push({ pathname: '/linia/[id]', params: { id: item.route.id } })}
-              style={({ pressed }) => [styles.row, { borderBottomColor: theme.border, opacity: pressed ? 0.6 : 1 }]}>
-              <LineBadge route={item.route} />
-              <Txt style={styles.label}>{item.route.longName}</Txt>
-            </Pressable>
+            <RowIn index={index}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${t.lineNamed(item.route.shortName)}, ${item.route.longName}`}
+                onPress={() => router.push({ pathname: '/linia/[id]', params: { id: item.route.id } })}
+                style={({ pressed }) => [styles.row, { borderBottomColor: theme.border, opacity: pressed ? 0.6 : 1 }]}>
+                <LineBadge route={item.route} />
+                <Txt style={styles.label}>{item.route.longName}</Txt>
+              </Pressable>
+            </RowIn>
           )
         }
       />

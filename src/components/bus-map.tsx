@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import MapView, { type MapMarkerProps, Marker, Polyline } from 'react-native-maps';
 
-import { useTheme } from '@/constants/theme';
 import { useStopNames } from '@/lib/stop-names';
 import { routeKind } from '@/lib/route-kind';
 import type { Stop } from '@/lib/types';
 
+import { DOT, MANY, PIN } from './map-images';
 import { type StopKind, StopMark } from './stop-mark';
 
 /** Google Maps (Android): no shops, places or other operators' stops. Streets, quarters, water and parks stay. */
@@ -54,8 +54,8 @@ function MarkedStop({ kind, ...marker }: MapMarkerProps & { kind: StopKind }) {
 
 /** The only map in the app: streets, quarters, water and parks, plus the bus stops we draw. */
 export function BusMap({ stops, label, style, line, center, kindOf, showUser = false, onOpenStop, onPickStop }: BusMapProps) {
-  const theme = useTheme();
   const { nameOf, officialUnder } = useStopNames();
+  const dots = stops.length > MANY;
   const map = useRef<MapView>(null);
   const ready = useRef(false);
   const points = line?.path.length ? line.path.map(([lat, lon]) => ({ lat, lon })) : stops;
@@ -112,7 +112,15 @@ export function BusMap({ stops, label, style, line, center, kindOf, showUser = f
           // Drawn again from scratch when it changes: its picture is taken only once.
           <MarkedStop key={`${s.id}-${i}-${kind}`} {...shared} kind={kind} />
         ) : (
-          <Marker {...shared} key={`${s.id}-${i}`} onPress={onPickStop ? () => onPickStop(s) : undefined} pinColor={theme.accent} />
+          <Marker
+            {...shared}
+            key={`${s.id}-${i}-${dots}`}
+            onPress={onPickStop ? () => onPickStop(s) : undefined}
+            image={dots ? DOT : PIN}
+            // The tip of the pin is on the stop. Apple Maps counts from the middle instead.
+            anchor={dots ? { x: 0.5, y: 0.5 } : { x: 0.5, y: 0.92 }}
+            centerOffset={dots ? undefined : { x: 0, y: -19 }}
+          />
         );
       })}
     </MapView>

@@ -17,7 +17,7 @@ import { IconButton } from './button';
 import { BusRow } from './bus-row';
 
 /** A favourite bus. Dragged to the left it offers to go away; to the right, the alarm; held, it opens the menu. */
-export function FavouriteRow({ bus, times, now }: { bus: Bus; times: Date[]; now: Date }) {
+export function FavouriteRow({ index, bus, times, now }: { index: number; bus: Bus; times: Date[]; now: Date }) {
   const { t } = useI18n();
   const { remove } = useFavorites();
   const { nicknameOf } = useStopNames();
@@ -41,18 +41,20 @@ export function FavouriteRow({ bus, times, now }: { bus: Bus; times: Date[]; now
   const removeIt = () => {
     const undo = remove(bus);
     feelRemoved();
-    showToast({ text: t.favouriteRemoved, undo });
+    showToast({ text: t.favouriteRemoved, undo, brief: true });
   };
   const alarmAction = { label: alarm ? t.cancelAlarm : t.setAlarm, icon: alarm ? 'bellOn' : 'bell', onPress: toggleAlarm } as const;
 
   return (
     <BusRow
       routeId={bus.routeId}
-      title={nickname ?? t.towards(bus.headsign)}
+      index={index}
+      // Always where it is taken first, and then where it goes.
+      title={t.fromStop(nickname ?? stopName)}
       towards={bus.headsign}
       details={[
-        t.stopNamed(stopName),
-        nickname ? { strong: t.towards(bus.headsign) } : null,
+        nickname ? t.stopNamed(stopName) : null,
+        { strong: t.towards(bus.headsign) },
         interval ? t.every(interval) : null,
         punctualityText(punctuality(observations, bus.routeId, bus.headsign, now), t),
         alarm ? { strong: t.alarmSet(clockOf(new Date(ringsAt(alarm)))) } : null,

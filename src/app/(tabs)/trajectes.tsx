@@ -25,7 +25,7 @@ export default function Journeys() {
   const removeIt = (journey: Journey) => {
     const undo = remove(journey);
     feelRemoved();
-    showToast({ text: t.journeyRemoved, undo });
+    showToast({ text: t.journeyRemoved, undo, brief: true });
   };
   const create = { label: t.newJourney, icon: 'add', onPress: () => router.push('/trajecte/nou') } as const;
 
@@ -42,10 +42,11 @@ export default function Journeys() {
       ) : (
         <>
           <View>
-            {rows.map(({ journey, from, to, rides }) => {
+            {rows.map(({ journey, from, to, rides }, index) => {
               const interval = steadyInterval(rides.map((r) => r.departs));
               return (
                 <BusRow
+                  index={index}
                   key={`${journey.from}|${journey.to}`}
                   routeId={rides[0]?.routeId}
                   title={journey.name ?? t.upTo(nameOf(to.name))}

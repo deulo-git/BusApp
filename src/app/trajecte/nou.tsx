@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Keyboard, Pressable, ScrollView, SectionList, type StyleProp, StyleSheet, View, type ViewStyle, useWindowDimensions } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -10,6 +10,7 @@ import { Button, IconButton } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { LineBadge } from '@/components/line-badge';
 import { RideMap } from '@/components/ride-map';
+import { RowIn } from '@/components/row-in';
 import { SearchField, useTyping } from '@/components/search-field';
 import { StopLegend, StopMark } from '@/components/stop-mark';
 import { Txt } from '@/components/text';
@@ -17,8 +18,9 @@ import { Motion } from '@/constants/motion';
 import { Spacing, useTheme } from '@/constants/theme';
 import { getStop, network, places } from '@/data';
 import { useI18n } from '@/i18n';
+import { farText } from '@/i18n/far';
 import { useJourneys } from '@/lib/favorites';
-import { formatDistance } from '@/lib/geo';
+import { walkMinutes } from '@/lib/geo';
 import { feelDone } from '@/lib/haptics';
 import { type Place, directRides, nearestPlaces, originsFor, reachableFrom } from '@/lib/journeys';
 import { linesFromStop } from '@/lib/lines';
@@ -37,8 +39,6 @@ const CITY = { lat: 41.9812, lon: 2.8237, span: 0.012 };
 /** Further than this the map stays on the city. */
 const NEARBY_METERS = 5000;
 
-/** Time to walk there: streets are about a third longer than a straight line, at 4.5 km/h. */
-const walkMinutes = (meters: number) => Math.ceil((meters * 1.3) / 75);
 const walkMs = (meters: number) => walkMinutes(meters) * 60000;
 
 /**
@@ -47,6 +47,7 @@ const walkMs = (meters: number) => walkMinutes(meters) * 60000;
  * Touching a question shows its stops; touching it again hides them.
  */
 export default function NewJourney() {
+  const params = useLocalSearchParams<{ from?: string; to?: string }>();
   const theme = useTheme();
   const { language, t } = useI18n();
   const { width, height } = useWindowDimensions();
@@ -56,10 +57,10 @@ export default function NewJourney() {
   const { nameOf, nicknames, officialUnder } = useStopNames();
   const location = useLocation();
   const now = useNow();
-  const [from, setFrom] = useState<Place | null>(null);
-  const [to, setTo] = useState<Place | null>(null);
+  const [from, setFrom] = useState<Place | null>(places.get(params.from ?? '') ?? null);
+  const [to, setTo] = useState<Place | null>(places.get(params.to ?? '') ?? null);
   /** The question being answered, if any: its stops are in sight. */
-  const [step, setStep] = useState<Step | null>('to');
+  const [step, setStep] = useState<Step | null>(to ? (from ? null : 'from') : 'to');
   const [query, setQuery] = useState('');
   const { typing, stop: stopTyping, onFocus, onBlur } = useTyping(query);
   /** Metres to `from`, when it was picked from the nearest ones. */
@@ -104,7 +105,6 @@ export default function NewJourney() {
   // Only buses the rider can still walk to, the same as when choosing the stop.
   const rides = done ? directRides(network, from, to, new Date(now.getTime() + walkMs(walk ?? 0)), { limit: 3 }) : [];
   const wide = width > height;
-  const farText = (meters: number) => `${formatDistance(meters, language === 'en' ? '.' : ',')}, ${t.walk(walkMinutes(meters))}`;
 
   const pick = (place: Place, distance?: number) => {
     Keyboard.dismiss();
@@ -229,6 +229,7 @@ export default function NewJourney() {
   );
   const list = done ? (
     <ScrollView
+      alwaysBounceVertical={false}
       style={styles.fill}
       contentContainerStyle={[styles.list, { paddingBottom: Spacing.md }]}
       keyboardShouldPersistTaps="handled"
@@ -244,10 +245,11 @@ export default function NewJourney() {
       <Txt size="heading" weight="semibold" style={styles.section} accessibilityRole="header">
         {t.directBuses}
       </Txt>
-      {walk !== undefined ? <Txt muted>{`${nameOf(from.name)}: ${farText(walk)}`}</Txt> : null}
+      {walk !== undefined ? <Txt muted>{`${nameOf(from.name)}: ${farText(walk, language, t)}`}</Txt> : null}
       {rides.length === 0 ? <Txt muted>{t.noDirect}</Txt> : null}
-      {rides.map((ride) => (
+      {rides.map((ride, index) => (
         <BusRow
+          index={index}
           key={`${ride.routeId}|${ride.departs.getTime()}`}
           routeId={ride.routeId}
           title={t.departsAt(clockOf(ride.departs))}
@@ -264,6 +266,7 @@ export default function NewJourney() {
     </ScrollView>
   ) : (
     <SectionList
+      alwaysBounceVertical={false}
       style={styles.fill}
       contentContainerStyle={{ paddingHorizontal: Spacing.lg, paddingBottom: bottom + Spacing.md }}
       sections={sections}
@@ -276,13 +279,14 @@ export default function NewJourney() {
           {section.title}
         </Txt>
       )}
-      renderItem={({ item: { place, distance } }) => {
-        const far = distance === undefined ? null : farText(distance);
+      renderItem={({ item: { place, distance }, index }) => {
+        const far = distance === undefined ? null : farText(distance, language, t);
         // Close by and with the destination known: the first bus the rider can walk to in time.
         if (far && step === 'from' && to) {
           const ride = directRides(network, place, to, new Date(now.getTime() + walkMs(distance!)), { limit: 1 })[0];
           return (
             <BusRow
+              index={index}
               routeId={ride?.routeId}
               title={nameOf(place.name)}
               towards={nameOf(to.name)}
@@ -294,29 +298,31 @@ export default function NewJourney() {
           );
         }
         return (
-          <Pressable
-            onPress={() => pick(place, distance)}
-            accessibilityRole="button"
-            accessibilityLabel={[nameOf(place.name), far].filter(Boolean).join(', ')}
-            style={({ pressed }) => [styles.option, { borderBottomColor: theme.border, opacity: pressed ? 0.6 : 1 }]}>
-            <View style={styles.fill}>
-              <Txt weight="medium">{nameOf(place.name)}</Txt>
-              {officialUnder(place.name) ? (
-                <Txt size="small" muted>
-                  {place.name}
-                </Txt>
-              ) : null}
-            </View>
-            {far ? <Txt muted>{far}</Txt> : null}
-            {/* With the other end chosen, only some of its lines would do. */}
-            {direct || far ? null : (
-              <View style={styles.lines}>
-                {[...new Set(place.stopIds.flatMap((id) => linesFromStop(network, id).map((l) => l.route)))].map((route) => (
-                  <LineBadge key={route.id} route={route} />
-                ))}
+          <RowIn index={index}>
+            <Pressable
+              onPress={() => pick(place, distance)}
+              accessibilityRole="button"
+              accessibilityLabel={[nameOf(place.name), far].filter(Boolean).join(', ')}
+              style={({ pressed }) => [styles.option, { borderBottomColor: theme.border, opacity: pressed ? 0.6 : 1 }]}>
+              <View style={styles.fill}>
+                <Txt weight="medium">{nameOf(place.name)}</Txt>
+                {officialUnder(place.name) ? (
+                  <Txt size="small" muted>
+                    {place.name}
+                  </Txt>
+                ) : null}
               </View>
-            )}
-          </Pressable>
+              {far ? <Txt muted>{far}</Txt> : null}
+              {/* With the other end chosen, only some of its lines would do. */}
+              {direct || far ? null : (
+                <View style={styles.lines}>
+                  {[...new Set(place.stopIds.flatMap((id) => linesFromStop(network, id).map((l) => l.route)))].map((route) => (
+                    <LineBadge key={route.id} route={route} />
+                  ))}
+                </View>
+              )}
+            </Pressable>
+          </RowIn>
         );
       }}
     />
