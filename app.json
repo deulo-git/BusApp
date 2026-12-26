@@ -86,6 +86,17 @@
       "ca": "./languages/ca.json",
       "es": "./languages/es.json",
       "en": "./languages/en.json"
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/c6122f9c-b5ac-45d6-b1d3-02d77aad4581"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "c6122f9c-b5ac-45d6-b1d3-02d77aad4581"
+      }
     }
   }
 }
