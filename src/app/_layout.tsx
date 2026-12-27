@@ -51,37 +51,38 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.scene}>
       <ThemeProvider value={{ ...base, colors }}>
-        <StatusBar style="auto" />
-        <TopBar />
-        <View style={styles.scene}>
-          {/* The bars already leave room for the ones of the system. */}
-          <SafeAreaInsetsContext.Provider value={{ ...insets, top: 0, bottom: 0 }}>
-            <Stack
-              screenLayout={Platform.OS === 'web' ? WebScene : undefined}
-              screenOptions={{
-                // iOS slides on its own; Android would use a different one in each version.
-                animation: still ? 'fade' : Platform.OS === 'android' ? 'slide_from_right' : 'default',
-                headerShown: false,
-                contentStyle: { backgroundColor: theme.background },
-              }}>
-              <Stack.Screen name="(tabs)" options={{ title: 'Bus Girona' }} />
-              <Stack.Screen name="triar-parada" options={{ title: t.addStop }} />
-              <Stack.Screen name="cercar-parada" options={{ title: t.searchStopOrLine }} />
-              <Stack.Screen name="parada/[id]" options={{ title: t.stop }} />
-              <Stack.Screen name="linia/[id]" options={{ title: t.line }} />
-              <Stack.Screen name="trajecte/nou" options={{ title: t.addFavourite }} />
-              <Stack.Screen name="trajecte/detall" options={{ title: t.journey }} />
-              <Stack.Screen name="configuracio" options={{ title: t.settings }} />
-              <Stack.Screen name="incidencies" options={{ title: t.notices }} />
-              {/* Not a modal: on iOS the alarm could not open over one. */}
-              <Stack.Screen name="comptador" options={{ animation: 'fade' }} />
-            </Stack>
-          </SafeAreaInsetsContext.Provider>
-        </View>
-        <BottomBar />
-        <ToastHost />
-        <RideBanner />
-        <AlarmHost />
+        <AlarmHost>
+          <StatusBar style="auto" />
+          <TopBar />
+          <View style={styles.scene}>
+            {/* The bars already leave room for the ones of the system. */}
+            <SafeAreaInsetsContext.Provider value={{ ...insets, top: 0, bottom: 0 }}>
+              <Stack
+                screenLayout={Platform.OS === 'web' ? WebScene : undefined}
+                screenOptions={{
+                  // iOS slides on its own; Android would use a different one in each version.
+                  animation: still ? 'fade' : Platform.OS === 'android' ? 'slide_from_right' : 'default',
+                  headerShown: false,
+                  contentStyle: { backgroundColor: theme.background },
+                }}>
+                <Stack.Screen name="(tabs)" options={{ title: 'Bus Girona' }} />
+                <Stack.Screen name="triar-parada" options={{ title: t.addStop }} />
+                <Stack.Screen name="cercar-parada" options={{ title: t.searchStopOrLine }} />
+                <Stack.Screen name="parada/[id]" options={{ title: t.stop }} />
+                <Stack.Screen name="linia/[id]" options={{ title: t.line }} />
+                <Stack.Screen name="trajecte/nou" options={{ title: t.addFavourite }} />
+                <Stack.Screen name="trajecte/detall" options={{ title: t.journey }} />
+                <Stack.Screen name="configuracio" options={{ title: t.settings }} />
+                <Stack.Screen name="incidencies" options={{ title: t.notices }} />
+                {/* Not a modal: on iOS the alarm could not open over one. */}
+                <Stack.Screen name="comptador" options={{ animation: 'fade' }} />
+              </Stack>
+            </SafeAreaInsetsContext.Provider>
+          </View>
+          <BottomBar />
+          <ToastHost />
+          <RideBanner />
+        </AlarmHost>
       </ThemeProvider>
     </GestureHandlerRootView>
   );

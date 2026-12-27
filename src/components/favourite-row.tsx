@@ -22,7 +22,7 @@ export function FavouriteRow({ index, bus, times, now }: { index: number; bus: B
   );
   const stopName = getStop(bus.stopId)?.name ?? '';
   const nickname = nicknameOf(stopName);
-  const openCounter = () => router.push({ pathname: '/comptador', params: bus });
+  const openCounter = () => router.push({ pathname: '/comptador', params: { ...bus, favourite: '1' } });
 
   const removeIt = () => {
     const undo = remove(bus);

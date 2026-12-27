@@ -1,4 +1,4 @@
-import { type Href, router, useFocusEffect, useIsPreview, usePathname } from 'expo-router';
+import { type Href, router, useFocusEffect, useGlobalSearchParams, useIsPreview, usePathname } from 'expo-router';
 import { useCallback, useSyncExternalStore } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -69,6 +69,8 @@ export function TopBar() {
   const { t } = useI18n();
   const { top, left, right } = useSafeAreaInsets();
   const path = usePathname();
+  // The counter of a favourite leads nowhere else: the tab, just below, is the way back.
+  const { favourite } = useGlobalSearchParams<{ favourite?: string }>();
   const heading = useSyncExternalStore(subscribe, get, get);
   const { fresh } = useLiveNotices();
   const pending = fresh.length > 0 || currentNotices(notices, new Date()).length > 0;
@@ -78,7 +80,7 @@ export function TopBar() {
 
   return (
     <View style={{ paddingTop: top, paddingLeft: left, paddingRight: right, backgroundColor: theme.background }}>
-      <View style={[styles.bar, { paddingLeft: onTab ? Spacing.lg : Spacing.xs }]}>
+      <View style={[styles.bar, { paddingLeft: onTab || favourite ? Spacing.lg : Spacing.xs }]}>
         {onTab ? (
           <>
             <Txt size="title" weight="semibold" style={styles.title} accessibilityRole="header">
@@ -89,8 +91,10 @@ export function TopBar() {
           </>
         ) : (
           <>
-            {/* Opened from a link there is no screen to go back to. */}
-            <IconButton name="back" label={t.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))} />
+            {favourite ? null : (
+              // Opened from a link there is no screen to go back to.
+              <IconButton name="back" label={t.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))} />
+            )}
             <Txt size="heading" weight="semibold" numberOfLines={1} style={styles.title} accessibilityRole="header">
               {title}
             </Txt>

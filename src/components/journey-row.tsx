@@ -26,7 +26,7 @@ export function JourneyRow({ index, journey, from, to, rides, now }: Props) {
   const next = rides[0];
   const lines = directLines(network, from, to);
   const params = { from: from.key, to: to.key };
-  const openCounter = () => router.push({ pathname: '/comptador', params });
+  const openCounter = () => router.push({ pathname: '/comptador', params: { ...params, favourite: '1' } });
   const removeIt = () => {
     const undo = remove(journey);
     feelRemoved();
