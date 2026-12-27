@@ -101,20 +101,6 @@ export default function StopScreen() {
     <Page>
       {/* The name is on the page itself, with the button to change it. */}
       <ScreenHeading title={saving ? t.addStop : t.back} />
-      {naming ? (
-        <Animated.View entering={Motion.contentIn}>
-          <NicknameForm
-            label={t.nickname}
-            example={t.nicknameExample}
-            value={nicknameOf(stop.name)}
-            onSave={(value) => {
-              rename(stop.name, value);
-              setNaming(false);
-            }}
-          />
-        </Animated.View>
-      ) : null}
-      {saving ? null : map}
       <View style={styles.here}>
         <Icon name="pin" size={28} color={theme.accent} />
         <View style={styles.texts}>
@@ -135,6 +121,20 @@ export default function StopScreen() {
         </View>
         {saving ? null : <IconButton name="edit" label={nicknameOf(stop.name) ? t.changeNickname : t.addNickname} onPress={() => setNaming(!naming)} />}
       </View>
+      {naming ? (
+        <Animated.View entering={Motion.contentIn}>
+          <NicknameForm
+            label={t.nickname}
+            example={t.nicknameExample}
+            value={nicknameOf(stop.name)}
+            onSave={(value) => {
+              rename(stop.name, value);
+              setNaming(false);
+            }}
+          />
+        </Animated.View>
+      ) : null}
+      {saving ? null : map}
       <View>
         <Txt size="heading" weight="semibold" accessibilityRole="header">
           {saving ? t.whichBus : t.stopLines}
@@ -211,5 +211,5 @@ const styles = StyleSheet.create({
   here: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   texts: { flex: 1, gap: 2 },
   section: { gap: Spacing.sm },
-  map: { height: 220, borderRadius: 12, overflow: 'hidden' },
+  map: { height: 176, borderRadius: 12, overflow: 'hidden' },
 });
