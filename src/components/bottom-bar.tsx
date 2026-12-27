@@ -16,7 +16,6 @@ export const BAR_HEIGHT = 64;
 export const TABS = [
   { href: '/', icon: 'star', label: 'favourites' },
   { href: '/cerca', icon: 'search', label: 'search' },
-  { href: '/aprop', icon: 'pin', label: 'nearby' },
 ] as const;
 
 /** Android lifts the bar over the keyboard, where it would only cover the results. */

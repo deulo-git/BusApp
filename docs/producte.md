@@ -14,10 +14,10 @@ Gent que es mou cada dia amb el bus urbà de Girona. Les preferides són el cent
 - En català (castellà o anglès si el dispositiu hi està), clara i accessible
 
 ## Funcions
-1. Tres pestanyes: Preferits, Cercar i A prop. La barra és sempre visible, també dins d'una parada, una línia o el comptador
+1. Dues pestanyes: Preferits i Cercar. La barra és sempre visible, també dins d'una parada, una línia o el comptador
 2. Preferits: una sola llista amb tot el que es desa, primer el bus que passa abans. N'hi ha de dues menes: amb destinació (un trajecte) o només una parada i un bus («Des de» on puges i «Cap a» on va). Totes diuen el temps que falta i «cada N min» si passa a intervals regulars. «Afegir a preferits» pregunta primer on vas; qui no vol destinació tria «Només una parada», i llavors la parada i el bus
 3. Preferits amb destinació: es desa un origen i una destinació; l'app mira totes les línies directes i diu quina surt abans i a quina hora arriba (sense transbords). Primer es tria on vas; després, d'on surts, al mapa o al llistat, amb les 3 parades més properes que hi tenen bus directe i quin bus hi passa abans
-4. A prop: meitat mapa, meitat llistat (de costat en pantalles amples)
+4. Parades properes: a Cercar, abans d'escriure res, surten les més properes al mapa i al llistat. Cada parada, també les trobades pel nom, diu a quina distància és i quin bus hi passa abans (si hi ha ubicació)
 5. Comptador gran, d'una parada o d'un trajecte (el proper bus de qualsevol línia que hi va), amb la pantalla sempre encesa
 6. Alarma N minuts abans d'un bus: sona amb l'app oberta i envia un avís del sistema si està tancada
 7. Incidències: en obrir l'app es llegeixen les de la portada de TMG i es mostren tal com les escriu; no canvien els horaris. Les revisades, i les de TEISA, són a mà a `src/data/service-notices.ts` (cal posar-ne la versió a `reviewedIncidents` perquè no surtin dues vegades). Els talls de servei s'apliquen també als horaris. Les hores afectades porten un símbol d'avís (i només elles); tocar-lo obre les incidències. A la capçalera, un punt pampallugueja mentre hi ha avisos vigents

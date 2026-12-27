@@ -6,11 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MAX_WIDTH, Spacing, useTheme } from '@/constants/theme';
 import { network } from '@/data';
 import { useI18n } from '@/i18n';
-import { nearestStops } from '@/lib/geo';
+import { distanceMeters, formatDistance, nearestStops } from '@/lib/geo';
 import { search } from '@/lib/search';
 import type { Route, Stop } from '@/lib/types';
 import { useStopNames } from '@/lib/stop-names';
 import { useLocation } from '@/lib/use-location';
+import { useNow } from '@/lib/use-now';
 
 import { BusMap } from './bus-map';
 import { LineBadge } from './line-badge';
@@ -26,11 +27,12 @@ const byName = [...network.stops].sort((a, b) => a.name.localeCompare(b.name, 'c
 
 type Item = { kind: 'route'; id: string; route: Route } | { kind: 'stop'; id: string; stop: Stop };
 
-/** Stops and lines by name. `save`: only stops, to choose the one to keep; next comes its bus. */
+/** Stops and lines by name, each stop with how far it is and its next bus. `save`: only stops, to choose the one to keep; next comes its bus. */
 export function SearchScreen({ save = false }: { save?: boolean }) {
   const theme = useTheme();
   const { bottom } = useSafeAreaInsets();
-  const { t } = useI18n();
+  const { language, t } = useI18n();
+  const now = useNow();
   const location = useLocation();
   const { nicknames } = useStopNames();
   const [query, setQuery] = useState('');
@@ -39,9 +41,16 @@ export function SearchScreen({ save = false }: { save?: boolean }) {
   // Nothing typed yet: offer the stops around the user, on the map and in the list.
   const { routes, stops } = useMemo(() => {
     if (query.trim()) return search(network, query, nicknames);
-    if (location.status !== 'ready') return { routes: network.routes, stops: save ? byName : [] };
-    return { routes: [], stops: nearestStops(network.stops, location.lat, location.lon, { limit: 10, maxMeters: 1500 }) };
+    const near = location.status === 'ready' ? nearestStops(network.stops, location.lat, location.lon, { limit: 12, maxMeters: 1500 }) : [];
+    return near.length > 0 ? { routes: [], stops: near } : { routes: network.routes, stops: save ? byName : [] };
   }, [query, location, nicknames, save]);
+  // Why there are no stops around, above the lines shown instead.
+  const nothingNear =
+    query.trim() || location.status === 'loading' ? null : location.status !== 'ready' ? t.locationOff : routes.length > 0 ? t.noneNearby : null;
+  const nearOf = (stop: Stop) =>
+    location.status === 'ready'
+      ? { distance: formatDistance(distanceMeters(location.lat, location.lon, stop.lat, stop.lon), language === 'en' ? '.' : ','), now }
+      : undefined;
   const items: Item[] = [
     ...(save ? [] : routes).map((route) => ({ kind: 'route' as const, id: `r-${route.id}`, route })),
     ...stops.map((stop) => ({ kind: 'stop' as const, id: `s-${stop.id}`, stop })),
@@ -58,10 +67,11 @@ export function SearchScreen({ save = false }: { save?: boolean }) {
       // The keyboard covers the tabs.
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
+      ListHeaderComponent={nothingNear ? <Txt muted>{nothingNear}</Txt> : undefined}
       ListEmptyComponent={query.trim() ? <Txt muted>{t.noResults(query)}</Txt> : undefined}
       renderItem={({ item, index }) =>
         item.kind === 'stop' ? (
-          <StopRow index={index} stop={item.stop} save={save} />
+          <StopRow index={index} stop={item.stop} near={nearOf(item.stop)} save={save} />
         ) : (
           <RowIn index={index}>
             <PressCard
