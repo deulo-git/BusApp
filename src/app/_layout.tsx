@@ -14,7 +14,7 @@ import { AlarmHost } from '@/components/alarm-host';
 import { BottomBar } from '@/components/bottom-bar';
 import { RideBanner } from '@/components/ride-banner';
 import { ToastHost } from '@/components/toast-host';
-import { TopBar } from '@/components/top-bar';
+import { TopBar, setTabsComing } from '@/components/top-bar';
 import { Motion } from '@/constants/motion';
 import { useTheme, useThemeName } from '@/constants/theme';
 import { useI18n } from '@/i18n';
@@ -73,7 +73,7 @@ export default function RootLayout() {
                   headerShown: false,
                   contentStyle: { backgroundColor: theme.background },
                 }}>
-                <Stack.Screen name="(tabs)" options={{ title: 'Bus Girona' }} />
+                <Stack.Screen name="(tabs)" options={{ title: 'Bus Girona' }} listeners={{ transitionStart: ({ data }) => setTabsComing(!data.closing) }} />
                 <Stack.Screen name="cercar-parada" options={{ title: t.searchStopOrLine }} />
                 <Stack.Screen name="parada/[id]" options={{ title: t.stop }} />
                 <Stack.Screen name="linia/[id]" options={{ title: t.line }} />

@@ -1,14 +1,12 @@
 import { type Href, router, useFocusEffect, useGlobalSearchParams, useIsPreview, usePathname } from 'expo-router';
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MAX_WIDTH, Spacing, useTheme } from '@/constants/theme';
-import { notices } from '@/data/service-notices';
 import { useI18n } from '@/i18n';
 import type { Strings } from '@/i18n/strings';
-import { useLiveNotices } from '@/lib/live-notices';
-import { currentNotices } from '@/lib/notices';
+import { useUnseenNotices } from '@/lib/seen-notices';
 
 import { IconButton } from './button';
 import { TABS } from './bottom-bar';
@@ -35,6 +33,17 @@ const subscribe = (listener: () => void) => {
 };
 const get = () => current;
 
+/**
+ * Whether the tabs are already coming back into sight. Dragging a screen away tells the
+ * path only once it is all gone: waiting for that, the title would come late.
+ */
+let tabsComing = false;
+export const setTabsComing = (coming: boolean) => {
+  tabsComing = coming;
+  listeners.forEach((listener) => listener());
+};
+const getTabsComing = () => tabsComing;
+
 /** Puts a title, and maybe a button, on the bar while the screen is in front. */
 export function ScreenHeading({ title, icon, label, onPress }: { title: string; icon?: IconName; label?: string; onPress?: () => void }) {
   const preview = useIsPreview();
@@ -58,7 +67,7 @@ const TITLES: [string, keyof Strings][] = [
   ['/linia/', 'line'],
   ['/trajecte/', 'journey'],
   ['/configuracio', 'settings'],
-  ['/incidencies', 'notices'],
+  ['/incidencies', 'back'],
 ];
 
 /** The same bar over every screen: it stays still while the screens change under it. */
@@ -70,9 +79,13 @@ export function TopBar() {
   // The counter of a favourite leads nowhere else: the tab, just below, is the way back.
   const { favourite } = useGlobalSearchParams<{ favourite?: string }>();
   const heading = useSyncExternalStore(subscribe, get, get);
-  const { fresh } = useLiveNotices();
-  const pending = fresh.length > 0 || currentNotices(notices, new Date()).length > 0;
-  const onTab = TABS.some(({ href }) => href === path);
+  const coming = useSyncExternalStore(subscribe, getTabsComing, getTabsComing);
+  const pending = useUnseenNotices().unseen.length > 0;
+  const arrived = TABS.some(({ href }) => href === path);
+  useEffect(() => {
+    if (arrived) setTabsComing(false);
+  }, [arrived]);
+  const onTab = arrived || coming;
   const name = TITLES.find(([start]) => path.startsWith(start))?.[1];
   const title = heading?.title ?? (name ? (t[name] as string) : 'Bus Girona');
 

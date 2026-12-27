@@ -1,4 +1,5 @@
 import { toGtfsDate } from './service-day';
+import { type Incident, versionOf } from './tmg-incidents';
 import type { Interruption } from './types';
 
 type Text = Record<'ca' | 'es' | 'en', string>;
@@ -37,6 +38,10 @@ export function currentNotices(notices: Notice[], now: Date): Notice[] {
   const soon = toGtfsDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 14));
   return notices.filter((n) => n.to >= today && n.from <= soon).sort((a, b) => a.from.localeCompare(b.from));
 }
+
+/** What tells each one apart, to know which have been seen. It changes when the text does. */
+export const keyOfNotice = ({ id, updated }: Notice) => `${id}@${updated}`;
+export const noticeKeys = (current: Notice[], fresh: Incident[]) => [...current.map(keyOfNotice), ...fresh.map(versionOf)];
 
 /** Notices that are over, latest first. */
 export function pastNotices(notices: Notice[], now: Date): Notice[] {

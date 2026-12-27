@@ -37,6 +37,7 @@ const ICONS = {
   play: { ios: 'play.circle', android: 'play_circle', web: 'play_circle' },
   bus: { ios: 'bus', android: 'directions_bus', web: 'directions_bus' },
   calendar: { ios: 'calendar', android: 'calendar_month', web: 'calendar_month' },
+  link: { ios: 'arrow.up.right.square', android: 'open_in_new', web: 'open_in_new' },
   down: { ios: 'chevron.down', android: 'keyboard_arrow_down', web: 'keyboard_arrow_down' },
   up: { ios: 'chevron.up', android: 'keyboard_arrow_up', web: 'keyboard_arrow_up' },
   back: { ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' },
