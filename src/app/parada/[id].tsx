@@ -1,7 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated from 'react-native-reanimated';
 
 import { Button, IconButton } from '@/components/button';
 import { BusMap } from '@/components/bus-map';
@@ -9,10 +8,9 @@ import { BusRow } from '@/components/bus-row';
 import { Icon } from '@/components/icon';
 import { NotFound } from '@/components/not-found';
 import { Page } from '@/components/screen';
-import { NicknameForm } from '@/components/nickname-form';
+import { NicknameDialog } from '@/components/nickname-dialog';
 import { Txt } from '@/components/text';
 import { ScreenHeading } from '@/components/top-bar';
-import { Motion } from '@/constants/motion';
 import { Spacing, useTheme } from '@/constants/theme';
 import { getRoute, getStop, network, places } from '@/data';
 import { useI18n } from '@/i18n';
@@ -41,7 +39,7 @@ const ALREADY_THERE_METERS = 300;
  * here.
  */
 export default function StopScreen() {
-  const { id, naming: startNaming } = useLocalSearchParams<{ id: string; naming?: string }>();
+  const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
   const { language, t } = useI18n();
   const location = useLocation();
@@ -49,7 +47,7 @@ export default function StopScreen() {
   const { isFavorite, toggle } = useFavorites();
   const { observations } = useObservations();
   const { nameOf, nicknameOf, officialUnder, rename } = useStopNames();
-  const [naming, setNaming] = useState(startNaming === '1');
+  const [naming, setNaming] = useState(false);
   const stop = getStop(id);
 
   if (!stop) {
@@ -112,21 +110,17 @@ export default function StopScreen() {
           ) : null}
           {meters !== null ? <Txt weight="medium">{t.away(farText(meters, language, t))}</Txt> : null}
         </View>
-        <IconButton name="edit" label={nicknameOf(stop.name) ? t.changeNickname : t.addNickname} onPress={() => setNaming(!naming)} />
+        <IconButton name="edit" label={nicknameOf(stop.name) ? t.changeNickname : t.addNickname} onPress={() => setNaming(true)} />
       </View>
-      {naming ? (
-        <Animated.View entering={Motion.contentIn}>
-          <NicknameForm
-            label={t.nickname}
-            example={t.nicknameExample}
-            value={nicknameOf(stop.name)}
-            onSave={(value) => {
-              rename(stop.name, value);
-              setNaming(false);
-            }}
-          />
-        </Animated.View>
-      ) : null}
+      <NicknameDialog
+        open={naming}
+        title={nicknameOf(stop.name) ? t.changeNickname : t.addNickname}
+        of={stop.name}
+        example={t.nicknameExample}
+        value={nicknameOf(stop.name)}
+        onSave={(value) => rename(stop.name, value)}
+        onClose={() => setNaming(false)}
+      />
       <BusMap style={styles.map} stops={[stop]} showUser={meters !== null} center={{ lat: stop.lat, lon: stop.lon, span: 0.006 }} label={t.stopMap(nameOf(stop.name))} />
       <View>
         <Txt size="heading" weight="semibold" accessibilityRole="header">

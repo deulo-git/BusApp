@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/button';
 import { BusRow } from '@/components/bus-row';
 import { LineBadges } from '@/components/line-badges';
-import { NicknameForm } from '@/components/nickname-form';
+import { NicknameDialog } from '@/components/nickname-dialog';
 import { NotFound } from '@/components/not-found';
 import { RideMap } from '@/components/ride-map';
 import { Page } from '@/components/screen';
@@ -22,14 +22,14 @@ import { showToast } from '@/lib/toast';
 import { useNow } from '@/lib/use-now';
 
 export default function JourneyScreen() {
-  const params = useLocalSearchParams<Journey & { back?: string; naming?: string }>();
+  const params = useLocalSearchParams<Journey & { back?: string }>();
   const { t } = useI18n();
   const now = useNow();
   const { nameOf } = useStopNames();
   const { remove, rename, nameOfJourney } = useJourneys();
   const name = nameOfJourney(params);
-  const [naming, setNaming] = useState(params.naming === '1');
-  const toggleNaming = useCallback(() => setNaming((open) => !open), []);
+  const [naming, setNaming] = useState(false);
+  const startNaming = useCallback(() => setNaming(true), []);
   const [back, setBack] = useState(params.back === '1');
   const [origin, end] = [places.get(params.from), places.get(params.to)];
   if (!origin || !end) return <NotFound text={t.stopNotFound} />;
@@ -39,18 +39,16 @@ export default function JourneyScreen() {
 
   return (
     <Page>
-      <ScreenHeading title={name ?? t.upTo(nameOf(to.name))} icon="edit" label={name ? t.changeJourneyNickname : t.addJourneyNickname} onPress={toggleNaming} />
-      {naming ? (
-        <NicknameForm
-          label={t.journeyNickname}
-          example={t.journeyNicknameExample}
-          value={name}
-          onSave={(value) => {
-            rename({ from: params.from, to: params.to }, value);
-            setNaming(false);
-          }}
-        />
-      ) : null}
+      <ScreenHeading title={name ?? t.upTo(nameOf(to.name))} icon="edit" label={name ? t.changeJourneyNickname : t.addJourneyNickname} onPress={startNaming} />
+      <NicknameDialog
+        open={naming}
+        title={name ? t.changeJourneyNickname : t.addJourneyNickname}
+        of={`${nameOf(origin.name)} – ${nameOf(end.name)}`}
+        example={t.journeyNicknameExample}
+        value={name}
+        onSave={(value) => rename({ from: params.from, to: params.to }, value)}
+        onClose={() => setNaming(false)}
+      />
       <RideMap style={styles.map} from={from} to={to} ride={rides[0]} />
       <View>
         <Txt size="heading" weight="semibold">

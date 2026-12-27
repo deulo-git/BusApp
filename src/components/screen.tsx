@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { type ScrollViewProps, StyleSheet } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,11 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MAX_WIDTH, Spacing, useTheme } from '@/constants/theme';
 
 /** Scrolling content with the app margins, centred on tablets. */
-export function Page({ children, onScroll }: { children: ReactNode; onScroll?: ScrollViewProps['onScroll'] }) {
+export function Page({ children, onScroll, scroller }: { children: ReactNode; scroller?: Ref<Animated.ScrollView>; onScroll?: ScrollViewProps['onScroll'] }) {
   const theme = useTheme();
   const { bottom } = useSafeAreaInsets();
   return (
     <Animated.ScrollView
+      ref={scroller}
       onScroll={onScroll}
       // It only moves when there is more to see.
       alwaysBounceVertical={false}

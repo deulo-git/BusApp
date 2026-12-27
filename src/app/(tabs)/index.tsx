@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
-import { Fragment } from 'react';
+import { useRef } from 'react';
 import { View } from 'react-native';
-import { useAnimatedScrollHandler } from 'react-native-reanimated';
+import Animated, { useAnimatedScrollHandler } from 'react-native-reanimated';
 
+import { Arrival } from '@/components/arrival';
 import { Button } from '@/components/button';
 import { Empty } from '@/components/empty';
 import { FavouriteRow } from '@/components/favourite-row';
@@ -19,10 +20,14 @@ import { directRides } from '@/lib/journeys';
 import { nextDepartures } from '@/lib/schedule';
 import { useNow } from '@/lib/use-now';
 
+/** What is left in sight over a favourite just added. */
+const ABOVE_NEW = 120;
+
 /** Everything saved, with a destination or without, in one list: the first bus to come goes first. */
 export default function Favourites() {
   const { t } = useI18n();
   const now = useNow();
+  const scroller = useRef<Animated.ScrollView>(null);
   const onScroll = useAnimatedScrollHandler((e) => {
     streetScroll.set(e.contentOffset.y);
   });
@@ -45,7 +50,7 @@ export default function Favourites() {
 
   return (
     <TabSwipe tab="/">
-      <Page onScroll={onScroll}>
+      <Page onScroll={onScroll} scroller={scroller}>
         <HomeNotices now={now} />
         {!busesLoaded || !journeysLoaded ? null : rows.length === 0 ? (
           <Empty title={t.favouritesEmpty} action={add} />
@@ -53,7 +58,9 @@ export default function Favourites() {
           <>
             <View>
               {rows.map(({ key, row }, index) => (
-                <Fragment key={key}>{row(index)}</Fragment>
+                <Arrival key={key} id={key} onPlace={(y) => scroller.current?.scrollTo({ y: Math.max(0, y - ABOVE_NEW), animated: false })}>
+                  {row(index)}
+                </Arrival>
               ))}
             </View>
             <Button {...add} />

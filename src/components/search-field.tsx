@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type ComponentRef, type Ref, useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, TextInput, type TextInputProps } from 'react-native';
 
 import { Fonts, Spacing, Type, useTheme } from '@/constants/theme';
@@ -26,7 +26,7 @@ export function useTyping(query: string) {
 }
 
 /** `bare` goes inside a box that already has its own edge. */
-export function SearchField({ label, bare = false, ...rest }: TextInputProps & { label: string; bare?: boolean }) {
+export function SearchField({ label, bare = false, ...rest }: TextInputProps & { ref?: Ref<ComponentRef<typeof TextInput>>; label: string; bare?: boolean }) {
   const theme = useTheme();
   return (
     <TextInput

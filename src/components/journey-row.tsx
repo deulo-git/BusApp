@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 
 import { network } from '@/data';
 import { useI18n } from '@/i18n';
@@ -11,13 +12,15 @@ import { useAlarmAction } from '@/lib/use-alarm-action';
 
 import { IconButton } from './button';
 import { BusRow } from './bus-row';
+import { NicknameDialog } from './nickname-dialog';
 
 type Props = { index: number; journey: Journey; from: Place; to: Place; rides: Ride[]; now: Date };
 
 /** A favourite with a destination: the next bus of any line that goes there. Same gestures as FavouriteRow. */
 export function JourneyRow({ index, journey, from, to, rides, now }: Props) {
   const { t } = useI18n();
-  const { remove } = useJourneys();
+  const [naming, setNaming] = useState(false);
+  const { remove, rename: renameJourney } = useJourneys();
   const { nameOf } = useStopNames();
   const alarm = useAlarmAction(
     rides.map((ride) => ({ bus: busOf(ride), at: ride.departs })),
@@ -36,35 +39,39 @@ export function JourneyRow({ index, journey, from, to, rides, now }: Props) {
   const rename = {
     label: journey.name ? t.changeJourneyNickname : t.addJourneyNickname,
     icon: 'edit',
-    onPress: () => router.push({ pathname: '/trajecte/detall', params: { ...params, naming: '1' } }),
+    // From the menu, once it has gone: iOS does not open a window while another closes.
+    onPress: () => setTimeout(() => setNaming(true), 350),
   } as const;
 
   return (
-    <BusRow
-      index={index}
-      routeId={next?.routeId}
-      lineIds={lines}
-      title={journey.name ?? t.upTo(nameOf(to.name))}
-      towards={next?.headsign}
-      // Only what tells it apart: the rest is on its screen.
-      details={[
-        t.fromStop(nameOf(from.name)),
-        next ? null : originsFor(network, to).has(from.key) ? t.noDirect : t.noDirectLine,
-        alarm.detail,
-      ]}
-      at={next?.departs}
-      now={now}
-      href={{ pathname: '/trajecte/detall', params }}
-      toRight={[alarm.swipe, { ...rename, label: t.edit }]}
-      toLeft={[{ label: t.remove, icon: 'trash', destructive: true, onPress: removeIt }]}
-      menu={[
-        ...(lines.length > 0 ? [{ label: t.bigCounter, icon: 'expand', onPress: openCounter } as const] : []),
-        alarm.action,
-        { label: t.seeWayBack, icon: 'swap', onPress: () => router.push({ pathname: '/trajecte/detall', params: { ...params, back: '1' } }) },
-        rename,
-        { label: t.removeJourney, icon: 'trash', destructive: true, onPress: removeIt },
-      ]}>
-      {lines.length > 0 ? <IconButton name="expand" label={t.bigCounter} onPress={openCounter} /> : null}
-    </BusRow>
+    <>
+      <BusRow
+        index={index}
+        routeId={next?.routeId}
+        lineIds={lines}
+        title={journey.name ?? t.upTo(nameOf(to.name))}
+        towards={next?.headsign}
+        // Only what tells it apart: the rest is on its screen.
+        details={[
+          t.fromStop(nameOf(from.name)),
+          next ? null : originsFor(network, to).has(from.key) ? t.noDirect : t.noDirectLine,
+          alarm.detail,
+        ]}
+        at={next?.departs}
+        now={now}
+        href={{ pathname: '/trajecte/detall', params }}
+        toRight={[alarm.swipe, { ...rename, label: t.alias, onPress: () => setNaming(true) }]}
+        toLeft={[{ label: t.remove, icon: 'trash', destructive: true, onPress: removeIt }]}
+        menu={[
+          ...(lines.length > 0 ? [{ label: t.bigCounter, icon: 'expand', onPress: openCounter } as const] : []),
+          alarm.action,
+          { label: t.seeWayBack, icon: 'swap', onPress: () => router.push({ pathname: '/trajecte/detall', params: { ...params, back: '1' } }) },
+          rename,
+          { label: t.removeJourney, icon: 'trash', destructive: true, onPress: removeIt },
+        ]}>
+        {lines.length > 0 ? <IconButton name="expand" label={t.bigCounter} onPress={openCounter} /> : null}
+      </BusRow>
+      <NicknameDialog open={naming} title={rename.label} of={`${nameOf(from.name)} – ${nameOf(to.name)}`} example={t.journeyNicknameExample} value={journey.name} onSave={(value) => renameJourney(journey, value)} onClose={() => setNaming(false)} />
+    </>
   );
 }

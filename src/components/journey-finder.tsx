@@ -1,9 +1,10 @@
-import { router } from 'expo-router';
+import { type Href, router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Image, Keyboard, Pressable, ScrollView, SectionList, type StyleProp, StyleSheet, View, type ViewStyle, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Image, Keyboard, Pressable, ScrollView, SectionList, type StyleProp, StyleSheet, View, type ViewStyle, useWindowDimensions } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { announceArrival } from '@/components/arrival';
 import { BusMap } from '@/components/bus-map';
 import { BusRow } from '@/components/bus-row';
 import { Button, IconButton } from '@/components/button';
@@ -30,7 +31,6 @@ import { linesFromStop } from '@/lib/lines';
 import { matches, normalize } from '@/lib/search';
 import { clockOf } from '@/lib/schedule';
 import { useStopNames } from '@/lib/stop-names';
-import { showToast } from '@/lib/toast';
 import { useLocation } from '@/lib/use-location';
 import { useNow } from '@/lib/use-now';
 import { useTabVisit } from '@/lib/use-tab-visit';
@@ -143,9 +143,18 @@ export function JourneyFinder({ start, end, tab = false }: { /** Keys of places 
   };
   const save = () => {
     if (!from || !to) return;
+    announceArrival(`${from.key}|${to.key}`);
     add({ from: from.key, to: to.key });
     feelDone();
-    showToast({ text: t.journeySaved, brief: true });
+    AccessibilityInfo.announceForAccessibility(t.journeySaved);
+    router.dismissTo('/' as Href);
+    // Out of sight, ready for another search.
+    setTimeout(() => {
+      setFrom(null);
+      setTo(null);
+      setWalk(undefined);
+      setStep('to');
+    }, 600);
   };
 
   const swap = () => {
