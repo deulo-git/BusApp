@@ -1,5 +1,5 @@
 import { type Href, router, useFocusEffect, useGlobalSearchParams, useIsPreview, usePathname } from 'expo-router';
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -44,6 +44,16 @@ export const setTabsComing = (coming: boolean) => {
 };
 const getTabsComing = () => tabsComing;
 
+/** Whether a tab is in sight, or about to be, and which one was the last. */
+export function useTab() {
+  const path = usePathname();
+  const coming = useSyncExternalStore(subscribe, getTabsComing, getTabsComing);
+  const here = TABS.find(({ href }) => href === path)?.href;
+  const [tab, setTab] = useState(here ?? '/');
+  if (here && here !== tab) setTab(here);
+  return { onTab: here !== undefined || coming, tab: here ?? tab };
+}
+
 /** Puts a title, and maybe a button, on the bar while the screen is in front. */
 export function ScreenHeading({ title, icon, label, onPress }: { title: string; icon?: IconName; label?: string; onPress?: () => void }) {
   const preview = useIsPreview();
@@ -78,13 +88,12 @@ export function TopBar() {
   // The counter of a favourite leads nowhere else: the tab, just below, is the way back.
   const { favourite } = useGlobalSearchParams<{ favourite?: string }>();
   const heading = useSyncExternalStore(subscribe, get, get);
-  const coming = useSyncExternalStore(subscribe, getTabsComing, getTabsComing);
+  const { onTab } = useTab();
   const pending = useUnseenNotices().unseen.length > 0;
   const arrived = TABS.some(({ href }) => href === path);
   useEffect(() => {
     if (arrived) setTabsComing(false);
   }, [arrived]);
-  const onTab = arrived || coming;
   const name = TITLES.find(([start]) => path.startsWith(start))?.[1];
   const title = heading?.title ?? (name ? (t[name] as string) : 'Bus Girona');
 
@@ -96,9 +105,8 @@ export function TopBar() {
       <View style={[styles.bar, { paddingLeft: onTab || favourite ? Spacing.lg : Spacing.xs }]}>
         {onTab ? (
           <>
-            <Txt size="title" weight="semibold" style={styles.title} accessibilityRole="header">
-              Bus Girona
-            </Txt>
+            {/* The place of the bus (`TravellingBus`), which is the title for whoever sees it. */}
+            <View style={styles.logo} accessible accessibilityRole="header" accessibilityLabel="Bus Girona" />
             <IconButton name="notice" label={pending ? t.noticesPending : t.notices} badge={pending} onPress={() => router.push('/incidencies')} />
             <IconButton name="settings" label={t.settings} onPress={() => router.push('/configuracio')} />
           </>
@@ -128,5 +136,6 @@ export function TopBar() {
 const styles = StyleSheet.create({
   bar: { height: TOP_HEIGHT, flexDirection: 'row', alignItems: 'center', paddingRight: Spacing.sm, width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' },
   title: { flex: 1 },
+  logo: { flex: 1, alignSelf: 'stretch' },
   backWord: { minHeight: 44, justifyContent: 'center', paddingRight: Spacing.md },
 });

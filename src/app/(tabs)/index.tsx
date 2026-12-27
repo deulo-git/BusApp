@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Fragment } from 'react';
 import { View } from 'react-native';
+import { useAnimatedScrollHandler } from 'react-native-reanimated';
 
 import { Button } from '@/components/button';
 import { Empty } from '@/components/empty';
@@ -10,6 +11,7 @@ import { JourneyRow } from '@/components/journey-row';
 import { Page } from '@/components/screen';
 import { TabSwipe } from '@/components/tab-swipe';
 import { Txt } from '@/components/text';
+import { streetScroll } from '@/components/travelling-bus';
 import { network, places } from '@/data';
 import { useI18n } from '@/i18n';
 import { useFavorites, useJourneys } from '@/lib/favorites';
@@ -21,6 +23,9 @@ import { useNow } from '@/lib/use-now';
 export default function Favourites() {
   const { t } = useI18n();
   const now = useNow();
+  const onScroll = useAnimatedScrollHandler((e) => {
+    streetScroll.set(e.contentOffset.y);
+  });
   const { buses, loaded: busesLoaded } = useFavorites();
   const { journeys, loaded: journeysLoaded } = useJourneys();
 
@@ -40,7 +45,7 @@ export default function Favourites() {
 
   return (
     <TabSwipe tab="/">
-      <Page>
+      <Page onScroll={onScroll}>
         <HomeNotices now={now} />
         {!busesLoaded || !journeysLoaded ? null : rows.length === 0 ? (
           <Empty title={t.favouritesEmpty} action={add} />

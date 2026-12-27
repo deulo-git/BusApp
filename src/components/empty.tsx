@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useEffect, useState } from 'react';
+import { type LayoutRectangle, StyleSheet, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import { Motion } from '@/constants/motion';
@@ -8,22 +9,24 @@ import { Spacing } from '@/constants/theme';
 import { Button } from './button';
 import type { IconName } from './icon';
 import { Txt } from './text';
+import { setStreet } from './travelling-bus';
 
-/** Two layers of the same drawing, by scripts/bus-loop/scene.js. */
+/** By scripts/bus-loop/scene.js. */
 const STREET = require('../../assets/images/bus-street.webp');
-const BUS = require('../../assets/images/bus-drive.webp');
 const WIDTH = 420;
 
+/** The street alone: the bus on it is the one that also goes on the top bar. */
 function Scene() {
   const still = useReducedMotion();
-  const width = Math.min(useWindowDimensions().width - Spacing.lg * 2, WIDTH);
+  const [box, setBox] = useState<LayoutRectangle | null>(null);
+  useEffect(() => {
+    setStreet(box);
+    return () => setStreet(null);
+  }, [box]);
   return (
-    <View style={styles.scene} aria-hidden>
+    <View style={styles.scene} aria-hidden onLayout={(e) => setBox(e.nativeEvent.layout)}>
       <Animated.View entering={Motion.streetIn} style={StyleSheet.absoluteFill}>
         <Image source={STREET} autoplay={!still} contentFit="contain" style={styles.layer} accessible={false} />
-      </Animated.View>
-      <Animated.View entering={still ? undefined : Motion.driveIn(width)} style={StyleSheet.absoluteFill}>
-        <Image source={BUS} autoplay={!still} contentFit="contain" style={styles.layer} accessible={false} />
       </Animated.View>
     </View>
   );

@@ -15,6 +15,7 @@ import { BottomBar } from '@/components/bottom-bar';
 import { RideBanner } from '@/components/ride-banner';
 import { ToastHost } from '@/components/toast-host';
 import { TopBar, setTabsComing } from '@/components/top-bar';
+import { TravellingBus } from '@/components/travelling-bus';
 import { Motion } from '@/constants/motion';
 import { useTheme, useThemeName } from '@/constants/theme';
 import { useI18n } from '@/i18n';
@@ -86,6 +87,7 @@ export default function RootLayout() {
               </Stack>
             </SafeAreaInsetsContext.Provider>
           </View>
+          <TravellingBus />
           <BottomBar />
           <ToastHost />
           <RideBanner />
