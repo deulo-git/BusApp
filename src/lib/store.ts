@@ -1,6 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
+/** One for each store, done once its saved value has been read. */
+export const storesReady: Promise<void>[] = [];
+
 /** A value kept on the device and shared by every screen that uses it. `update` adapts what older versions saved. */
 export function createStore<T>(key: string, initial: T, update: (saved: T) => T = (saved) => saved) {
   let value = initial;
@@ -9,7 +12,7 @@ export function createStore<T>(key: string, initial: T, update: (saved: T) => T 
   const listeners = new Set<() => void>();
   const emit = () => listeners.forEach((listener) => listener());
 
-  AsyncStorage.getItem(key)
+  const ready = AsyncStorage.getItem(key)
     .then((saved) => {
       if (!saved || touched) return;
       const parsed = JSON.parse(saved) as T;
@@ -23,6 +26,7 @@ export function createStore<T>(key: string, initial: T, update: (saved: T) => T 
       loaded = true;
       emit();
     });
+  storesReady.push(ready);
 
   const get = () => value;
   const set = (next: T) => {
@@ -41,6 +45,7 @@ export function createStore<T>(key: string, initial: T, update: (saved: T) => T 
   };
   const isLoaded = () => loaded;
   return {
+    ready,
     get,
     set,
     use: () => useSyncExternalStore(subscribe, get, get),

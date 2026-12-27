@@ -3,6 +3,7 @@ import { AppState, Platform } from 'react-native';
 
 import { reviewedIncidents } from '@/data/service-notices';
 
+import { isOffline, useOffline } from './connection';
 import { createStore } from './store';
 import { type Incident, freshIncidents, parseIncidents } from './tmg-incidents';
 
@@ -22,9 +23,20 @@ const setCheck = (next: Check) => {
   listeners.forEach((listener) => listener());
 };
 
-export async function refreshNotices() {
+let running: Promise<void> | null = null;
+/** Whoever asks while it is looking waits for the same answer. */
+export function refreshNotices(): Promise<void> {
+  running ??= look().finally(() => {
+    running = null;
+  });
+  return running;
+}
+
+async function look() {
+  await store.ready;
   // Browsers do not let a page read another website. The web is only for previews.
-  if (Platform.OS === 'web' || check === 'checking' || Date.now() - store.get().checkedAt < FRESH_MS) return;
+  if (Platform.OS === 'web' || Date.now() - store.get().checkedAt < FRESH_MS) return;
+  if (isOffline()) return setCheck('failed');
   setCheck('checking');
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
@@ -40,17 +52,17 @@ export async function refreshNotices() {
   }
 }
 
-/** Looks for incidents when the app opens and every time it comes back. */
+/** Looks for incidents when the app opens, every time it comes back and when the connection does. */
 export function useNoticeRefresh() {
-  const loaded = store.useLoaded();
+  const offline = useOffline();
   useEffect(() => {
-    if (!loaded) return;
+    if (offline) return;
     refreshNotices();
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') refreshNotices();
     });
     return () => sub.remove();
-  }, [loaded]);
+  }, [offline]);
 }
 
 const subscribe = (listener: () => void) => {

@@ -11,6 +11,7 @@ import { useUnseenNotices } from '@/lib/seen-notices';
 import { IconButton } from './button';
 import { TABS } from './bottom-bar';
 import type { IconName } from './icon';
+import { OfflineButton } from './offline-button';
 import { Txt } from './text';
 
 /** Without the space for the system bar over it. */
@@ -113,6 +114,7 @@ export function TopBar() {
                 <Pressable style={styles.home} onPress={() => router.dismissTo('/' as Href)} accessibilityRole="button" accessibilityLabel={`Bus Girona. ${t.favourites}`} />
               )}
             </View>
+            <OfflineButton />
             <IconButton name="notice" label={pending ? t.noticesPending : t.notices} badge={pending} onPress={() => router.push('/incidencies')} />
             <IconButton name="settings" label={t.settings} onPress={() => router.push('/configuracio')} />
           </>

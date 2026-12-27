@@ -35,6 +35,3 @@ export function formatDistance(meters: number, decimalSeparator = ','): string {
   if (meters < 1000) return `${Math.round(meters / 10) * 10} m`;
   return `${(meters / 1000).toFixed(1).replace('.', decimalSeparator)} km`;
 }
-
-/** Photos of the street at that point, in Google Maps. It needs no key, but it does need a connection. */
-export const streetViewUrl = ({ lat, lon }: { lat: number; lon: number }) => `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lon}`;

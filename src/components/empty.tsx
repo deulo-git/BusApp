@@ -4,6 +4,7 @@ import { type LayoutRectangle, StyleSheet, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import { Motion } from '@/constants/motion';
+import { BUS_STREET } from '@/constants/pictures';
 import { Spacing } from '@/constants/theme';
 import { useI18n } from '@/i18n';
 import { welcomePhrase } from '@/i18n/welcome';
@@ -14,8 +15,6 @@ import type { IconName } from './icon';
 import { setStreet } from './travelling-bus';
 import { Typed } from './typed';
 
-/** By scripts/bus-loop/scene.js. */
-const STREET = require('../../assets/images/bus-street.webp');
 const WIDTH = 420;
 
 /** The street alone: the bus on it is the one that also goes on the top bar. */
@@ -31,7 +30,7 @@ function Scene() {
     <View style={styles.scene} aria-hidden onLayout={(e) => setBox(e.nativeEvent.layout)}>
       {opened ? (
         <Animated.View entering={Motion.streetIn} style={StyleSheet.absoluteFill}>
-          <Image source={STREET} autoplay={!still} contentFit="contain" style={styles.layer} accessible={false} />
+          <Image source={BUS_STREET} autoplay={!still} contentFit="contain" style={styles.layer} accessible={false} />
         </Animated.View>
       ) : null}
     </View>

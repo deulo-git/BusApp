@@ -54,8 +54,16 @@ export function directionsForDay(network: Network, routeId: string, date: Date):
     .map(({ headsign, main, hasVariants, origins }) => ({ headsign, main, hasVariants, origins }));
 }
 
+type StopLine = { route: Route; headsigns: string[] };
+/** Worked out once: long lists ask for every stop. */
+const known = new WeakMap<Network, Map<string, StopLine[]>>();
+
 /** Lines that can be boarded at a stop and where they go, to tell apart stops with the same name. */
-export function linesFromStop(network: Network, stopId: string): { route: Route; headsigns: string[] }[] {
+export function linesFromStop(network: Network, stopId: string): StopLine[] {
+  const stops = known.get(network) ?? new Map<string, StopLine[]>();
+  known.set(network, stops);
+  const before = stops.get(stopId);
+  if (before) return before;
   const headsigns = new Map<string, Set<string>>();
   for (const pattern of network.patterns) {
     if (!pattern.stopIds.slice(0, -1).includes(stopId)) continue;
@@ -63,7 +71,9 @@ export function linesFromStop(network: Network, stopId: string): { route: Route;
     set.add(pattern.headsign);
     headsigns.set(pattern.routeId, set);
   }
-  return network.routes
+  const lines = network.routes
     .filter((route) => headsigns.has(route.id))
     .map((route) => ({ route, headsigns: [...headsigns.get(route.id)!] }));
+  stops.set(stopId, lines);
+  return lines;
 }

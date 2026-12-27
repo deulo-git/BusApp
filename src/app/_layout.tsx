@@ -19,6 +19,7 @@ import { TravellingBus } from '@/components/travelling-bus';
 import { Motion } from '@/constants/motion';
 import { useTheme, useThemeName } from '@/constants/theme';
 import { useI18n } from '@/i18n';
+import { useConnectionWatch } from '@/lib/connection';
 import { useNoticeRefresh } from '@/lib/live-notices';
 import { useSettings, useSettingsLoaded } from '@/lib/settings';
 
@@ -42,6 +43,7 @@ export default function RootLayout() {
   const [loaded, error] = useFonts({ IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold });
   const settingsLoaded = useSettingsLoaded();
   const insets = useSafeAreaInsets();
+  useConnectionWatch();
   useNoticeRefresh();
   useEffect(() => {
     if (Platform.OS === 'web') document.documentElement.lang = language;

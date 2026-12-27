@@ -299,7 +299,7 @@ export function JourneyFinder({ start, end, tab = false }: { /** Keys of places 
           {t.changeStops}
         </Txt>
       </Pressable>
-      <JourneyEnds from={from} to={to} ride={rides[0]} onSwap={swap} />
+      <JourneyEnds from={from} to={to} onSwap={swap} />
       {wide ? null : routeMap(styles.route)}
       <Txt size="heading" weight="semibold" style={styles.section} accessibilityRole="header">
         {t.directBuses}

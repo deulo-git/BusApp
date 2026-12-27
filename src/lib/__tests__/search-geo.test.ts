@@ -1,4 +1,4 @@
-import { distanceMeters, formatDistance, nearestStops, streetViewUrl } from '../geo';
+import { distanceMeters, formatDistance, nearestStops } from '../geo';
 import { matches, normalize } from '../search';
 import { fixtureNetwork as network } from './fixture';
 
@@ -41,9 +41,5 @@ describe('geo', () => {
   it('formats distances in Catalan', () => {
     expect(formatDistance(123)).toBe('120 m');
     expect(formatDistance(1234)).toBe('1,2 km');
-  });
-
-  it('links to the photos of the street at a stop', () => {
-    expect(streetViewUrl({ lat: 41.9792, lon: 2.8171 })).toBe('https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=41.9792,2.8171');
   });
 });

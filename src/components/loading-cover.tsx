@@ -1,38 +1,52 @@
-import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
-import Animated, { type SharedValue, interpolate, useAnimatedStyle } from 'react-native-reanimated';
+import { useEffect } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, { Easing, type SharedValue, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { Fonts, useTheme } from '@/constants/theme';
+import { Spacing, useTheme } from '@/constants/theme';
 import { useI18n } from '@/i18n';
+import { useStartup } from '@/lib/startup';
 
 import { Txt } from './text';
 
-const DOTS = 3;
+const WIDTH = 220;
+/** What the bar takes to reach a new point. */
+export const FILL_MS = 350;
 
-/** What is under the bus while the app opens. It clears as `gone` goes from 0 to 1; touching it saves the wait. */
+/** What is under the bus while the app gets ready, and how much is done. It clears as `gone` goes from 0 to 1; touching it saves the wait. */
 export function LoadingCover({ gone, textTop, onSkip }: { gone: SharedValue<number>; textTop: number; onSkip: () => void }) {
   const theme = useTheme();
   const { t } = useI18n();
-  const [dots, setDots] = useState(0);
+  const { done, step } = useStartup();
+  const percent = Math.round(done * 100);
+  const filled = useSharedValue(0);
   useEffect(() => {
-    const timer = setInterval(() => setDots((n) => (n + 1) % (DOTS + 1)), 300);
-    return () => clearInterval(timer);
-  }, []);
+    filled.set(withTiming(done, { duration: FILL_MS, easing: Easing.out(Easing.cubic) }));
+  }, [done, filled]);
   const cover = useAnimatedStyle(() => ({ opacity: interpolate(gone.get(), [0, 0.7], [1, 0], 'clamp') }));
   // Before what is under it shows through.
-  const word = useAnimatedStyle(() => ({ opacity: interpolate(gone.get(), [0, 0.08], [1, 0], 'clamp') }));
+  const status = useAnimatedStyle(() => ({ opacity: interpolate(gone.get(), [0, 0.08], [1, 0], 'clamp') }));
+  // Moved and not stretched, to keep its round end.
+  const bar = useAnimatedStyle(() => ({ transform: [{ translateX: (filled.get() - 1) * WIDTH }] }));
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: theme.background }, cover]}>
-      <Pressable onPress={onSkip} accessibilityRole="progressbar" accessibilityLabel={t.loading} style={StyleSheet.absoluteFill}>
-        <Animated.View style={[styles.text, { top: textTop }, word]}>
-          <Txt muted style={styles.mono}>
-            {t.loading}
-            {'.'.repeat(dots)}
-            {/* Their place is kept: the word does not move. */}
-            <Txt color="transparent" style={styles.mono}>
-              {'.'.repeat(DOTS - dots)}
+      <Pressable
+        onPress={onSkip}
+        accessibilityRole="progressbar"
+        accessibilityLabel={t.loading}
+        accessibilityValue={{ min: 0, max: 100, now: percent }}
+        style={StyleSheet.absoluteFill}>
+        <Animated.View style={[styles.status, { top: textTop }, status]}>
+          <View style={[styles.track, { backgroundColor: theme.border }]}>
+            <Animated.View style={[styles.bar, { backgroundColor: theme.accent }, bar]} />
+          </View>
+          <View style={styles.words}>
+            <Txt size="small" muted numberOfLines={1} style={styles.step}>
+              {step ? t.startup[step] : t.startup.ready}
             </Txt>
-          </Txt>
+            <Txt size="small" weight="medium" style={styles.percent}>
+              {`${percent} %`}
+            </Txt>
+          </View>
         </Animated.View>
       </Pressable>
     </Animated.View>
@@ -40,6 +54,10 @@ export function LoadingCover({ gone, textTop, onSkip }: { gone: SharedValue<numb
 }
 
 const styles = StyleSheet.create({
-  text: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-  mono: { fontFamily: Fonts.mono },
+  status: { position: 'absolute', width: WIDTH, alignSelf: 'center', gap: Spacing.md },
+  track: { height: 3, borderRadius: 1.5, overflow: 'hidden' },
+  bar: { width: WIDTH, height: 3, borderRadius: 1.5 },
+  words: { flexDirection: 'row', gap: Spacing.sm },
+  step: { flex: 1 },
+  percent: { fontVariant: ['tabular-nums'] },
 });

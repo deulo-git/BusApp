@@ -50,7 +50,7 @@ export default function JourneyScreen() {
         onSave={(value) => rename({ from: params.from, to: params.to }, value)}
         onClose={() => setNaming(false)}
       />
-      <JourneyEnds from={from} to={to} ride={rides[0]} onSwap={() => setBack(!back)} />
+      <JourneyEnds from={from} to={to} onSwap={() => setBack(!back)} />
       <RideMap style={styles.map} from={from} to={to} ride={rides[0]} />
       <View>
         <Txt size="heading" weight="semibold">

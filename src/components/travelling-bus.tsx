@@ -5,18 +5,18 @@ import Animated, { Easing, interpolate, makeMutable, useAnimatedStyle, useDerive
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROAD_SLOPE } from '@/constants/motion';
+import { BUS, BUS_TURN } from '@/constants/pictures';
 import { MAX_WIDTH, Spacing, useTheme } from '@/constants/theme';
 import { useFavorites, useJourneys } from '@/lib/favorites';
 import { endOpening, useOpened } from '@/lib/opening';
+import { startUp, useStartup } from '@/lib/startup';
 
-import { LoadingCover } from './loading-cover';
+import { FILL_MS, LoadingCover } from './loading-cover';
 import { TOP_HEIGHT, useTab } from './top-bar';
 
-/** By scripts/bus-loop/scene.js, with the bus where the street expects it. */
-const BUS = require('../../assets/images/bus-drive.webp');
+/** The drawing has the bus where the street expects it. */
 const PICTURE = { width: 620, height: 400 };
-/** The same bus turning to its front, a drawing after another in rows, each cut to this part of the picture. */
-const TURN = require('../../assets/images/bus-turn.webp');
+/** Turning, a drawing after another in rows, each cut to this part of the picture. */
 const CUT = { left: 132, top: 100, width: 312, height: 200 };
 const DRAWINGS = 16;
 const ROW = 4;
@@ -26,7 +26,8 @@ const FACE_HEIGHT = 32;
 const CIRCLE = 46;
 /** While the app opens, it drives in from the left to the middle of the screen, and from there goes to its place. */
 const arrival = { duration: 1000, easing: Easing.out(Easing.cubic) };
-const LOADING_MS = 2000;
+/** Even with everything ready before, the bus finishes coming in. */
+const ARRIVAL_MS = 1200;
 const LOADING_WIDTH = 420;
 const departure = { duration: 650, easing: Easing.bezier(0.4, 0, 0.1, 1) };
 const flight = { duration: 520, easing: Easing.bezier(0.3, 0, 0.1, 1) };
@@ -78,7 +79,9 @@ export function TravellingBus() {
           ? 'waiting'
           : 'bar';
   const opened = useOpened();
-  /** The loading screen has been there for long enough. */
+  const prepared = useStartup().step === null;
+  const since = useRef(0);
+  /** Everything is ready, or the rider did not want to wait. */
   const [waited, setWaited] = useState(false);
   const [covered, setCovered] = useState(true);
   /** Opened with its place still unknown, or on a screen without it: until then there is nothing to draw. */
@@ -100,9 +103,15 @@ export function TravellingBus() {
     if (opened) return;
     opacity.set(withTiming(1, { duration: 200 }));
     arrived.set(withDelay(100, withTiming(1, arrival)));
-    const timer = setTimeout(() => setWaited(true), LOADING_MS);
-    return () => clearTimeout(timer);
+    since.current = Date.now();
+    startUp();
   }, [opened, opacity, arrived]);
+  useEffect(() => {
+    if (!prepared) return;
+    // The bar is seen full before it goes.
+    const timer = setTimeout(() => setWaited(true), Math.max(FILL_MS + 100, ARRIVAL_MS - (Date.now() - since.current)));
+    return () => clearTimeout(timer);
+  }, [prepared]);
   // Opened from a link to another screen, there is nothing to wait for.
   const ready = place === 'away' || (waited && place !== 'waiting');
   useEffect(() => {
@@ -190,7 +199,7 @@ export function TravellingBus() {
           </Animated.View>
           <Animated.View style={[styles.cut, cut]}>
             <Animated.View style={drawing}>
-              <Image source={TURN} contentFit="fill" style={styles.fill} accessible={false} />
+              <Image source={BUS_TURN} contentFit="fill" style={styles.fill} accessible={false} />
             </Animated.View>
           </Animated.View>
         </Animated.View>
