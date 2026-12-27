@@ -1,5 +1,5 @@
 import { type Href, router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
@@ -51,7 +51,6 @@ export default function StopScreen() {
   const { observations } = useObservations();
   const { nameOf, nicknameOf, officialUnder, rename } = useStopNames();
   const [naming, setNaming] = useState(startNaming === '1');
-  const toggleNaming = useCallback(() => setNaming((open) => !open), []);
   const stop = getStop(id);
 
   if (!stop) {
@@ -100,12 +99,8 @@ export default function StopScreen() {
 
   return (
     <Page>
-      <ScreenHeading
-        title={saving ? t.addStop : nameOf(stop.name)}
-        icon={saving ? undefined : 'edit'}
-        label={nicknameOf(stop.name) ? t.changeNickname : t.addNickname}
-        onPress={toggleNaming}
-      />
+      {/* The name is on the page itself, with the button to change it. */}
+      <ScreenHeading title={saving ? t.addStop : t.back} />
       {naming ? (
         <Animated.View entering={Motion.contentIn}>
           <NicknameForm
@@ -128,7 +123,9 @@ export default function StopScreen() {
               {t.boardHere}
             </Txt>
           ) : null}
-          <Txt weight="semibold">{t.stopNamed(nameOf(stop.name))}</Txt>
+          <Txt weight="semibold" accessibilityRole="header">
+            {t.stopNamed(nameOf(stop.name))}
+          </Txt>
           {officialUnder(stop.name) ? (
             <Txt size="small" muted>
               {stop.name}
@@ -136,6 +133,7 @@ export default function StopScreen() {
           ) : null}
           {meters !== null ? <Txt weight="medium">{t.away(farText(meters, language, t))}</Txt> : null}
         </View>
+        {saving ? null : <IconButton name="edit" label={nicknameOf(stop.name) ? t.changeNickname : t.addNickname} onPress={() => setNaming(!naming)} />}
       </View>
       <View>
         <Txt size="heading" weight="semibold" accessibilityRole="header">

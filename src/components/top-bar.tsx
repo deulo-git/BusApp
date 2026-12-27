@@ -1,6 +1,6 @@
 import { type Href, router, useFocusEffect, useGlobalSearchParams, useIsPreview, usePathname } from 'expo-router';
 import { useCallback, useSyncExternalStore } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MAX_WIDTH, Spacing, useTheme } from '@/constants/theme';
@@ -78,6 +78,9 @@ export function TopBar() {
   const name = TITLES.find(([start]) => path.startsWith(start))?.[1];
   const title = heading?.title ?? (name ? (t[name] as string) : 'Bus Girona');
 
+  // Opened from a link there is no screen to go back to.
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/' as Href));
+
   return (
     <View style={{ paddingTop: top, paddingLeft: left, paddingRight: right, backgroundColor: theme.background }}>
       <View style={[styles.bar, { paddingLeft: onTab || favourite ? Spacing.lg : Spacing.xs }]}>
@@ -91,13 +94,19 @@ export function TopBar() {
           </>
         ) : (
           <>
-            {favourite ? null : (
-              // Opened from a link there is no screen to go back to.
-              <IconButton name="back" label={t.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))} />
+            {favourite ? null : <IconButton name="back" label={t.back} onPress={goBack} />}
+            {title === t.back ? (
+              // The word is part of the arrow, which already says it to screen readers.
+              <Pressable onPress={goBack} accessible={false} tabIndex={-1} aria-hidden style={styles.backWord}>
+                <Txt size="heading" weight="semibold">
+                  {title}
+                </Txt>
+              </Pressable>
+            ) : (
+              <Txt size="heading" weight="semibold" numberOfLines={1} style={styles.title} accessibilityRole="header">
+                {title}
+              </Txt>
             )}
-            <Txt size="heading" weight="semibold" numberOfLines={1} style={styles.title} accessibilityRole="header">
-              {title}
-            </Txt>
             {heading?.action ? <IconButton name={heading.action.icon} label={heading.action.label} onPress={heading.action.onPress} /> : null}
           </>
         )}
@@ -109,4 +118,5 @@ export function TopBar() {
 const styles = StyleSheet.create({
   bar: { height: TOP_HEIGHT, flexDirection: 'row', alignItems: 'center', paddingRight: Spacing.sm, width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' },
   title: { flex: 1 },
+  backWord: { minHeight: 44, justifyContent: 'center', paddingRight: Spacing.md },
 });
