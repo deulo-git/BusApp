@@ -82,7 +82,7 @@ export default function JourneyScreen() {
         onPress={() => {
           const undo = remove({ from: params.from, to: params.to });
           feelRemoved();
-          showToast({ text: t.journeyRemoved, undo, brief: true });
+          showToast({ text: t.journeyRemoved, icon: 'trash', undo, brief: true });
           if (router.canGoBack()) router.back();
           else router.replace('/' as Href);
         }}

@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from 'react';
 
+import type { IconName } from '@/components/icon';
+
 /** A short message at the bottom, with a way back when there is one. */
-export type Toast = { text: string; undo?: () => void; /** Few words: less time, and less still when something was taken out. */ brief?: boolean };
+export type Toast = { text: string; icon: IconName; undo?: () => void; /** Few words: less time, and less still when something was taken out. */ brief?: boolean };
 
 /** Long enough to read it and reach the button. */
 const SHOWN_MS = 6000;

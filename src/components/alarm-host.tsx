@@ -63,7 +63,7 @@ export function AlarmHost({ children }: { children: ReactNode }) {
         if (settings.alarmSound) {
           setRinging(alarm);
           AccessibilityInfo.announceForAccessibility(text);
-        } else showToast({ text }); // Without sound, nothing else would tell.
+        } else showToast({ text, icon: 'bellOn' }); // Without sound, nothing else would tell.
       }
     };
     const timer = setInterval(check, 1000);

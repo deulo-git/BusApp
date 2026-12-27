@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ import { feelDone } from '@/lib/haptics';
 import { type Toast, hideToast, holdToast, releaseToast, useToast } from '@/lib/toast';
 
 import { BAR_HEIGHT } from './bottom-bar';
+import { Icon } from './icon';
 import { Txt } from './text';
 
 /** How far, in points, or how fast, in points per second, to put it away. */
@@ -60,12 +61,15 @@ function Message({ toast }: { toast: Toast }) {
     },
   });
   const dragged = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }] }));
-  const { text, undo } = toast;
+  const { text, icon, undo } = toast;
   return (
     <Animated.View entering={Motion.toastIn} exiting={Motion.toastOut} style={[styles.place, { bottom: bottom + BAR_HEIGHT + Spacing.sm }]}>
       <GestureDetector gesture={pan}>
-        <Animated.View style={[styles.box, { backgroundColor: theme.text }, dragged]}>
-          <Txt color={theme.background} style={styles.text}>
+        <Animated.View style={[styles.box, { backgroundColor: theme.card, borderColor: theme.border }, dragged]}>
+          <View style={[styles.icon, { backgroundColor: theme.tint }]}>
+            <Icon name={icon} size={18} color={theme.accent} />
+          </View>
+          <Txt weight="medium" style={styles.text}>
             {text}
           </Txt>
           {undo ? (
@@ -77,8 +81,8 @@ function Message({ toast }: { toast: Toast }) {
                 undo();
                 feelDone();
               }}
-              style={({ pressed }) => [styles.undo, { opacity: pressed ? 0.6 : 1 }]}>
-              <Txt weight="semibold" color={theme.background} style={styles.underline}>
+              style={({ pressed }) => [styles.undo, { backgroundColor: theme.tint, opacity: pressed ? 0.6 : 1 }]}>
+              <Txt weight="semibold" color={theme.accent}>
                 {t.undo}
               </Txt>
             </Pressable>
@@ -90,9 +94,10 @@ function Message({ toast }: { toast: Toast }) {
 }
 
 const styles = StyleSheet.create({
-  place: { position: 'absolute', left: Spacing.md, right: Spacing.md, maxWidth: 520, marginHorizontal: 'auto' },
-  box: { minHeight: 56, borderRadius: 12, paddingLeft: Spacing.md, flexDirection: 'row', alignItems: 'center' },
-  text: { flex: 1, paddingVertical: Spacing.sm },
-  undo: { minHeight: 56, justifyContent: 'center', paddingHorizontal: Spacing.md },
-  underline: { textDecorationLine: 'underline' },
+  place: { position: 'absolute', left: Spacing.lg, right: Spacing.lg, maxWidth: 520, marginHorizontal: 'auto' },
+  // The shadow tells it from the cards of the page behind.
+  box: { minHeight: 60, borderRadius: 14, borderWidth: 1, padding: Spacing.sm, gap: Spacing.sm, flexDirection: 'row', alignItems: 'center', boxShadow: '0 4px 16px rgba(0,0,0,0.14)' },
+  icon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  text: { flex: 1 },
+  undo: { minHeight: 44, borderRadius: 10, justifyContent: 'center', paddingHorizontal: Spacing.md },
 });

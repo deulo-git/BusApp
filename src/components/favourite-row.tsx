@@ -30,7 +30,7 @@ export function FavouriteRow({ index, bus, times, now }: { index: number; bus: B
   const removeIt = () => {
     const undo = remove(bus);
     feelRemoved();
-    showToast({ text: t.favouriteRemoved, undo, brief: true });
+    showToast({ text: t.favouriteRemoved, icon: 'trash', undo, brief: true });
   };
 
   const rename = {

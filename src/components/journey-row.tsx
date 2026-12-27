@@ -33,7 +33,7 @@ export function JourneyRow({ index, journey, from, to, rides, now }: Props) {
   const removeIt = () => {
     const undo = remove(journey);
     feelRemoved();
-    showToast({ text: t.journeyRemoved, undo, brief: true });
+    showToast({ text: t.journeyRemoved, icon: 'trash', undo, brief: true });
   };
 
   const rename = {

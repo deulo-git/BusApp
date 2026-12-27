@@ -12,12 +12,12 @@ export function useAlarmAction(departures: Departure[], now: Date) {
   const onPress = async () => {
     if (alarm) {
       clear(alarm);
-      return showToast({ text: t.alarmRemoved });
+      return showToast({ text: t.alarmRemoved, icon: 'bell' });
     }
     const done = await set();
-    if (!done) return showToast({ text: t.noBuses });
+    if (!done) return showToast({ text: t.noBuses, icon: 'bus' });
     const text = t.alarmAt(clockOf(new Date(ringsAt(done.alarm))), clockOf(new Date(done.alarm.departs)));
-    showToast({ text: done.closedToo ? text : `${text}. ${t.alarmOnlyOpen}`, undo: () => clear(done.alarm) });
+    showToast({ text: done.closedToo ? text : `${text}. ${t.alarmOnlyOpen}`, icon: 'bellOn', undo: () => clear(done.alarm) });
   };
   const action = { label: alarm ? t.cancelAlarm : t.setAlarm, icon: alarm ? 'bellOn' : 'bell', onPress } as const;
   return {
