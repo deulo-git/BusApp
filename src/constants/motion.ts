@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import { Easing, FadeIn, FadeInDown, FadeInUp, FadeOut, FadeOutUp, LinearTransition, ZoomIn } from 'react-native-reanimated';
+import { Easing, FadeIn, FadeInDown, FadeInUp, FadeOut, FadeOutDown, FadeOutUp, LinearTransition, ZoomIn } from 'react-native-reanimated';
 
 /** How much the road goes down for what it goes right: see scripts/bus-loop/scene.js. */
 export const ROAD_SLOPE = 0.267;
@@ -16,8 +16,9 @@ export const Motion = {
   /** A message comes down from the top edge and goes back. */
   bannerIn: FadeInUp.duration(240),
   bannerOut: FadeOutUp.duration(180),
-  /** From the bottom bar up. */
+  /** From the bottom bar up, and away the same way back. */
   toastIn: FadeInDown.duration(200),
+  toastOut: FadeOutDown.duration(200),
   /** The rest of a list closes the gap, or changes places. */
   move: LinearTransition.duration(200),
   contentIn: FadeIn.duration(200),

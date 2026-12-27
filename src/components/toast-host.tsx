@@ -62,7 +62,7 @@ function Message({ toast }: { toast: Toast }) {
   const dragged = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }] }));
   const { text, undo } = toast;
   return (
-    <Animated.View entering={Motion.toastIn} exiting={Motion.shadeOut} style={[styles.place, { bottom: bottom + BAR_HEIGHT + Spacing.sm }]}>
+    <Animated.View entering={Motion.toastIn} exiting={Motion.toastOut} style={[styles.place, { bottom: bottom + BAR_HEIGHT + Spacing.sm }]}>
       <GestureDetector gesture={pan}>
         <Animated.View style={[styles.box, { backgroundColor: theme.text }, dragged]}>
           <Txt color={theme.background} style={styles.text}>
