@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useRef } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler } from 'react-native-reanimated';
 
 import { Arrival } from '@/components/arrival';
@@ -11,7 +11,7 @@ import { HomeNotices } from '@/components/home-notices';
 import { JourneyRow } from '@/components/journey-row';
 import { Page } from '@/components/screen';
 import { TabSwipe } from '@/components/tab-swipe';
-import { Txt } from '@/components/text';
+import { Ticker } from '@/components/ticker';
 import { streetScroll } from '@/components/travelling-bus';
 import { network, places } from '@/data';
 import { useI18n } from '@/i18n';
@@ -49,27 +49,29 @@ export default function Favourites() {
   const add = { label: t.addFavourite, icon: 'add', onPress: () => router.navigate('/cerca') } as const;
 
   return (
-    <TabSwipe tab="/">
-      <Page onScroll={onScroll} scroller={scroller}>
-        <HomeNotices now={now} />
-        {!busesLoaded || !journeysLoaded ? null : rows.length === 0 ? (
-          <Empty title={t.favouritesEmpty} action={add} />
-        ) : (
-          <>
-            <View>
-              {rows.map(({ key, row }, index) => (
-                <Arrival key={key} id={key} onPlace={(y) => scroller.current?.scrollTo({ y: Math.max(0, y - ABOVE_NEW), animated: false })}>
-                  {row(index)}
-                </Arrival>
-              ))}
-            </View>
-            <Button {...add} />
-          </>
-        )}
-        <Txt size="small" muted>
-          {t.scheduled}
-        </Txt>
-      </Page>
-    </TabSwipe>
+    <View style={styles.fill}>
+      <TabSwipe tab="/">
+        <Page onScroll={onScroll} scroller={scroller}>
+          <HomeNotices now={now} />
+          {!busesLoaded || !journeysLoaded ? null : rows.length === 0 ? (
+            <Empty title={t.favouritesEmpty} action={add} />
+          ) : (
+            <>
+              <View>
+                {rows.map(({ key, row }, index) => (
+                  <Arrival key={key} id={key} onPlace={(y) => scroller.current?.scrollTo({ y: Math.max(0, y - ABOVE_NEW), animated: false })}>
+                    {row(index)}
+                  </Arrival>
+                ))}
+              </View>
+              <Button {...add} />
+            </>
+          )}
+        </Page>
+      </TabSwipe>
+      <Ticker>{t.scheduled}</Ticker>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({ fill: { flex: 1 } });

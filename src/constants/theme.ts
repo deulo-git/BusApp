@@ -1,4 +1,4 @@
-import { useColorScheme } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 
 import { useSettings } from '@/lib/settings';
 
@@ -87,6 +87,8 @@ export const Fonts = {
   regular: 'IBMPlexSans_400Regular',
   medium: 'IBMPlexSans_500Medium',
   semibold: 'IBMPlexSans_600SemiBold',
+  /** Like a terminal, with what the system has. */
+  mono: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
 } as const;
 
 /** Wide screens (tablets) keep lines readable. */

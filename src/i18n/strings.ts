@@ -36,7 +36,7 @@ const ca = {
   favourites: 'Preferits',
   favouritesEmpty: 'Quin bus agafes cada dia?',
   favouriteAdded: (line: string, stop: string, headsign: string) => `Parada desada: ${line} des de ${stop} cap a ${headsign}`,
-  addFavourite: 'Afegir a preferits',
+  addFavourite: 'Guardar parada',
   removeFavourite: 'Treure de preferits',
 
   journey: 'Trajecte',
@@ -205,7 +205,7 @@ const es: Strings = {
   favourites: 'Favoritos',
   favouritesEmpty: '¿Qué bus coges cada día?',
   favouriteAdded: (line, stop, headsign) => `Parada guardada: ${line} desde ${stop} hacia ${headsign}`,
-  addFavourite: 'Añadir a favoritos',
+  addFavourite: 'Guardar parada',
   removeFavourite: 'Quitar de favoritos',
 
   journey: 'Trayecto',
@@ -372,7 +372,7 @@ const en: Strings = {
   favourites: 'Favourites',
   favouritesEmpty: 'Which bus do you take every day?',
   favouriteAdded: (line, stop, headsign) => `Stop saved: ${line} from ${stop} to ${headsign}`,
-  addFavourite: 'Add to favourites',
+  addFavourite: 'Save stop',
   removeFavourite: 'Remove from favourites',
 
   journey: 'Trip',
