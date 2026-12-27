@@ -193,20 +193,24 @@ export function JourneyFinder({ start, end, tab = false }: { /** Keys of places 
           accessibilityLabel={`${label} ${place ? nameOf(place.name) : t.chooseStop}`}
           accessibilityState={{ expanded: false }}
           style={({ pressed }) => [styles.closed, { opacity: pressed ? 0.6 : 1 }]}>
-          <Txt size="small" muted>
-            {label}
-          </Txt>
-          <Txt weight={place ? 'semibold' : 'regular'} muted={!place} numberOfLines={1}>
-            {place ? nameOf(place.name) : t.chooseStop}
-          </Txt>
+          <View style={styles.fill}>
+            <Txt size="small" muted>
+              {label}
+            </Txt>
+            <Txt weight={place ? 'semibold' : 'regular'} muted={!place} numberOfLines={1}>
+              {place ? nameOf(place.name) : t.chooseStop}
+            </Txt>
+          </View>
+          {/* Part of the same button: touching the arrow opens it too. */}
+          {place ? null : (
+            <View style={styles.chevron}>
+              <Icon name="down" color={theme.textSecondary} />
+            </View>
+          )}
         </Pressable>
         {place ? (
           <IconButton name="close" label={`${t.remove}: ${nameOf(place.name)}`} color={theme.textSecondary} onPress={() => empty(which)} />
-        ) : (
-          <View style={styles.chevron}>
-            <Icon name="down" color={theme.textSecondary} />
-          </View>
-        )}
+        ) : null}
       </View>
     );
   };
@@ -424,10 +428,10 @@ const styles = StyleSheet.create({
   pin: { width: 18, height: 24 },
   track: { flex: 1, width: 2, alignSelf: 'center' },
   field: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, paddingVertical: Spacing.sm },
-  closed: { flex: 1, alignSelf: 'stretch', justifyContent: 'center' },
+  closed: { flex: 1, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   through: { pointerEvents: 'box-none' },
   untouchable: { pointerEvents: 'none' },
-  chevron: { width: 44, alignItems: 'center', pointerEvents: 'none' },
+  chevron: { width: 44, alignItems: 'center' },
   divided: { borderBottomWidth: StyleSheet.hairlineWidth },
   /** A little less than the list, which also says how far each stop is. */
   map: { flex: 0.8, marginHorizontal: Spacing.lg, marginBottom: Spacing.md, borderRadius: 16, overflow: 'hidden' },
