@@ -28,6 +28,8 @@ export type BusMapProps = {
   line?: { path: [number, number][]; color: string };
   /** Start here instead of framing every stop. `span` in degrees. */
   center?: { lat: number; lon: number; span: number };
+  /** When it changes, the map goes back to where it started. */
+  visit?: number;
   /** Stops to mark as an end of the trip instead of with a pin. */
   kindOf?: (stop: Stop) => StopKind | undefined;
   showUser?: boolean;
@@ -41,7 +43,7 @@ const IOS = Platform.OS === 'ios';
 const LAYER = { middle: 1, start: 2, end: 3 } as const;
 
 /** The only map in the app: streets, quarters, water and parks, plus the bus stops we draw. */
-export function BusMap({ stops, label, style, line, center, kindOf, showUser = false, onOpenStop, onPickStop }: BusMapProps) {
+export function BusMap({ stops, label, style, line, center, visit, kindOf, showUser = false, onOpenStop, onPickStop }: BusMapProps) {
   const { language } = useI18n();
   const { nameOf, officialUnder } = useStopNames();
   const map = useRef<MapView>(null);
@@ -66,7 +68,7 @@ export function BusMap({ stops, label, style, line, center, kindOf, showUser = f
   });
   useEffect(() => {
     if (ready.current) latestFit.current();
-  }, [key]);
+  }, [key, visit]);
 
   return (
     <MapView

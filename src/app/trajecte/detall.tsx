@@ -11,13 +11,12 @@ import { RideMap } from '@/components/ride-map';
 import { Page } from '@/components/screen';
 import { Txt } from '@/components/text';
 import { ScreenHeading } from '@/components/top-bar';
-import { Spacing } from '@/constants/theme';
 import { network, places } from '@/data';
 import { useI18n } from '@/i18n';
 import { type Journey, useJourneys } from '@/lib/favorites';
 import { feelRemoved } from '@/lib/haptics';
 import { directLines, directRides, originsFor, wayBack } from '@/lib/journeys';
-import { clockOf, steadyInterval } from '@/lib/schedule';
+import { clockOf } from '@/lib/schedule';
 import { useStopNames } from '@/lib/stop-names';
 import { showToast } from '@/lib/toast';
 import { useNow } from '@/lib/use-now';
@@ -26,7 +25,7 @@ export default function JourneyScreen() {
   const params = useLocalSearchParams<Journey & { back?: string; naming?: string }>();
   const { t } = useI18n();
   const now = useNow();
-  const { nameOf, officialUnder } = useStopNames();
+  const { nameOf } = useStopNames();
   const { remove, rename, nameOfJourney } = useJourneys();
   const name = nameOfJourney(params);
   const [naming, setNaming] = useState(params.naming === '1');
@@ -37,11 +36,10 @@ export default function JourneyScreen() {
   const { from, to } = back ? wayBack(network, places, origin, end) : { from: origin, to: end };
 
   const rides = directRides(network, from, to, now, { limit: 8 });
-  const interval = steadyInterval(rides.map((r) => r.departs));
 
   return (
     <Page>
-      <ScreenHeading title={t.journey} icon="edit" label={name ? t.changeJourneyNickname : t.addJourneyNickname} onPress={toggleNaming} />
+      <ScreenHeading title={name ?? t.upTo(nameOf(to.name))} icon="edit" label={name ? t.changeJourneyNickname : t.addJourneyNickname} onPress={toggleNaming} />
       {naming ? (
         <NicknameForm
           label={t.journeyNickname}
@@ -53,19 +51,14 @@ export default function JourneyScreen() {
           }}
         />
       ) : null}
-      <View style={styles.names}>
-        <Txt size="title" weight="semibold">
-          {name ?? t.upTo(nameOf(to.name))}
-        </Txt>
-        <Txt muted>{t.boardAt(nameOf(from.name))}</Txt>
-        {name || officialUnder(to.name) ? <Txt muted>{t.alightAt(name ? nameOf(to.name) : to.name)}</Txt> : null}
-        {interval ? <Txt muted>{t.every(interval)}</Txt> : null}
-      </View>
-      <Button label={t.swap} icon="swap" kind="outline" onPress={() => setBack(!back)} />
+      <RideMap style={styles.map} from={from} to={to} ride={rides[0]} />
       <View>
         <Txt size="heading" weight="semibold">
           {t.directBuses}
         </Txt>
+        <Txt muted>{t.fromStop(nameOf(from.name))}</Txt>
+        {/* The title says it, unless the trip has a name of its own. */}
+        {name ? <Txt muted>{t.upTo(nameOf(to.name))}</Txt> : null}
         {rides.length === 0 ? <LineBadges across routeIds={directLines(network, from, to)} /> : null}
         {rides.length === 0 ? <Txt muted>{originsFor(network, to).has(from.key) ? t.noDirect : t.noDirectLine}</Txt> : null}
         {rides.map((ride, index) => (
@@ -85,7 +78,7 @@ export default function JourneyScreen() {
       <Txt size="small" muted>
         {t.scheduled}
       </Txt>
-      <RideMap style={styles.map} from={from} to={to} ride={rides[0]} />
+      <Button label={t.swap} icon="swap" kind="outline" onPress={() => setBack(!back)} />
       <Button
         label={t.removeJourney}
         kind="outline"
@@ -102,6 +95,5 @@ export default function JourneyScreen() {
 }
 
 const styles = StyleSheet.create({
-  names: { gap: Spacing.xs },
   map: { height: 280, borderRadius: 12, overflow: 'hidden' },
 });

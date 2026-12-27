@@ -1,5 +1,6 @@
-import { SearchScreen } from '@/components/search-screen';
+import { JourneyFinder } from '@/components/journey-finder';
 
+/** The same screen as when adding a favourite, only to look. */
 export default function Search() {
-  return <SearchScreen />;
+  return <JourneyFinder tab />;
 }

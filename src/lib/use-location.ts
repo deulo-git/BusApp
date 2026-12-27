@@ -10,8 +10,8 @@ export type LocationState =
 /** An older position could be from another part of the town, and distances would be wrong. */
 const MAX_AGE_MS = 2 * 60000;
 
-/** Asks for foreground location once and returns an approximate position. */
-export function useLocation(): LocationState {
+/** Asks for foreground location and returns an approximate position. Looks again when `visit` changes. */
+export function useLocation(visit = 0): LocationState {
   const [state, setState] = useState<LocationState>({ status: 'loading' });
 
   useEffect(() => {
@@ -36,7 +36,7 @@ export function useLocation(): LocationState {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [visit]);
 
   return state;
 }

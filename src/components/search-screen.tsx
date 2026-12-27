@@ -19,11 +19,13 @@ import { PressCard } from './press-card';
 import { RowIn } from './row-in';
 import { SearchField, useTyping } from './search-field';
 import { StopRow } from './stop-row';
-import { TabSwipe } from './tab-swipe';
 import { Txt } from './text';
 import { ScreenHeading } from './top-bar';
 
 const byName = [...network.stops].sort((a, b) => a.name.localeCompare(b.name, 'ca'));
+
+/** Further than this the map does not follow the user. */
+const NEARBY_METERS = 5000;
 
 type Item = { kind: 'route'; id: string; route: Route } | { kind: 'stop'; id: string; stop: Stop };
 
@@ -38,15 +40,18 @@ export function SearchScreen({ save = false }: { save?: boolean }) {
   const [query, setQuery] = useState('');
   const { typing, onFocus, onBlur } = useTyping(query);
 
-  // Nothing typed yet: offer the stops around the user, on the map and in the list.
+  // Nothing typed yet: every stop, the closest first when the location is known.
   const { routes, stops } = useMemo(() => {
-    if (query.trim()) return search(network, query, nicknames);
-    const near = location.status === 'ready' ? nearestStops(network.stops, location.lat, location.lon, { limit: 12, maxMeters: 1500 }) : [];
-    return near.length > 0 ? { routes: [], stops: near } : { routes: network.routes, stops: save ? byName : [] };
-  }, [query, location, nicknames, save]);
-  // Why there are no stops around, above the lines shown instead.
-  const nothingNear =
-    query.trim() || location.status === 'loading' ? null : location.status !== 'ready' ? t.locationOff : routes.length > 0 ? t.noneNearby : null;
+    if (query.trim()) return search(network, query, nicknames, Infinity);
+    if (location.status !== 'ready') return { routes: network.routes, stops: byName };
+    return { routes: [], stops: nearestStops(network.stops, location.lat, location.lon, { limit: Infinity, maxMeters: Infinity }) };
+  }, [query, location, nicknames]);
+  const locationOff = location.status === 'denied' || location.status === 'unavailable';
+  // The map starts around the user, or shows them all from further away.
+  const around =
+    !query.trim() && location.status === 'ready' && distanceMeters(location.lat, location.lon, stops[0].lat, stops[0].lon) < NEARBY_METERS
+      ? { lat: location.lat, lon: location.lon, span: 0.012 }
+      : undefined;
   const nearOf = (stop: Stop) =>
     location.status === 'ready'
       ? { distance: formatDistance(distanceMeters(location.lat, location.lon, stop.lat, stop.lon), language === 'en' ? '.' : ','), now }
@@ -64,10 +69,9 @@ export function SearchScreen({ save = false }: { save?: boolean }) {
       contentContainerStyle={{ paddingRight: Spacing.lg, paddingBottom: bottom + Spacing.md }}
       data={items}
       keyExtractor={(item) => item.id}
-      // The keyboard covers the tabs.
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
-      ListHeaderComponent={nothingNear ? <Txt muted>{nothingNear}</Txt> : undefined}
+      ListHeaderComponent={locationOff && !query.trim() ? <Txt muted>{t.locationOff}</Txt> : undefined}
       ListEmptyComponent={query.trim() ? <Txt muted>{t.noResults(query)}</Txt> : undefined}
       renderItem={({ item, index }) =>
         item.kind === 'stop' ? (
@@ -109,12 +113,13 @@ export function SearchScreen({ save = false }: { save?: boolean }) {
       {/* Smaller while the keyboard is open, so results stay visible. */}
       <BusMap
         style={[styles.map, { height: typing ? 140 : 260 }]}
-        stops={stops.length > 0 || query.trim() ? stops : network.stops}
+        stops={stops}
+        center={around}
         label={t.searchMap}
         showUser={location.status === 'ready'}
         onOpenStop={(id) => router.push({ pathname: '/parada/[id]', params: save ? { id, save: '1' } : { id } })}
       />
-      {save ? list : <TabSwipe tab="/cerca">{list}</TabSwipe>}
+      {list}
     </View>
   );
 }

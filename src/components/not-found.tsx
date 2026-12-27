@@ -12,7 +12,7 @@ export function NotFound({ text }: { text: string }) {
   return (
     <Page>
       <Txt>{text}</Txt>
-      <Button label={t.searchStopOrLine} icon="search" onPress={() => router.replace('/cerca')} />
+      <Button label={t.searchStopOrLine} icon="search" onPress={() => router.replace('/cercar-parada')} />
       <Button label={t.backHome} kind="outline" onPress={() => router.replace('/' as Href)} />
     </Page>
   );

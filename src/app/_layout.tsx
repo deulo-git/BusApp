@@ -66,6 +66,7 @@ export default function RootLayout() {
               }}>
               <Stack.Screen name="(tabs)" options={{ title: 'Bus Girona' }} />
               <Stack.Screen name="triar-parada" options={{ title: t.addStop }} />
+              <Stack.Screen name="cercar-parada" options={{ title: t.searchStopOrLine }} />
               <Stack.Screen name="parada/[id]" options={{ title: t.stop }} />
               <Stack.Screen name="linia/[id]" options={{ title: t.line }} />
               <Stack.Screen name="trajecte/nou" options={{ title: t.addFavourite }} />

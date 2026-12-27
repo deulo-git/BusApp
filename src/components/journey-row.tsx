@@ -5,7 +5,6 @@ import { useI18n } from '@/i18n';
 import { type Journey, useJourneys } from '@/lib/favorites';
 import { feelRemoved } from '@/lib/haptics';
 import { type Place, type Ride, busOf, directLines, originsFor } from '@/lib/journeys';
-import { clockOf, steadyInterval } from '@/lib/schedule';
 import { useStopNames } from '@/lib/stop-names';
 import { showToast } from '@/lib/toast';
 import { useAlarmAction } from '@/lib/use-alarm-action';
@@ -19,13 +18,12 @@ type Props = { index: number; journey: Journey; from: Place; to: Place; rides: R
 export function JourneyRow({ index, journey, from, to, rides, now }: Props) {
   const { t } = useI18n();
   const { remove } = useJourneys();
-  const { nameOf, officialUnder } = useStopNames();
+  const { nameOf } = useStopNames();
   const alarm = useAlarmAction(
     rides.map((ride) => ({ bus: busOf(ride), at: ride.departs })),
     now,
   );
   const next = rides[0];
-  const interval = steadyInterval(rides.map((r) => r.departs));
   const lines = directLines(network, from, to);
   const params = { from: from.key, to: to.key };
   const openCounter = () => router.push({ pathname: '/comptador', params });
@@ -35,6 +33,12 @@ export function JourneyRow({ index, journey, from, to, rides, now }: Props) {
     showToast({ text: t.journeyRemoved, undo, brief: true });
   };
 
+  const rename = {
+    label: journey.name ? t.changeJourneyNickname : t.addJourneyNickname,
+    icon: 'edit',
+    onPress: () => router.push({ pathname: '/trajecte/detall', params: { ...params, naming: '1' } }),
+  } as const;
+
   return (
     <BusRow
       index={index}
@@ -42,28 +46,22 @@ export function JourneyRow({ index, journey, from, to, rides, now }: Props) {
       lineIds={lines}
       title={journey.name ?? t.upTo(nameOf(to.name))}
       towards={next?.headsign}
+      // Only what tells it apart: the rest is on its screen.
       details={[
-        t.boardAt(nameOf(from.name)),
-        journey.name ? t.alightAt(nameOf(to.name)) : officialUnder(to.name) ? t.alightAt(to.name) : null,
-        next && next.headsign !== to.name ? { strong: t.towards(next.headsign) } : null,
-        next ? t.arrivesAt(clockOf(next.arrives)) : originsFor(network, to).has(from.key) ? t.noDirect : t.noDirectLine,
-        interval ? t.every(interval) : null,
+        t.fromStop(nameOf(from.name)),
+        next ? null : originsFor(network, to).has(from.key) ? t.noDirect : t.noDirectLine,
         alarm.detail,
       ]}
       at={next?.departs}
       now={now}
       href={{ pathname: '/trajecte/detall', params }}
-      toRight={alarm.swipe}
-      toLeft={{ label: t.remove, icon: 'trash', destructive: true, onPress: removeIt }}
+      toRight={[alarm.swipe, { ...rename, label: t.edit }]}
+      toLeft={[{ label: t.remove, icon: 'trash', destructive: true, onPress: removeIt }]}
       menu={[
         ...(lines.length > 0 ? [{ label: t.bigCounter, icon: 'expand', onPress: openCounter } as const] : []),
         alarm.action,
         { label: t.seeWayBack, icon: 'swap', onPress: () => router.push({ pathname: '/trajecte/detall', params: { ...params, back: '1' } }) },
-        {
-          label: journey.name ? t.changeJourneyNickname : t.addJourneyNickname,
-          icon: 'edit',
-          onPress: () => router.push({ pathname: '/trajecte/detall', params: { ...params, naming: '1' } }),
-        },
+        rename,
         { label: t.removeJourney, icon: 'trash', destructive: true, onPress: removeIt },
       ]}>
       {lines.length > 0 ? <IconButton name="expand" label={t.bigCounter} onPress={openCounter} /> : null}

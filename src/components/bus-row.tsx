@@ -36,9 +36,9 @@ type Props = {
   href?: Href;
   /** On holding the row. */
   menu?: RowAction[];
-  /** The button that dragging it to a side uncovers. */
-  toLeft?: RowAction;
-  toRight?: RowAction;
+  /** The buttons that dragging it to a side uncovers. */
+  toLeft?: RowAction[];
+  toRight?: RowAction[];
   /** Its place in the list, to come in after the ones above. */
   index?: number;
   /** Buttons at the end of the row. */

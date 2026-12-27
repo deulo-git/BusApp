@@ -94,6 +94,10 @@ export default function StopScreen() {
     if (saving) router.dismissTo('/' as Href);
   };
 
+  const map = (
+    <BusMap style={styles.map} stops={[stop]} showUser={meters !== null} center={{ lat: stop.lat, lon: stop.lon, span: 0.006 }} label={t.stopMap(nameOf(stop.name))} />
+  );
+
   return (
     <Page>
       <ScreenHeading
@@ -102,6 +106,20 @@ export default function StopScreen() {
         label={nicknameOf(stop.name) ? t.changeNickname : t.addNickname}
         onPress={toggleNaming}
       />
+      {naming ? (
+        <Animated.View entering={Motion.contentIn}>
+          <NicknameForm
+            label={t.nickname}
+            example={t.nicknameExample}
+            value={nicknameOf(stop.name)}
+            onSave={(value) => {
+              rename(stop.name, value);
+              setNaming(false);
+            }}
+          />
+        </Animated.View>
+      ) : null}
+      {saving ? null : map}
       <View style={styles.here}>
         <Icon name="pin" size={28} color={theme.accent} />
         <View style={styles.texts}>
@@ -119,19 +137,6 @@ export default function StopScreen() {
           {meters !== null ? <Txt weight="medium">{t.away(farText(meters, language, t))}</Txt> : null}
         </View>
       </View>
-      {naming ? (
-        <Animated.View entering={Motion.contentIn}>
-          <NicknameForm
-            label={t.nickname}
-            example={t.nicknameExample}
-            value={nicknameOf(stop.name)}
-            onSave={(value) => {
-              rename(stop.name, value);
-              setNaming(false);
-            }}
-          />
-        </Animated.View>
-      ) : null}
       <View>
         <Txt size="heading" weight="semibold" accessibilityRole="header">
           {saving ? t.whichBus : t.stopLines}
@@ -199,7 +204,7 @@ export default function StopScreen() {
       <Txt size="small" muted>
         {t.scheduled}
       </Txt>
-      <BusMap style={styles.map} stops={[stop]} showUser={meters !== null} center={{ lat: stop.lat, lon: stop.lon, span: 0.006 }} label={t.stopMap(nameOf(stop.name))} />
+      {saving ? map : null}
     </Page>
   );
 }
