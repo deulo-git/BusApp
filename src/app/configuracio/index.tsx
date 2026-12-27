@@ -13,7 +13,7 @@ import { needsExactAlarms, requestExactAlarms } from '@/lib/alarms';
 import { useObservations } from '@/lib/observations';
 import { useSettings } from '@/lib/settings';
 
-const open = (option: 'tema' | 'idioma' | 'to' | 'durada') => router.push({ pathname: '/configuracio/[opcio]', params: { opcio: option } });
+const open = (option: 'tema' | 'idioma' | 'to' | 'durada' | 'puntualitat') => router.push({ pathname: '/configuracio/[opcio]', params: { opcio: option } });
 
 export default function SettingsScreen() {
   const { language, t } = useI18n();
@@ -43,6 +43,7 @@ export default function SettingsScreen() {
       </Group>
       <Group title={t.punctuality} note={t.ridePrivacy}>
         <ToggleRow icon="bus" label={t.rideDetection} value={settings.rideDetection} onChange={(rideDetection) => update({ rideDetection })} />
+        <LinkRow icon="info" label={t.rideHelp} opens onPress={() => open('puntualitat')} />
         <Row icon="check" label={t.busesSeen(observations.length)} />
         {observations.length > 0 ? <LinkRow icon="trash" danger label={t.clearSeen} onPress={clear} /> : null}
       </Group>

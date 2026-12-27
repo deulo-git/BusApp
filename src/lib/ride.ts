@@ -7,7 +7,7 @@ export type Fix = { lat: number; lon: number; /** Epoch ms. */ at: number };
 export type RideGuess = { routeId: string; headsign: string; delaySeconds: number; stops: number };
 
 const NEAR_STOP_M = 45;
-const MIN_STOPS = 4;
+export const MIN_STOPS = 4;
 const MIN_KMH = 9;
 const MAX_EARLY_S = 3 * 60;
 const MAX_LATE_S = 25 * 60;

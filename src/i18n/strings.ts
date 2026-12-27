@@ -129,6 +129,20 @@ const ca = {
   punctuality: 'Puntualitat',
   rideDetection: 'Detectar quan vaig en bus',
   ridePrivacy: 'La ubicació no surt del mòbil ni es desa.',
+  rideHelp: 'Com funciona i per a què serveix',
+  rideExplained: {
+    why: { title: 'Per a què serveix', text: "Per saber si el teu bus sol arribar puntual o tard. Les hores de l'app són les de l'horari, no en temps real, i això et diu quant te'n pots refiar." },
+    how: {
+      title: 'Com sap que vas en bus',
+      text: (stops: number) => `Amb l'app oberta, compara la teva ubicació amb les parades. Si passes per almenys ${stops} parades d'una línia, en ordre, més de pressa que caminant i a prop de l'hora d'un bus, entén que hi vas a dins.`,
+    },
+    ask: { title: "T'ho pregunta abans", text: 'Surt un missatge a dalt de la pantalla amb la línia i la destinació. Un cotxe pel mateix carrer sembla igual: per això només compta si dius que sí. Si dius que no, no es guarda res.' },
+    result: {
+      title: 'Què en treus',
+      text: (samples: number) => `Quan has vist ${samples} busos d'una línia cap a la mateixa destinació, l'app et diu si sol ser puntual o quants minuts fa tard. També pots apuntar-ne un a mà, amb «Acaba de passar» al comptador. Les hores no canvien.`,
+    },
+    privacy: { title: 'Privacitat i bateria', text: "La ubicació no surt del mòbil ni es desa: només es guarden la línia, l'hora i el retard. Amb l'app tancada no detecta res. Mentre està activat gasta una mica més de bateria." },
+  },
   busesSeen: (count: number) => (count === 1 ? '1 bus vist en aquest mòbil' : `${count} busos vistos en aquest mòbil`),
   clearSeen: 'Esborrar els busos vistos',
   data: 'Dades',
@@ -313,6 +327,20 @@ const es: Strings = {
   punctuality: 'Puntualidad',
   rideDetection: 'Detectar cuándo voy en bus',
   ridePrivacy: 'La ubicación no sale del móvil ni se guarda.',
+  rideHelp: 'Cómo funciona y para qué sirve',
+  rideExplained: {
+    why: { title: 'Para qué sirve', text: 'Para saber si tu bus suele llegar puntual o tarde. Las horas de la app son las del horario, no en tiempo real, y esto te dice cuánto puedes fiarte de ellas.' },
+    how: {
+      title: 'Cómo sabe que vas en bus',
+      text: (stops) => `Con la app abierta, compara tu ubicación con las paradas. Si pasas por al menos ${stops} paradas de una línea, en orden, más rápido que andando y cerca de la hora de un bus, entiende que vas dentro.`,
+    },
+    ask: { title: 'Te lo pregunta antes', text: 'Sale un mensaje arriba de la pantalla con la línea y el destino. Un coche por la misma calle parece igual: por eso solo cuenta si dices que sí. Si dices que no, no se guarda nada.' },
+    result: {
+      title: 'Qué obtienes',
+      text: (samples) => `Cuando has visto ${samples} buses de una línea hacia el mismo destino, la app te dice si suele ser puntual o cuántos minutos llega tarde. También puedes apuntar uno a mano, con «Acaba de pasar» en el contador. Las horas no cambian.`,
+    },
+    privacy: { title: 'Privacidad y batería', text: 'La ubicación no sale del móvil ni se guarda: solo se guardan la línea, la hora y el retraso. Con la app cerrada no detecta nada. Mientras está activado gasta un poco más de batería.' },
+  },
   busesSeen: (count) => (count === 1 ? '1 bus visto en este móvil' : `${count} buses vistos en este móvil`),
   clearSeen: 'Borrar los buses vistos',
   data: 'Datos',
@@ -495,6 +523,20 @@ const en: Strings = {
   punctuality: 'Punctuality',
   rideDetection: 'Notice when I am on a bus',
   ridePrivacy: 'Your location never leaves the phone and is not saved.',
+  rideHelp: 'How it works and what it is for',
+  rideExplained: {
+    why: { title: 'What it is for', text: 'To know whether your bus is usually on time or late. The times in the app come from the timetable, not live, and this tells you how far you can trust them.' },
+    how: {
+      title: 'How it knows you are on a bus',
+      text: (stops) => `With the app open, it compares your location with the stops. If you pass at least ${stops} stops of a line, in order, faster than walking and close to the time of a bus, it takes it that you are on it.`,
+    },
+    ask: { title: 'It asks you first', text: 'A message at the top of the screen shows the line and the destination. A car on the same street looks the same, so it only counts if you say yes. If you say no, nothing is saved.' },
+    result: {
+      title: 'What you get',
+      text: (samples) => `Once you have seen ${samples} buses of a line to the same destination, the app tells you if it is usually on time or how many minutes late. You can also note one by hand, with “It just came” on the countdown. The times do not change.`,
+    },
+    privacy: { title: 'Privacy and battery', text: 'Your location never leaves the phone and is not saved: only the line, the time and the delay are kept. With the app closed it notices nothing. While it is on, it uses a little more battery.' },
+  },
   busesSeen: (count) => (count === 1 ? '1 bus seen on this phone' : `${count} buses seen on this phone`),
   clearSeen: 'Delete the buses seen',
   data: 'Data',

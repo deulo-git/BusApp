@@ -22,7 +22,7 @@ Gent que es mou cada dia amb el bus urbà de Girona. Les preferides són el cent
 6. Alarma N minuts abans d'un bus: sona amb l'app oberta, sense cap finestra, fins que es toca la pantalla o passa la durada triada, d'un minut com a molt (cinc tons per triar; sense so, surt un avís curt), i envia un avís del sistema si està tancada
 7. Incidències: en obrir l'app es llegeixen les de la portada de TMG i es mostren tal com les escriu; no canvien els horaris. Les revisades, i les de TEISA, són a mà a `src/data/service-notices.ts` (cal posar-ne la versió a `reviewedIncidents` perquè no surtin dues vegades). Els talls de servei s'apliquen també als horaris. Les hores afectades porten un símbol d'avís (i només elles); tocar-lo obre les incidències. A la capçalera, un punt pampallugueja només mentre hi ha avisos vigents que l'usuari encara no ha vist
 8. Puntualitat: calculada amb els busos vistos en aquest mòbil (botó "Acaba de passar" o detecció del viatge). Només es mostra a partir de 5 busos
-9. Detecció del viatge: opcional i amb l'app oberta. La ubicació no es desa ni s'envia
+9. Detecció del viatge: opcional i amb l'app oberta. La ubicació no es desa ni s'envia. A Configuració, «Com funciona i per a què serveix» ho explica
 10. Fitxa de parada i de línia, des dels busos de cada trajecte. La fitxa de parada diu a quina distància és, quines línies en surten i, a «Com arribar-hi», des de quines parades properes s'hi va directe
 11. Etiqueta "hores previstes segons l'horari"
 12. Horaris sense connexió. Quan el mòbil no en té, surt una icona al costat de la d'incidències; en tocar-la, una finestra diu què funciona igual i què no. En tornar la connexió, la icona marxa i es tornen a buscar les incidències

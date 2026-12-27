@@ -3,14 +3,18 @@ import { StyleSheet, View } from 'react-native';
 
 import { playAlarm } from '@/components/alarm-host';
 import { Flag } from '@/components/flag';
+import { Icon, type IconName } from '@/components/icon';
 import { NotFound } from '@/components/not-found';
 import { Page } from '@/components/screen';
 import { ChoiceRow, Group } from '@/components/settings-list';
+import { Txt } from '@/components/text';
 import { ScreenHeading } from '@/components/top-bar';
-import { Colors } from '@/constants/theme';
+import { Colors, Spacing, useTheme } from '@/constants/theme';
 import { TONE_NAMES } from '@/constants/tones';
 import { useI18n } from '@/i18n';
 import { LANGUAGE_NAMES, type Language } from '@/i18n/strings';
+import { MIN_SAMPLES } from '@/lib/punctuality';
+import { MIN_STOPS } from '@/lib/ride';
 import { ALARM_SECONDS, THEMES, type Settings, useSettings } from '@/lib/settings';
 
 const LANGUAGES: Settings['language'][] = ['auto', ...(Object.keys(LANGUAGE_NAMES) as Language[])];
@@ -21,6 +25,24 @@ function Swatch({ theme }: { theme: keyof typeof Colors }) {
   return (
     <View style={[styles.swatch, { backgroundColor: background, borderColor: control }]}>
       <View style={[styles.dot, { backgroundColor: accent }]} />
+    </View>
+  );
+}
+
+/** One part of an explanation. */
+function Point({ icon, title, text }: { icon: IconName; title: string; text: string }) {
+  const theme = useTheme();
+  return (
+    <View style={styles.point}>
+      <View style={[styles.icon, { backgroundColor: theme.tint }]}>
+        <Icon name={icon} size={20} color={theme.accent} />
+      </View>
+      <View style={styles.texts}>
+        <Txt weight="semibold" accessibilityRole="header">
+          {title}
+        </Txt>
+        <Txt muted>{text}</Txt>
+      </View>
     </View>
   );
 }
@@ -102,10 +124,29 @@ export default function SettingScreen() {
       </Page>
     );
   }
+  if (opcio === 'puntualitat') {
+    const { why, how, ask, result, privacy } = t.rideExplained;
+    return (
+      <Page>
+        <ScreenHeading title={t.punctuality} />
+        <View style={styles.points}>
+          <Point icon="timer" title={why.title} text={why.text} />
+          <Point icon="route" title={how.title} text={how.text(MIN_STOPS)} />
+          <Point icon="bus" title={ask.title} text={ask.text} />
+          <Point icon="check" title={result.title} text={result.text(MIN_SAMPLES)} />
+          <Point icon="lock" title={privacy.title} text={privacy.text} />
+        </View>
+      </Page>
+    );
+  }
   return <NotFound text={t.settingNotFound} />;
 }
 
 const styles = StyleSheet.create({
   swatch: { width: 28, height: 28, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  points: { gap: Spacing.lg, paddingTop: Spacing.sm },
+  point: { flexDirection: 'row', gap: Spacing.md },
+  icon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  texts: { flex: 1, gap: Spacing.xs },
   dot: { width: 14, height: 14, borderRadius: 7 },
 });

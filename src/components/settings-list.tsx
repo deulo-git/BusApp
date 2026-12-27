@@ -50,18 +50,14 @@ export function Row({ icon, mark, label, danger, children }: RowProps) {
   );
 }
 
-/** A row to touch. With `value` it opens the screen to change it. */
-export function LinkRow({ value, onPress, ...row }: RowProps & { value?: string; onPress: () => void }) {
+/** A row to touch. With `value` it opens the screen to change it; with `opens`, one only to read. */
+export function LinkRow({ value, opens = value !== undefined, onPress, ...row }: RowProps & { value?: string; opens?: boolean; onPress: () => void }) {
   const theme = useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={value ? `${row.label}: ${value}` : row.label} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
       <Row {...row}>
-        {value ? (
-          <>
-            <Txt muted>{value}</Txt>
-            <Icon name="next" size={20} color={theme.textSecondary} />
-          </>
-        ) : null}
+        {value ? <Txt muted>{value}</Txt> : null}
+        {opens ? <Icon name="next" size={20} color={theme.textSecondary} /> : null}
       </Row>
     </Pressable>
   );
