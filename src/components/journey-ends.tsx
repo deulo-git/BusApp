@@ -7,7 +7,7 @@ import type { Place } from '@/lib/journeys';
 import { useStopNames } from '@/lib/stop-names';
 
 import { IconButton } from './button';
-import { SMALL_PIN } from './map-images';
+import { PIN_COLOR, SMALL_PIN } from './map-images';
 import { NicknameDialog } from './nickname-dialog';
 import { Txt } from './text';
 
@@ -38,7 +38,8 @@ function End({ kind, place }: { kind: 'start' | 'end'; place: Place }) {
           </Txt>
         ) : null}
       </View>
-      <IconButton name="edit" label={`${title}: ${name}`} color={theme.textSecondary} onPress={() => setNaming(true)} />
+      {/* As its pin: each pencil changes another name. */}
+      <IconButton name="edit" label={`${title}: ${name}`} color={PIN_COLOR[kind]} onPress={() => setNaming(true)} />
       <NicknameDialog
         open={naming}
         title={title}

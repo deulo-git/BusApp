@@ -7,7 +7,7 @@ export type Toast = { text: string; icon: IconName; undo?: () => void; /** Few w
 
 /** Long enough to read it and reach the button. */
 const SHOWN_MS = 6000;
-const REMOVED_MS = 1950;
+const REMOVED_MS = 3000;
 
 let current: (Toast & { id: number }) | null = null;
 let shown = 0;

@@ -9,7 +9,7 @@ export type Journey = { from: string; to: string; /** The user's own name for it
 
 export const sameBus = (a: Bus, b: Bus) =>
   a.stopId === b.stopId && a.routeId === b.routeId && a.headsign === b.headsign;
-const sameJourney = (a: Journey, b: Journey) => a.from === b.from && a.to === b.to;
+export const sameJourney = (a: Journey, b: Journey) => a.from === b.from && a.to === b.to;
 
 const buses = createStore<Bus[]>('favoriteBuses:v1', [], (saved) =>
   saved

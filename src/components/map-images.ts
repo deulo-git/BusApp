@@ -31,5 +31,8 @@ export function markOf(kind: StopKind | undefined, many: boolean, language: Lang
 /** The same two pins without words, beside the names of the stops. */
 export const SMALL_PIN = { start: require('../../assets/images/pin-start.png'), end: require('../../assets/images/pin-end.png') };
 
+/** The colours of those pins. */
+export const PIN_COLOR = { start: '#238A50', end: '#E95D0C' };
+
 /** All of them, to have them ready before the first map. */
 export const MAP_IMAGES: number[] = [...new Set([...Object.values(START), ...Object.values(END), PIN.image, DOT.image, MIDDLE.image, SMALL_PIN.start, SMALL_PIN.end])];

@@ -10,7 +10,6 @@ import { LineBadge } from '@/components/line-badge';
 import { NotFound } from '@/components/not-found';
 import { Page } from '@/components/screen';
 import { Txt } from '@/components/text';
-import { ScreenHeading } from '@/components/top-bar';
 import { Spacing, useTheme } from '@/constants/theme';
 import { getRoute, getStop, network } from '@/data';
 import { notices } from '@/data/service-notices';
@@ -60,10 +59,9 @@ export default function LineScreen() {
 
   return (
     <Page>
-      <ScreenHeading title={t.lineNamed(route.shortName)} />
       <View style={styles.header}>
         <LineBadge route={route} large />
-        <Txt size="heading" weight="semibold" style={styles.fill}>
+        <Txt size="heading" weight="semibold" accessibilityRole="header" style={styles.fill}>
           {route.longName}
         </Txt>
       </View>
@@ -138,7 +136,7 @@ export default function LineScreen() {
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   fill: { flex: 1 },
-  map: { height: 280, borderRadius: 12, overflow: 'hidden' },
+  map: { height: 280, borderRadius: 14, overflow: 'hidden' },
   effect: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   section: { gap: Spacing.sm },
   times: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing.md, rowGap: Spacing.sm },

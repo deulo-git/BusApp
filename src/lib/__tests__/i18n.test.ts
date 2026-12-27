@@ -17,6 +17,12 @@ describe('translations', () => {
     expect(translations.en.scheduled).toMatch(/not live/);
   });
 
+  it('shortens the Catalan preposition before a vowel', () => {
+    expect(translations.ca.fromStop('Av. Ramon Folch 9')).toBe("Des d'Av. Ramon Folch 9");
+    expect(translations.ca.fromStop('Hospital')).toBe("Des d'Hospital");
+    expect(translations.ca.fromStop('Pl. Marquès de Camps')).toBe('Des de Pl. Marquès de Camps');
+  });
+
   it('has no empty texts', () => {
     for (const strings of Object.values(translations)) {
       for (const text of Object.values(strings)) {

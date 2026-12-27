@@ -75,7 +75,7 @@ export type Ride = {
 export const busOf = ({ fromStopId, routeId, headsign }: Ride) => ({ stopId: fromStopId, routeId, headsign });
 
 /** Where a bus goes from `from` to `to`: boarding as late and leaving as early as possible. */
-function leg(stopIds: string[], from: Place, to: Place): [number, number] | null {
+export function leg(stopIds: string[], from: Place, to: Place): [number, number] | null {
   let board = -1;
   for (let i = 0; i < stopIds.length; i++) {
     if (from.stopIds.includes(stopIds[i])) board = i;

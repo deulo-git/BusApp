@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import { playAlarm } from '@/components/alarm-host';
+import { PageTitle } from '@/components/page-title';
 import { Page } from '@/components/screen';
 import { Group, LinkRow, Row, ToggleRow } from '@/components/settings-list';
 import { AlarmStepper } from '@/components/stepper';
@@ -27,6 +28,7 @@ export default function SettingsScreen() {
 
   return (
     <Page>
+      <PageTitle>{t.settings}</PageTitle>
       <Group title={t.appearance}>
         <LinkRow icon="palette" label={t.theme} value={t.themes[settings.theme]} onPress={() => open('tema')} />
         <LinkRow icon="globe" label={t.language} value={settings.language === 'auto' ? t.asDevice : LANGUAGE_NAMES[settings.language]} onPress={() => open('idioma')} />
@@ -47,7 +49,7 @@ export default function SettingsScreen() {
       <Group title={t.punctuality} note={t.ridePrivacy}>
         <ToggleRow icon="bus" label={t.rideDetection} value={settings.rideDetection} onChange={(rideDetection) => update({ rideDetection })} />
         <LinkRow icon="info" label={t.rideHelp} opens onPress={() => open('puntualitat')} />
-        <Row icon="check" label={t.busesSeen(observations.length)} />
+        <Row icon={observations.length > 0 ? 'check' : 'timer'} label={t.busesSeen(observations.length)} />
         {observations.length > 0 ? <LinkRow icon="trash" danger label={t.clearSeen} onPress={clear} /> : null}
       </Group>
       <Group title={t.data} note={`${t.scheduled} ${t.source}`}>

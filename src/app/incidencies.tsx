@@ -4,6 +4,7 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { LineBadge } from '@/components/line-badge';
+import { PageTitle } from '@/components/page-title';
 import { RowIn } from '@/components/row-in';
 import { Page } from '@/components/screen';
 import { Group, LinkRow } from '@/components/settings-list';
@@ -142,9 +143,7 @@ export default function NoticesScreen() {
   return (
     <Page>
       <View style={styles.heading}>
-        <Txt size="title" weight="semibold" accessibilityRole="header">
-          {t.notices}
-        </Txt>
+        <PageTitle>{t.notices}</PageTitle>
         <Txt size="small" muted>
           {[
             check === 'checking' ? t.checking : check === 'failed' ? t.checkFailed : null,
@@ -193,7 +192,7 @@ const styles = StyleSheet.create({
   lines: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
   line: { minHeight: 44, justifyContent: 'center' },
   day: { flexDirection: 'row', gap: Spacing.md, paddingTop: Spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
-  date: { minWidth: 104, fontVariant: ['tabular-nums'] },
+  date: { minWidth: 130, fontVariant: ['tabular-nums'] },
   text: { flex: 1 },
   section: { marginTop: Spacing.md },
 });

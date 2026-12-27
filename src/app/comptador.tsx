@@ -11,7 +11,7 @@ import { LineBadge } from '@/components/line-badge';
 import { NotFound } from '@/components/not-found';
 import { AlarmStepper } from '@/components/stepper';
 import { Txt } from '@/components/text';
-import { ScreenHeading, TOP_HEIGHT } from '@/components/top-bar';
+import { TOP_HEIGHT } from '@/components/top-bar';
 import { Spacing, TABLET_WIDTH, useTheme } from '@/constants/theme';
 import { getRoute, getStop, network, places } from '@/data';
 import { notices } from '@/data/service-notices';
@@ -67,7 +67,7 @@ function BusCounter({ bus, times, departures, now, journey, arrives }: Props) {
   const { width, height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const height = windowHeight - BAR_HEIGHT - TOP_HEIGHT;
-  const { nameOf, nicknameOf } = useStopNames();
+  const { nameOf } = useStopNames();
   const { nameOfJourney } = useJourneys();
   const { settings } = useSettings();
   const { observations, add: addObservation, remove: removeObservation } = useObservations();
@@ -79,7 +79,7 @@ function BusCounter({ bus, times, departures, now, journey, arrives }: Props) {
   const stop = getStop(stopId);
   if (!route || !stop) return null;
   const end = journey ? places.get(journey.to) : undefined;
-  const title = journey && end ? (nameOfJourney(journey) ?? t.upTo(nameOf(end.name))) : t.fromStop(nicknameOf(stop.name) ?? stop.name);
+  const title = journey && end ? (nameOfJourney(journey) ?? t.upTo(nameOf(end.name))) : t.towards(headsign);
 
   const color = times[0] && isSoon(times[0], now) ? theme.soon : undefined;
   const after = thenText(times, now, t);
@@ -93,7 +93,7 @@ function BusCounter({ bus, times, departures, now, journey, arrives }: Props) {
   // The "w" of "now" is wider than any digit.
   const glyph = figure.includes('w') ? 0.72 : 0.62;
   // On its side, what the header leaves has to fit the unit too.
-  const tall = wide ? (height - insets.top - insets.bottom - (big ? 200 : 136)) * 0.75 : height * 0.34;
+  const tall = wide ? (height - insets.top - insets.bottom - (big ? 200 : 136) - (journey ? 24 : 0)) * 0.75 : height * 0.34;
   const figureSize = Math.floor(Math.min(tall, room / (Math.max(figure.length, 2) * glyph)));
 
   // Only when a bus is due around now, and not right after noting one.
@@ -104,7 +104,8 @@ function BusCounter({ bus, times, departures, now, journey, arrives }: Props) {
     setMessage(null);
     if (alarm) return clear(alarm);
     const done = await set();
-    if (done && !done.closedToo) setMessage(t.alarmOnlyOpen);
+    if (!done) setMessage(t.noBusInTime(settings.alarmMinutes));
+    else if (!done.closedToo) setMessage(t.alarmOnlyOpen);
   };
   const justPassed = () => {
     const at = new Date();
@@ -147,7 +148,14 @@ function BusCounter({ bus, times, departures, now, journey, arrives }: Props) {
         )}
         {message ? <Txt accessibilityLiveRegion="polite">{message}</Txt> : null}
       </View>
-      {canNote ? <Button label={t.justPassed} kind="outline" onPress={justPassed} /> : null}
+      {canNote ? (
+        <View style={styles.note}>
+          <Button label={t.justPassed} kind="outline" onPress={justPassed} />
+          <Txt size={detail} muted style={styles.centred}>
+            {t.justPassedHelp}
+          </Txt>
+        </View>
+      ) : null}
       {noted && now.getTime() - noted.at < 2 * 60000 ? (
         <View style={styles.noted}>
           <Txt style={styles.names} accessibilityLiveRegion="polite">
@@ -170,18 +178,19 @@ function BusCounter({ bus, times, departures, now, journey, arrives }: Props) {
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }]}>
-      <ScreenHeading title={title} />
       <View style={styles.top}>
         <LineBadge route={route} large size={big ? 56 : undefined} />
         <View style={styles.names}>
-          {headsign ? (
-            <Txt size={big ? 40 : 'heading'} weight="semibold" numberOfLines={2}>
+          <Txt size={big ? 40 : 'heading'} weight="semibold" numberOfLines={2} accessibilityRole="header">
+            {title}
+          </Txt>
+          {journey && headsign ? (
+            <Txt size={big ? 24 : 'body'} muted numberOfLines={2}>
               {t.towards(headsign)}
             </Txt>
           ) : null}
-          {/* Whole: on the bar over it a long name is cut. */}
           <Txt size={big ? 24 : 'body'} muted numberOfLines={2}>
-            {journey ? t.boardAt(nameOf(stop.name)) : t.stopNamed(stop.name)}
+            {journey ? t.boardAt(nameOf(stop.name)) : t.stopNamed(nameOf(stop.name))}
           </Txt>
         </View>
         {times[0] && isAffected(notices, times[0], route.shortName) ? <AffectedSign size={big ? 32 : 24} /> : null}
@@ -216,6 +225,8 @@ const styles = StyleSheet.create({
   figure: { fontVariant: ['tabular-nums'] },
   info: { gap: Spacing.sm },
   noted: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  note: { gap: Spacing.xs },
+  centred: { textAlign: 'center' },
   details: { gap: 2 },
   actions: { gap: Spacing.sm, marginVertical: Spacing.sm },
 });

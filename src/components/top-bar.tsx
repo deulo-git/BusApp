@@ -1,38 +1,27 @@
-import { type Href, router, useFocusEffect, useGlobalSearchParams, useIsPreview, usePathname } from 'expo-router';
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { type Href, router, usePathname } from 'expo-router';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MAX_WIDTH, Spacing, useTheme } from '@/constants/theme';
 import { useI18n } from '@/i18n';
-import type { Strings } from '@/i18n/strings';
 import { useUnseenNotices } from '@/lib/seen-notices';
 
 import { IconButton } from './button';
 import { TABS } from './bottom-bar';
-import type { IconName } from './icon';
 import { OfflineButton } from './offline-button';
 import { Txt } from './text';
 
 /** Without the space for the system bar over it. */
 export const TOP_HEIGHT = 52;
 
-type Heading = { title: string; action?: { icon: IconName; label: string; onPress: () => void } };
-
-/** What the screen in front says of itself. */
-let current: Heading | null = null;
 const listeners = new Set<() => void>();
-const change = (next: Heading | null) => {
-  current = next;
-  listeners.forEach((listener) => listener());
-};
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
   };
 };
-const get = () => current;
 
 /**
  * Whether the tabs are already coming back into sight. Dragging a screen away tells the
@@ -55,55 +44,25 @@ export function useTab() {
   return { onTab: here !== undefined || coming, tab: here ?? tab };
 }
 
-/** Puts a title, and maybe a button, on the bar while the screen is in front. */
-export function ScreenHeading({ title, icon, label, onPress }: { title: string; icon?: IconName; label?: string; onPress?: () => void }) {
-  const preview = useIsPreview();
-  useFocusEffect(
-    useCallback(() => {
-      if (preview) return;
-      const mine: Heading = { title, action: icon && label && onPress ? { icon, label, onPress } : undefined };
-      change(mine);
-      return () => {
-        // The next screen may have put its own already.
-        if (current === mine) change(null);
-      };
-    }, [preview, title, icon, label, onPress]),
-  );
-  return null;
-}
-
-const TITLES: [string, keyof Strings][] = [
-  ['/parada/', 'stop'],
-  ['/linia/', 'line'],
-  ['/trajecte/', 'journey'],
-  ['/configuracio', 'settings'],
-  ['/incidencies', 'back'],
-];
-
 /** The same bar over every screen: it stays still while the screens change under it. */
 export function TopBar() {
   const theme = useTheme();
   const { t } = useI18n();
   const { top, left, right } = useSafeAreaInsets();
   const path = usePathname();
-  // The counter of a favourite leads nowhere else: the tab, just below, is the way back.
-  const { favourite } = useGlobalSearchParams<{ favourite?: string }>();
-  const heading = useSyncExternalStore(subscribe, get, get);
   const { onTab } = useTab();
   const pending = useUnseenNotices().unseen.length > 0;
   const arrived = TABS.some(({ href }) => href === path);
   useEffect(() => {
     if (arrived) setTabsComing(false);
   }, [arrived]);
-  const name = TITLES.find(([start]) => path.startsWith(start))?.[1];
-  const title = heading?.title ?? (name ? (t[name] as string) : 'Bus Girona');
 
   // Opened from a link there is no screen to go back to.
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/' as Href));
 
   return (
     <View style={{ paddingTop: top, paddingLeft: left, paddingRight: right, backgroundColor: theme.background }}>
-      <View style={[styles.bar, { paddingLeft: onTab || favourite ? Spacing.lg : Spacing.xs }]}>
+      <View style={[styles.bar, { paddingLeft: onTab ? Spacing.lg : Spacing.xs }]}>
         {onTab ? (
           <>
             {/* The place of the bus (`TravellingBus`), which is the title for whoever sees it. */}
@@ -120,20 +79,13 @@ export function TopBar() {
           </>
         ) : (
           <>
-            {favourite ? null : <IconButton name="back" label={t.back} onPress={goBack} />}
-            {title === t.back ? (
-              // The word is part of the arrow, which already says it to screen readers.
-              <Pressable onPress={goBack} accessible={false} tabIndex={-1} aria-hidden style={styles.backWord}>
-                <Txt size="heading" weight="semibold">
-                  {title}
-                </Txt>
-              </Pressable>
-            ) : (
-              <Txt size="heading" weight="semibold" numberOfLines={1} style={styles.title} accessibilityRole="header">
-                {title}
+            <IconButton name="back" label={t.back} onPress={goBack} />
+            {/* The word is part of the arrow, which already says it to screen readers. The name of the screen is on its page. */}
+            <Pressable onPress={goBack} accessible={false} tabIndex={-1} aria-hidden style={styles.backWord}>
+              <Txt size="heading" weight="semibold">
+                {t.back}
               </Txt>
-            )}
-            {heading?.action ? <IconButton name={heading.action.icon} label={heading.action.label} onPress={heading.action.onPress} /> : null}
+            </Pressable>
           </>
         )}
       </View>
@@ -143,7 +95,6 @@ export function TopBar() {
 
 const styles = StyleSheet.create({
   bar: { height: TOP_HEIGHT, flexDirection: 'row', alignItems: 'center', paddingRight: Spacing.sm, width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' },
-  title: { flex: 1 },
   logo: { flex: 1, alignSelf: 'stretch' },
   // Under the bus, and a little wider.
   home: { height: '100%', width: 64, marginLeft: -Spacing.sm },

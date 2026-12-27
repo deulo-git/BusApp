@@ -13,6 +13,7 @@ import { JourneyEnds } from '@/components/journey-ends';
 import { LineBadges } from '@/components/line-badges';
 import { LineBadge } from '@/components/line-badge';
 import { RideMap } from '@/components/ride-map';
+import { RideRow } from '@/components/ride-row';
 import { SMALL_PIN } from '@/components/map-images';
 import { RowIn } from '@/components/row-in';
 import { SearchField, useTyping } from '@/components/search-field';
@@ -294,7 +295,8 @@ export function JourneyFinder({ start, end, tab = false }: { /** Keys of places 
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets>
       <Pressable onPress={() => setStep('from')} accessibilityRole="button" style={({ pressed }) => [styles.again, { opacity: pressed ? 0.6 : 1 }]}>
-        <Icon name="back" size={20} color={theme.accent} />
+        {/* Outside the tab, the bar has an arrow already. */}
+        <Icon name={tab ? 'back' : 'search'} size={20} color={theme.accent} />
         <Txt weight="medium" color={theme.accent}>
           {t.changeStops}
         </Txt>
@@ -312,17 +314,7 @@ export function JourneyFinder({ start, end, tab = false }: { /** Keys of places 
         </>
       ) : null}
       {rides.map((ride, index) => (
-        <BusRow
-          index={index}
-          key={`${ride.routeId}|${ride.departs.getTime()}`}
-          routeId={ride.routeId}
-          title={t.departsAt(clockOf(ride.departs))}
-          towards={ride.headsign}
-          details={[t.arrivesAt(clockOf(ride.arrives)), t.towards(ride.headsign)]}
-          at={ride.departs}
-          now={now}
-          onPress={() => router.push({ pathname: '/parada/[id]', params: { id: ride.fromStopId } })}
-        />
+        <RideRow key={`${ride.routeId}|${ride.departs.getTime()}`} ride={ride} index={index} now={now} />
       ))}
       <Txt size="small" muted style={styles.section}>
         {t.scheduled}
@@ -455,8 +447,8 @@ const styles = StyleSheet.create({
   chevron: { width: 44, alignItems: 'center' },
   divided: { borderBottomWidth: StyleSheet.hairlineWidth },
   /** A little less than the list, which also says how far each stop is. */
-  map: { flex: 0.8, marginHorizontal: Spacing.lg, marginBottom: Spacing.md, borderRadius: 16, overflow: 'hidden' },
-  route: { height: 220, marginTop: Spacing.sm, borderRadius: 16, overflow: 'hidden' },
+  map: { flex: 0.8, marginHorizontal: Spacing.lg, marginBottom: Spacing.md, borderRadius: 14, overflow: 'hidden' },
+  route: { height: 220, marginTop: Spacing.sm, borderRadius: 14, overflow: 'hidden' },
   list: { paddingHorizontal: Spacing.lg, gap: Spacing.sm },
   again: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   section: { paddingTop: Spacing.md },

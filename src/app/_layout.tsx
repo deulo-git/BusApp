@@ -84,6 +84,7 @@ export default function RootLayout() {
                 <Stack.Screen name="configuracio/index" options={{ title: t.settings }} />
                 <Stack.Screen name="configuracio/[opcio]" options={{ title: t.settings }} />
                 <Stack.Screen name="incidencies" options={{ title: t.notices }} />
+                <Stack.Screen name="+not-found" options={{ title: t.whoops }} />
                 {/* Not a modal: on iOS the alarm could not open over one. */}
                 <Stack.Screen name="comptador" options={{ animation: 'fade' }} />
               </Stack>

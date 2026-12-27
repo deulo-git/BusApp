@@ -5,10 +5,10 @@ import { playAlarm } from '@/components/alarm-host';
 import { Flag } from '@/components/flag';
 import { Icon, type IconName } from '@/components/icon';
 import { NotFound } from '@/components/not-found';
+import { PageTitle } from '@/components/page-title';
 import { Page } from '@/components/screen';
 import { ChoiceRow, Group } from '@/components/settings-list';
 import { Txt } from '@/components/text';
-import { ScreenHeading } from '@/components/top-bar';
 import { Colors, Spacing, useTheme } from '@/constants/theme';
 import { TONE_NAMES } from '@/constants/tones';
 import { useI18n } from '@/i18n';
@@ -56,7 +56,7 @@ export default function SettingScreen() {
   if (opcio === 'tema') {
     return (
       <Page>
-        <ScreenHeading title={t.theme} />
+        <PageTitle>{t.theme}</PageTitle>
         <Group radio>
           {THEMES.map((theme) => (
             <ChoiceRow
@@ -75,7 +75,7 @@ export default function SettingScreen() {
   if (opcio === 'idioma') {
     return (
       <Page>
-        <ScreenHeading title={t.language} />
+        <PageTitle>{t.language}</PageTitle>
         <Group radio>
           {LANGUAGES.map((language) => (
             <ChoiceRow
@@ -94,7 +94,7 @@ export default function SettingScreen() {
   if (opcio === 'preferits') {
     return (
       <Page>
-        <ScreenHeading title={t.favouriteTap} />
+        <PageTitle>{t.favouriteTap}</PageTitle>
         <Group radio note={t.favouriteTapHelp}>
           {FAVOURITE_TAPS.map((favouriteTap) => (
             <ChoiceRow
@@ -112,7 +112,7 @@ export default function SettingScreen() {
   if (opcio === 'to') {
     return (
       <Page>
-        <ScreenHeading title={t.tone} />
+        <PageTitle>{t.tone}</PageTitle>
         <Group radio note={t.toneHelp}>
           {TONE_NAMES.map((alarmTone) => (
             <ChoiceRow
@@ -133,7 +133,7 @@ export default function SettingScreen() {
   if (opcio === 'durada') {
     return (
       <Page>
-        <ScreenHeading title={t.ringTime} />
+        <PageTitle>{t.ringTime}</PageTitle>
         <Group radio note={t.ringTimeHelp}>
           {ALARM_SECONDS.map((alarmSeconds) => (
             <ChoiceRow key={alarmSeconds} icon="timer" label={t.seconds(alarmSeconds)} selected={settings.alarmSeconds === alarmSeconds} onPress={() => update({ alarmSeconds })} />
@@ -146,7 +146,7 @@ export default function SettingScreen() {
     const { why, how, ask, result, privacy } = t.rideExplained;
     return (
       <Page>
-        <ScreenHeading title={t.punctuality} />
+        <PageTitle>{t.punctuality}</PageTitle>
         <View style={styles.points}>
           <Point icon="timer" title={why.title} text={why.text} />
           <Point icon="route" title={how.title} text={how.text(MIN_STOPS)} />

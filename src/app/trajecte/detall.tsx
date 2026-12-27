@@ -1,36 +1,34 @@
 import { type Href, router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { BusRow } from '@/components/bus-row';
 import { JourneyEnds } from '@/components/journey-ends';
 import { LineBadges } from '@/components/line-badges';
 import { NicknameDialog } from '@/components/nickname-dialog';
 import { NotFound } from '@/components/not-found';
+import { PageTitle } from '@/components/page-title';
 import { RideMap } from '@/components/ride-map';
+import { RideRow } from '@/components/ride-row';
 import { Page } from '@/components/screen';
 import { Txt } from '@/components/text';
-import { ScreenHeading } from '@/components/top-bar';
 import { network, places } from '@/data';
 import { useI18n } from '@/i18n';
 import { type Journey, useJourneys } from '@/lib/favorites';
-import { feelRemoved } from '@/lib/haptics';
 import { directLines, directRides, originsFor, wayBack } from '@/lib/journeys';
-import { clockOf } from '@/lib/schedule';
 import { useStopNames } from '@/lib/stop-names';
-import { showToast } from '@/lib/toast';
 import { useNow } from '@/lib/use-now';
+import { useRemoveFavourite } from '@/lib/use-remove-favourite';
 
 export default function JourneyScreen() {
   const params = useLocalSearchParams<Journey & { back?: string }>();
   const { t } = useI18n();
   const now = useNow();
   const { nameOf } = useStopNames();
-  const { remove, rename, nameOfJourney } = useJourneys();
+  const { rename, nameOfJourney } = useJourneys();
+  const remove = useRemoveFavourite();
   const name = nameOfJourney(params);
   const [naming, setNaming] = useState(false);
-  const startNaming = useCallback(() => setNaming(true), []);
   const [back, setBack] = useState(params.back === '1');
   const [origin, end] = [places.get(params.from), places.get(params.to)];
   if (!origin || !end) return <NotFound text={t.stopNotFound} />;
@@ -40,7 +38,7 @@ export default function JourneyScreen() {
 
   return (
     <Page>
-      <ScreenHeading title={name ?? t.upTo(nameOf(to.name))} icon="edit" label={name ? t.changeJourneyNickname : t.addJourneyNickname} onPress={startNaming} />
+      <PageTitle action={{ icon: 'editTrip', label: name ? t.changeJourneyNickname : t.addJourneyNickname, onPress: () => setNaming(true) }}>{name ?? t.upTo(nameOf(to.name))}</PageTitle>
       <NicknameDialog
         open={naming}
         title={name ? t.changeJourneyNickname : t.addJourneyNickname}
@@ -59,17 +57,7 @@ export default function JourneyScreen() {
         {rides.length === 0 ? <LineBadges across routeIds={directLines(network, from, to)} /> : null}
         {rides.length === 0 ? <Txt muted>{originsFor(network, to).has(from.key) ? t.noDirect : t.noDirectLine}</Txt> : null}
         {rides.map((ride, index) => (
-          <BusRow
-            index={index}
-            key={`${ride.routeId}|${ride.headsign}|${ride.departs.getTime()}`}
-            routeId={ride.routeId}
-            title={t.departsAt(clockOf(ride.departs))}
-            towards={ride.headsign}
-            details={[t.arrivesAt(clockOf(ride.arrives)), t.towards(ride.headsign)]}
-            at={ride.departs}
-            now={now}
-            onPress={() => router.push({ pathname: '/parada/[id]', params: { id: ride.fromStopId } })}
-          />
+          <RideRow key={`${ride.routeId}|${ride.headsign}|${ride.departs.getTime()}`} ride={ride} index={index} now={now} />
         ))}
       </View>
       <Txt size="small" muted>
@@ -80,9 +68,7 @@ export default function JourneyScreen() {
         icon="trash"
         kind="danger"
         onPress={() => {
-          const undo = remove({ from: params.from, to: params.to });
-          feelRemoved();
-          showToast({ text: t.journeyRemoved, icon: 'trash', undo, brief: true });
+          remove({ journey: { from: params.from, to: params.to } });
           if (router.canGoBack()) router.back();
           else router.replace('/' as Href);
         }}
@@ -92,5 +78,5 @@ export default function JourneyScreen() {
 }
 
 const styles = StyleSheet.create({
-  map: { height: 220, borderRadius: 12, overflow: 'hidden' },
+  map: { height: 220, borderRadius: 14, overflow: 'hidden' },
 });

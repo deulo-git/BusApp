@@ -2,11 +2,10 @@ import { useState } from 'react';
 
 import { getStop } from '@/data';
 import { useI18n } from '@/i18n';
-import { type Bus, useFavorites } from '@/lib/favorites';
-import { feelRemoved } from '@/lib/haptics';
+import type { Bus } from '@/lib/favorites';
 import { useStopNames } from '@/lib/stop-names';
-import { showToast } from '@/lib/toast';
 import { useAlarmAction } from '@/lib/use-alarm-action';
+import { useRemoveFavourite } from '@/lib/use-remove-favourite';
 import { useTapChoice } from '@/lib/use-tap-choice';
 
 import { IconButton } from './button';
@@ -17,7 +16,7 @@ import { NicknameDialog } from './nickname-dialog';
 export function FavouriteRow({ index, bus, times, now }: { index: number; bus: Bus; times: Date[]; now: Date }) {
   const { t } = useI18n();
   const [naming, setNaming] = useState(false);
-  const { remove } = useFavorites();
+  const remove = useRemoveFavourite();
   const { nicknameOf, rename: renameStop } = useStopNames();
   const alarm = useAlarmAction(
     times.map((at) => ({ bus, at })),
@@ -25,13 +24,9 @@ export function FavouriteRow({ index, bus, times, now }: { index: number; bus: B
   );
   const stopName = getStop(bus.stopId)?.name ?? '';
   const nickname = nicknameOf(stopName);
-  const { href, other } = useTapChoice({ pathname: '/parada/[id]', params: { id: bus.stopId } }, { pathname: '/comptador', params: { ...bus, favourite: '1' } });
+  const { href, other } = useTapChoice({ pathname: '/parada/[id]', params: { id: bus.stopId } }, { pathname: '/comptador', params: bus });
 
-  const removeIt = () => {
-    const undo = remove(bus);
-    feelRemoved();
-    showToast({ text: t.favouriteRemoved, icon: 'trash', undo, brief: true });
-  };
+  const removeIt = () => remove({ bus });
 
   const rename = {
     label: nickname ? t.changeNickname : t.addNickname,

@@ -24,6 +24,7 @@ const ICONS = {
   info: { ios: 'info.circle', android: 'info', web: 'info' },
   lock: { ios: 'lock', android: 'lock', web: 'lock' },
   edit: { ios: 'pencil', android: 'edit', web: 'edit' },
+  editTrip: { ios: 'square.and.pencil', android: 'edit_square', web: 'edit_square' },
   trash: { ios: 'trash', android: 'delete', web: 'delete' },
   check: { ios: 'checkmark', android: 'check', web: 'check' },
   phone: { ios: 'iphone', android: 'smartphone', web: 'smartphone' },

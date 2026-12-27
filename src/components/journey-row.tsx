@@ -4,11 +4,10 @@ import { useState } from 'react';
 import { network } from '@/data';
 import { useI18n } from '@/i18n';
 import { type Journey, useJourneys } from '@/lib/favorites';
-import { feelRemoved } from '@/lib/haptics';
 import { type Place, type Ride, busOf, directLines, originsFor } from '@/lib/journeys';
 import { useStopNames } from '@/lib/stop-names';
-import { showToast } from '@/lib/toast';
 import { useAlarmAction } from '@/lib/use-alarm-action';
+import { useRemoveFavourite } from '@/lib/use-remove-favourite';
 import { useTapChoice } from '@/lib/use-tap-choice';
 
 import { IconButton } from './button';
@@ -21,7 +20,8 @@ type Props = { index: number; journey: Journey; from: Place; to: Place; rides: R
 export function JourneyRow({ index, journey, from, to, rides, now }: Props) {
   const { t } = useI18n();
   const [naming, setNaming] = useState(false);
-  const { remove, rename: renameJourney } = useJourneys();
+  const { rename: renameJourney } = useJourneys();
+  const remove = useRemoveFavourite();
   const { nameOf } = useStopNames();
   const alarm = useAlarmAction(
     rides.map((ride) => ({ bus: busOf(ride), at: ride.departs })),
@@ -30,16 +30,12 @@ export function JourneyRow({ index, journey, from, to, rides, now }: Props) {
   const next = rides[0];
   const lines = directLines(network, from, to);
   const params = { from: from.key, to: to.key };
-  const { href, other } = useTapChoice({ pathname: '/trajecte/detall', params }, lines.length > 0 ? { pathname: '/comptador', params: { ...params, favourite: '1' } } : null);
-  const removeIt = () => {
-    const undo = remove(journey);
-    feelRemoved();
-    showToast({ text: t.journeyRemoved, icon: 'trash', undo, brief: true });
-  };
+  const { href, other } = useTapChoice({ pathname: '/trajecte/detall', params }, lines.length > 0 ? { pathname: '/comptador', params } : null);
+  const removeIt = () => remove({ journey });
 
   const rename = {
     label: journey.name ? t.changeJourneyNickname : t.addJourneyNickname,
-    icon: 'edit',
+    icon: 'editTrip',
     // From the menu, once it has gone: iOS does not open a window while another closes.
     onPress: () => setTimeout(() => setNaming(true), 350),
   } as const;
