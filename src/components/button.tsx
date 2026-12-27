@@ -9,9 +9,9 @@ import { Txt } from './text';
 /** Plain red in every theme: the one for text is pink on dark. */
 const RED = '#C2281F';
 
-type ButtonProps = { label: string; icon?: IconName; onPress: () => void; kind?: 'solid' | 'outline' | /** Takes something away. */ 'danger'; selected?: boolean; /** With something at its sides: more room for the words. */ compact?: boolean };
+type ButtonProps = { label: string; icon?: IconName; onPress: () => void; kind?: 'solid' | 'outline' | /** Takes something away. */ 'danger'; selected?: boolean; /** With something at its sides: more room for the words. */ compact?: boolean; /** As wide as its words: for what matters less. */ small?: boolean };
 
-export function Button({ label, icon, onPress, kind = 'solid', selected, compact }: ButtonProps) {
+export function Button({ label, icon, onPress, kind = 'solid', selected, compact, small }: ButtonProps) {
   const theme = useTheme();
   const color = kind === 'solid' ? theme.onAccent : kind === 'danger' ? '#FFFFFF' : theme.text;
   return (
@@ -23,13 +23,14 @@ export function Button({ label, icon, onPress, kind = 'solid', selected, compact
       style={({ pressed }) => [
         styles.button,
         compact ? styles.compact : null,
+        small ? styles.small : null,
         kind !== 'outline'
           ? { backgroundColor: kind === 'danger' ? RED : theme.accent }
           : { borderColor: selected ? theme.accent : theme.control, borderWidth: 1, backgroundColor: selected ? theme.tint : theme.card },
         { opacity: pressed ? 0.7 : 1 },
       ]}>
       {icon ? <Icon name={icon} size={20} color={color} /> : null}
-      <Txt weight="semibold" color={color} style={styles.label}>
+      <Txt size={small ? 'small' : undefined} weight="semibold" color={color} style={styles.label}>
         {label}
       </Txt>
     </Pressable>
@@ -87,6 +88,7 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   compact: { paddingHorizontal: Spacing.sm },
+  small: { minHeight: 44, paddingHorizontal: Spacing.md, borderRadius: 22 },
   label: { textAlign: 'center', flexShrink: 1 },
   icon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: 7, right: 6, width: 12, height: 12, borderRadius: 6, borderWidth: 2 },

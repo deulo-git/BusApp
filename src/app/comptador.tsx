@@ -23,8 +23,8 @@ import { type Bus, type Journey, useJourneys } from '@/lib/favorites';
 import { busOf, directLines, directRides } from '@/lib/journeys';
 import { isAffected } from '@/lib/notices';
 import { useObservations } from '@/lib/observations';
-import { MIN_SAMPLES, delayNow, punctuality } from '@/lib/punctuality';
-import { clockOf, formatWait, isAnotherDay, isSoon, nextDepartures, steadyInterval } from '@/lib/schedule';
+import { delayNow, punctuality } from '@/lib/punctuality';
+import { clockOf, formatWait, isAnotherDay, isSoon, nextDepartures } from '@/lib/schedule';
 import { useSettings } from '@/lib/settings';
 import { useStopNames } from '@/lib/stop-names';
 import { type Departure, useBusAlarm } from '@/lib/use-bus-alarm';
@@ -48,7 +48,7 @@ export default function Counter() {
   const rides = directRides(network, origin, end, now);
   const next = rides[0];
   const bus = next ? busOf(next) : { stopId: origin.stopIds[0], routeId: line, headsign: '' };
-  return <BusCounter bus={bus} times={rides.map((r) => r.departs)} departures={rides.map((r) => ({ bus: busOf(r), at: r.departs }))} now={now} journey={{ from: origin.key, to: end.key }} arrives={next?.arrives} />;
+  return <BusCounter bus={bus} times={rides.map((r) => r.departs)} departures={rides.map((r) => ({ bus: busOf(r), at: r.departs }))} now={now} journey={{ from: origin.key, to: end.key }} />;
 }
 
 type Props = {
@@ -57,10 +57,9 @@ type Props = {
   /** What the alarm can be set for: on a trip, any line. */ departures: Departure[];
   now: Date;
   journey?: Journey;
-  arrives?: Date;
 };
 
-function BusCounter({ bus, times, departures, now, journey, arrives }: Props) {
+function BusCounter({ bus, times, departures, now, journey }: Props) {
   const { stopId, routeId, headsign } = bus;
   const theme = useTheme();
   const { t } = useI18n();
@@ -82,8 +81,7 @@ function BusCounter({ bus, times, departures, now, journey, arrives }: Props) {
   const title = journey && end ? (nameOfJourney(journey) ?? t.upTo(nameOf(end.name))) : t.towards(headsign);
 
   const color = times[0] && isSoon(times[0], now) ? theme.soon : undefined;
-  const after = thenText(times, now, t);
-  const interval = steadyInterval(times);
+  const after = thenText(times.slice(0, 2), now, t);
   const wide = width > height;
   const big = Math.min(width, height) >= TABLET_WIDTH;
   const [figure, minutes] = times[0] ? formatWait(times[0], now, t.now).split(' ') : ['–'];
@@ -98,7 +96,7 @@ function BusCounter({ bus, times, departures, now, journey, arrives }: Props) {
 
   // Only when a bus is due around now, and not right after noting one.
   const canNote = delayNow(network, stopId, bus, now) !== null && !(noted && now.getTime() - noted.at < 2 * 60000);
-  const stats = punctuality(observations, routeId, headsign, now);
+  const usual = punctualityText(punctuality(observations, routeId, headsign, now), t);
 
   const toggleAlarm = async () => {
     setMessage(null);
@@ -131,7 +129,7 @@ function BusCounter({ bus, times, departures, now, journey, arrives }: Props) {
       ) : null}
     </View>
   );
-  const detail = big ? 'heading' : 'small';
+  const detail = big ? 'heading' : 'body';
   const info = (
     <View style={styles.info}>
       {times.length === 0 ? <Txt muted>{journey ? t.noDirect : t.noBuses}</Txt> : null}
@@ -150,10 +148,7 @@ function BusCounter({ bus, times, departures, now, journey, arrives }: Props) {
       </View>
       {canNote ? (
         <View style={styles.note}>
-          <Button label={t.justPassed} kind="outline" onPress={justPassed} />
-          <Txt size={detail} muted style={styles.centred}>
-            {t.justPassedHelp}
-          </Txt>
+          <Button label={t.justPassed} kind="outline" small onPress={justPassed} />
         </View>
       ) : null}
       {noted && now.getTime() - noted.at < 2 * 60000 ? (
@@ -164,15 +159,9 @@ function BusCounter({ bus, times, departures, now, journey, arrives }: Props) {
           <Button label={t.undo} kind="outline" onPress={undo} />
         </View>
       ) : null}
-      <View style={styles.details}>
-        {arrives ? <Txt size={detail}>{t.arrivesAt(clockOf(arrives))}</Txt> : null}
-        {after ? <Txt size={detail}>{after}</Txt> : null}
-        {interval ? <Txt size={detail} muted>{t.every(interval)}</Txt> : null}
-        {stats.samples > 0 ? <Txt size={detail} muted>{punctualityText(stats, t) ?? t.learning(stats.samples, MIN_SAMPLES)}</Txt> : null}
-        <Txt size="small" muted>
-          {t.scheduled}
-        </Txt>
-      </View>
+      {/* No more than this: the information screen has the rest. */}
+      {after ? <Txt size={detail} style={styles.centred}>{after}</Txt> : null}
+      {usual ? <Txt size={detail} muted style={styles.centred}>{usual}</Txt> : null}
     </View>
   );
 
@@ -225,8 +214,7 @@ const styles = StyleSheet.create({
   figure: { fontVariant: ['tabular-nums'] },
   info: { gap: Spacing.sm },
   noted: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
-  note: { gap: Spacing.xs },
+  note: { alignItems: 'center' },
   centred: { textAlign: 'center' },
-  details: { gap: 2 },
   actions: { gap: Spacing.sm, marginVertical: Spacing.sm },
 });
