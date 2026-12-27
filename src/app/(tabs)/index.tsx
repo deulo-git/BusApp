@@ -48,7 +48,7 @@ export default function Favourites() {
       return [{ key: `${journey.from}|${journey.to}`, next: rides[0]?.departs, row: (index: number) => <JourneyRow index={index} journey={journey} from={from} to={to} rides={rides} now={now} /> }];
     }),
   ].sort((a, b) => (a.next?.getTime() ?? Infinity) - (b.next?.getTime() ?? Infinity));
-  const add = { label: t.addFavourite, icon: 'add', onPress: () => router.navigate('/cerca') } as const;
+  const add = { label: t.addJourney, icon: 'add', onPress: () => router.navigate('/cerca') } as const;
 
   return (
     <View style={styles.fill}>

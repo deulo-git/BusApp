@@ -47,6 +47,7 @@ const ca = {
   changeNickname: "Canviar l'àlies de la parada",
   removeNickname: "Treure l'àlies",
   favourites: 'Preferits',
+  addJourney: 'Afegir un trajecte',
   addFavourite: 'Guardar trajecte',
   removeFavourite: 'Treure de preferits',
 
@@ -230,6 +231,7 @@ const es: Strings = {
   changeNickname: 'Cambiar el alias de la parada',
   removeNickname: 'Quitar el alias',
   favourites: 'Favoritos',
+  addJourney: 'Añadir un trayecto',
   addFavourite: 'Guardar trayecto',
   removeFavourite: 'Quitar de favoritos',
 
@@ -411,6 +413,7 @@ const en: Strings = {
   changeNickname: 'Change the stop nickname',
   removeNickname: 'Remove nickname',
   favourites: 'Favourites',
+  addJourney: 'Add a trip',
   addFavourite: 'Save trip',
   removeFavourite: 'Remove from favourites',
 
