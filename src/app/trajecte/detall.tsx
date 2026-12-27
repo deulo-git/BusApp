@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { BusRow } from '@/components/bus-row';
+import { JourneyEnds } from '@/components/journey-ends';
 import { LineBadges } from '@/components/line-badges';
 import { NicknameDialog } from '@/components/nickname-dialog';
 import { NotFound } from '@/components/not-found';
@@ -49,15 +50,12 @@ export default function JourneyScreen() {
         onSave={(value) => rename({ from: params.from, to: params.to }, value)}
         onClose={() => setNaming(false)}
       />
+      <JourneyEnds from={from} to={to} ride={rides[0]} onSwap={() => setBack(!back)} />
       <RideMap style={styles.map} from={from} to={to} ride={rides[0]} />
-      <Button label={t.swap} icon="swap" kind="outline" onPress={() => setBack(!back)} />
       <View>
         <Txt size="heading" weight="semibold">
           {t.directBuses}
         </Txt>
-        <Txt muted>{t.fromStop(nameOf(from.name))}</Txt>
-        {/* The title says it, unless the trip has a name of its own. */}
-        {name ? <Txt muted>{t.upTo(nameOf(to.name))}</Txt> : null}
         {rides.length === 0 ? <LineBadges across routeIds={directLines(network, from, to)} /> : null}
         {rides.length === 0 ? <Txt muted>{originsFor(network, to).has(from.key) ? t.noDirect : t.noDirectLine}</Txt> : null}
         {rides.map((ride, index) => (
@@ -94,5 +92,5 @@ export default function JourneyScreen() {
 }
 
 const styles = StyleSheet.create({
-  map: { height: 280, borderRadius: 12, overflow: 'hidden' },
+  map: { height: 220, borderRadius: 12, overflow: 'hidden' },
 });

@@ -1,6 +1,6 @@
-import { type Href, router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { AccessibilityInfo, Image, Keyboard, Pressable, ScrollView, SectionList, type StyleProp, StyleSheet, View, type ViewStyle, useWindowDimensions } from 'react-native';
+import { type Href, router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
+import { AccessibilityInfo, BackHandler, Image, Keyboard, Platform, Pressable, ScrollView, SectionList, type StyleProp, StyleSheet, View, type ViewStyle, useWindowDimensions } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,6 +9,7 @@ import { BusMap } from '@/components/bus-map';
 import { BusRow } from '@/components/bus-row';
 import { Button, IconButton } from '@/components/button';
 import { Icon } from '@/components/icon';
+import { JourneyEnds } from '@/components/journey-ends';
 import { LineBadges } from '@/components/line-badges';
 import { LineBadge } from '@/components/line-badge';
 import { RideMap } from '@/components/ride-map';
@@ -54,6 +55,7 @@ const walkMs = (meters: number) => {
  * Two questions, answered on the map or on the list: where to and, once that is known, from which stop.
  * Once one is answered, the other only offers stops with a direct bus.
  * Touching a question shows its stops; touching it again hides them.
+ * With both answered, the two stops take the place of the questions, until the rider goes back.
  * Saving it as a favourite is optional. `tab`: on the search tab, which can be dragged to the other.
  */
 export function JourneyFinder({ start, end, tab = false }: { /** Keys of places already chosen. */ start?: string; end?: string; tab?: boolean }) {
@@ -93,6 +95,18 @@ export function JourneyFinder({ start, end, tab = false }: { /** Keys of places 
   );
 
   const done = from !== null && to !== null && step === null;
+  // The back button of Android asks again too, unless the trip came already chosen from another screen.
+  const backAsks = Platform.OS === 'android' && done && !(start && end);
+  useFocusEffect(
+    useCallback(() => {
+      if (!backAsks) return;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        setStep('from');
+        return true;
+      });
+      return () => sub.remove();
+    }, [backAsks]),
+  );
   // Where to leave from, the closest first. Where to go, the furthest first: nobody takes a bus to the next corner.
   const located = metersTo.size > 0;
   const closestFirst = step === 'from' && located;
@@ -219,7 +233,7 @@ export function JourneyFinder({ start, end, tab = false }: { /** Keys of places 
   const both = from !== null || to !== null;
   // The same marks as on the map, joined as the journey is: where it starts, on top, and where it ends.
   const track = <View style={[styles.track, { backgroundColor: theme.border }]} />;
-  const top = (
+  const top = done ? null : (
     <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
       <View style={styles.fill}>
         <Unfold open={both}>
@@ -279,6 +293,13 @@ export function JourneyFinder({ start, end, tab = false }: { /** Keys of places 
       contentContainerStyle={[styles.list, { paddingBottom: Spacing.md }]}
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets>
+      <Pressable onPress={() => setStep('from')} accessibilityRole="button" style={({ pressed }) => [styles.again, { opacity: pressed ? 0.6 : 1 }]}>
+        <Icon name="back" size={20} color={theme.accent} />
+        <Txt weight="medium" color={theme.accent}>
+          {t.changeStops}
+        </Txt>
+      </Pressable>
+      <JourneyEnds from={from} to={to} ride={rides[0]} onSwap={swap} />
       {wide ? null : routeMap(styles.route)}
       <Txt size="heading" weight="semibold" style={styles.section} accessibilityRole="header">
         {t.directBuses}
@@ -435,8 +456,9 @@ const styles = StyleSheet.create({
   divided: { borderBottomWidth: StyleSheet.hairlineWidth },
   /** A little less than the list, which also says how far each stop is. */
   map: { flex: 0.8, marginHorizontal: Spacing.lg, marginBottom: Spacing.md, borderRadius: 16, overflow: 'hidden' },
-  route: { height: 220, borderRadius: 16, overflow: 'hidden' },
+  route: { height: 220, marginTop: Spacing.sm, borderRadius: 16, overflow: 'hidden' },
   list: { paddingHorizontal: Spacing.lg, gap: Spacing.sm },
+  again: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   section: { paddingTop: Spacing.md },
   option: { minHeight: 56, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: Spacing.md, borderBottomWidth: StyleSheet.hairlineWidth },
   lines: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: Spacing.xs, maxWidth: '45%' },

@@ -20,6 +20,7 @@ const ICONS = {
   bellOn: { ios: 'bell.fill', android: 'notifications_active', web: 'notifications_active' },
   swap: { ios: 'arrow.up.arrow.down', android: 'swap_vert', web: 'swap_vert' },
   home: { ios: 'house', android: 'home', web: 'home' },
+  camera: { ios: 'camera', android: 'photo_camera', web: 'photo_camera' },
   edit: { ios: 'pencil', android: 'edit', web: 'edit' },
   trash: { ios: 'trash', android: 'delete', web: 'delete' },
   check: { ios: 'checkmark', android: 'check', web: 'check' },
