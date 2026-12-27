@@ -50,7 +50,7 @@ const walkMs = (meters: number) => {
 };
 
 /**
- * Two questions, answered on the map or on the list: where to, and then from which stop.
+ * Two questions, answered on the map or on the list: where to and, once that is known, from which stop.
  * Once one is answered, the other only offers stops with a direct bus.
  * Touching a question shows its stops; touching it again hides them.
  * Saving it as a favourite is optional. `tab`: on the search tab, which can be dragged to the other.
@@ -200,29 +200,32 @@ export function JourneyFinder({ start, end, tab = false }: { /** Keys of places 
     );
   };
 
+  // Where to leave from is only asked once the rider has said where to go.
+  const both = from !== null || to !== null;
   // The same marks as on the map: where it starts, on top, and where it ends.
   const top = (
     <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.control }]}>
-      <View style={styles.rail} aria-hidden>
-        <Image source={SMALL_PIN.start} style={styles.pin} />
-        <View style={[styles.track, { backgroundColor: theme.border }]} />
+      <View style={[styles.rail, both ? null : styles.alone]} aria-hidden>
+        {both ? (
+          <>
+            <Image source={SMALL_PIN.start} style={styles.pin} />
+            <View style={[styles.track, { backgroundColor: theme.border }]} />
+          </>
+        ) : null}
         <Image source={SMALL_PIN.end} style={styles.pin} />
       </View>
       <View style={styles.fill}>
-        {field('from', t.journeyFrom, from)}
-        <View style={[styles.divider, { backgroundColor: theme.border }]} />
+        {both ? (
+          <Animated.View entering={Motion.contentIn}>
+            {field('from', t.journeyFrom, from)}
+            <View style={[styles.divider, { backgroundColor: theme.border }]} />
+          </Animated.View>
+        ) : null}
         {field('to', t.journeyTo, to)}
       </View>
       {from || to ? <IconButton name="swap" label={t.swap} onPress={swap} /> : null}
     </View>
   );
-  // Whoever only wants to know when a bus goes by needs no destination.
-  const justStop =
-    from || to || typing ? null : (
-      <View style={styles.justStop}>
-        <Button label={t.justStopOrLine} icon="pin" kind="outline" onPress={() => router.push('/cercar-parada')} />
-      </View>
-    );
   const routeMap = (style: StyleProp<ViewStyle>) => (done ? <RideMap key={visit} style={style} from={from} to={to} ride={rides[0]} /> : null);
   const map = done ? (
     routeMap(styles.fill)
@@ -359,7 +362,6 @@ export function JourneyFinder({ start, end, tab = false }: { /** Keys of places 
       {step || done ? map : null}
       <View style={styles.fill}>
         {top}
-        {justStop}
         {step || done ? list : null}
         {footer}
       </View>
@@ -367,7 +369,6 @@ export function JourneyFinder({ start, end, tab = false }: { /** Keys of places 
   ) : (
     <View style={[styles.fill, { backgroundColor: theme.background }]}>
       {top}
-      {justStop}
       {/* The keyboard takes its place while typing. */}
       {step || done ? (
         <Animated.View key={done ? 'done' : 'choosing'} entering={Motion.contentIn} style={styles.fill}>
@@ -396,8 +397,8 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.xs,
     gap: Spacing.sm,
   },
-  justStop: { marginHorizontal: Spacing.lg, marginBottom: Spacing.md },
   rail: { alignSelf: 'stretch', width: 26, alignItems: 'center', paddingVertical: 20 },
+  alone: { justifyContent: 'center' },
   pin: { width: 18, height: 24 },
   track: { flex: 1, width: 3, marginVertical: Spacing.xs, borderRadius: 2 },
   field: {

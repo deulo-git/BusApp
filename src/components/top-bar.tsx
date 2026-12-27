@@ -62,7 +62,6 @@ export function ScreenHeading({ title, icon, label, onPress }: { title: string; 
 }
 
 const TITLES: [string, keyof Strings][] = [
-  ['/cercar-parada', 'searchStopOrLine'],
   ['/parada/', 'stop'],
   ['/linia/', 'line'],
   ['/trajecte/', 'journey'],
