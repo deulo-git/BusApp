@@ -33,7 +33,7 @@ export type BusMapProps = {
   /** Stops to mark as an end of the trip instead of with a pin. */
   kindOf?: (stop: Stop) => StopKind | undefined;
   showUser?: boolean;
-  /** Tapping the name of a stop. */
+  /** Tapping the name of a stop, or again the stop itself once its name shows. */
   onOpenStop?: (id: string) => void;
   /** Tapping the stop itself, to choose it. */
   onPickStop?: (stop: Stop) => void;
@@ -48,6 +48,8 @@ export function BusMap({ stops, label, style, line, center, visit, kindOf, showU
   const { nameOf, officialUnder } = useStopNames();
   const map = useRef<MapView>(null);
   const ready = useRef(false);
+  /** The marker with its name in sight. */
+  const named = useRef<string | null>(null);
   const points = line?.path.length ? line.path.map(([lat, lon]) => ({ lat, lon })) : stops;
   const frame = center ? null : points.map((p) => ({ latitude: p.lat, longitude: p.lon }));
   const key = center ? `${center.lat},${center.lon},${center.span}` : points.map((p) => `${p.lat},${p.lon}`).join(';');
@@ -93,15 +95,28 @@ export function BusMap({ stops, label, style, line, center, visit, kindOf, showU
       {stops.map((s, i) => {
         const kind = line ? routeKind(i, stops.length) : kindOf?.(s);
         const { image, width, height, tip } = markOf(kind, stops.length > MANY, language);
+        // Another picture is another marker.
+        const marker = `${s.id}-${i}-${image}`;
         return (
           <Marker
-            // Another picture is another marker.
-            key={`${s.id}-${i}-${image}`}
+            key={marker}
             coordinate={{ latitude: s.lat, longitude: s.lon }}
             title={nameOf(s.name)}
             description={officialUnder(s.name)}
             onCalloutPress={onOpenStop ? () => onOpenStop(s.id) : undefined}
-            onPress={onPickStop && !kind ? () => onPickStop(s) : undefined}
+            onPress={
+              onPickStop && !kind
+                ? () => onPickStop(s)
+                : onOpenStop
+                  ? () => {
+                      if (named.current === marker) onOpenStop(s.id);
+                      else named.current = marker;
+                    }
+                  : undefined
+            }
+            onDeselect={() => {
+              if (named.current === marker) named.current = null;
+            }}
             // On iOS react-native-maps never gets to load `image`: there the picture goes inside.
             image={IOS ? undefined : image}
             // The tip is on the stop. Apple Maps counts from the middle instead.
