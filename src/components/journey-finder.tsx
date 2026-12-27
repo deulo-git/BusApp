@@ -18,9 +18,9 @@ import { TabSwipe } from '@/components/tab-swipe';
 import { Txt } from '@/components/text';
 import { Motion } from '@/constants/motion';
 import { Spacing, useTheme } from '@/constants/theme';
-import { getStop, network, places } from '@/data';
+import { getRoute, getStop, network, places } from '@/data';
 import { useI18n } from '@/i18n';
-import { farText } from '@/i18n/far';
+import { MAX_WALK_MINUTES } from '@/i18n/far';
 import { useJourneys } from '@/lib/favorites';
 import { formatDistance, walkMinutes } from '@/lib/geo';
 import { feelDone } from '@/lib/haptics';
@@ -43,7 +43,11 @@ const CITY = { lat: 41.9812, lon: 2.8237, span: 0.012 };
 /** Further than this the map stays on the city. */
 const NEARBY_METERS = 5000;
 
-const walkMs = (meters: number) => walkMinutes(meters) * 60000;
+/** Time to get to the stop. Nobody walks to one too far away: they will be there when the bus is. */
+const walkMs = (meters: number) => {
+  const minutes = walkMinutes(meters);
+  return minutes > MAX_WALK_MINUTES ? 0 : minutes * 60000;
+};
 
 /**
  * Two questions, answered on the map or on the list: where to, and then from which stop.
@@ -69,7 +73,7 @@ export function JourneyFinder({ start, end, tab = false }: { /** Keys of places 
   const [step, setStep] = useState<Step | null>(to ? (from ? null : 'from') : 'to');
   const [query, setQuery] = useState('');
   const { typing, stop: stopTyping, onFocus, onBlur } = useTyping(query);
-  /** Metres to `from`, when it was picked from the nearest ones. */
+  /** Metres to `from`, when the location is known. */
   const [walk, setWalk] = useState<number | undefined>();
 
   /** Stops with a direct bus to or from the one already chosen. */
@@ -89,15 +93,12 @@ export function JourneyFinder({ start, end, tab = false }: { /** Keys of places 
   );
 
   const done = from !== null && to !== null && step === null;
-  const choosingNear = step === 'from' && !query.trim();
-  const sections: { title: string; data: Option[] }[] = (
-    choosingNear && near.length > 0
-      ? [
-          { title: direct ? t.nearestDirect : t.nearestStops, data: near },
-          { title: direct ? t.allDirect : t.allStops, data: found.map((place) => ({ place })) },
-        ]
-      : [{ title: direct ? t.allDirect : t.allStops, data: found.map((place) => ({ place })) }]
-  ).filter((s) => s.data.length > 0);
+  // Where to leave from, the closest first. Where to go, by name: how far it is says little.
+  const closestFirst = step === 'from' && metersTo.size > 0;
+  const options: Option[] = found.map((place) => ({ place, distance: metersTo.get(place.key) }));
+  if (closestFirst) options.sort((a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity));
+  const title = closestFirst ? (direct ? t.nearestDirect : t.nearestStops) : direct ? t.allDirect : t.allStops;
+  const sections = options.length > 0 ? [{ title, data: options }] : [];
 
   const other = step === 'to' ? from : to;
   // The end already chosen stays in sight, with its own mark.
@@ -240,7 +241,10 @@ export function JourneyFinder({ start, end, tab = false }: { /** Keys of places 
       label={t.chooseOnMap}
       showUser={location.status === 'ready'}
       kindOf={(stop) => (other?.stopIds.includes(stop.id) ? (step === 'to' ? 'start' : 'end') : undefined)}
-      onPickStop={(stop) => pick(places.get(normalize(stop.name))!)}
+      onPickStop={(stop) => {
+        const place = places.get(normalize(stop.name))!;
+        pick(place, metersTo.get(place.key));
+      }}
     />
   );
   const content = done ? (
@@ -262,7 +266,7 @@ export function JourneyFinder({ start, end, tab = false }: { /** Keys of places 
       <Txt size="heading" weight="semibold" style={styles.section} accessibilityRole="header">
         {t.directBuses}
       </Txt>
-      {walk !== undefined ? <Txt muted>{`${nameOf(from.name)}: ${farText(walk, language, t)}`}</Txt> : null}
+      {walk !== undefined ? <Txt muted>{`${nameOf(from.name)}: ${formatDistance(walk, language === 'en' ? '.' : ',')}`}</Txt> : null}
       {rides.length === 0 ? (
         <>
           <LineBadges across routeIds={directLines(network, from, to)} />
@@ -302,13 +306,10 @@ export function JourneyFinder({ start, end, tab = false }: { /** Keys of places 
         </Txt>
       )}
       renderItem={({ item: { place, distance }, index }) => {
-        const far = distance === undefined ? null : farText(distance, language, t);
-        // In the list by name, without the walk, to leave room for the lines.
-        const meters = metersTo.get(place.key);
-        const away = far || meters === undefined ? null : formatDistance(meters, language === 'en' ? '.' : ',');
-        // Close by and with the destination known: the first bus the rider can walk to in time.
-        if (far && step === 'from' && to) {
-          const ride = directRides(network, place, to, new Date(now.getTime() + walkMs(distance!)), { limit: 1 })[0];
+        const away = distance === undefined ? null : formatDistance(distance, language === 'en' ? '.' : ',');
+        // With the destination known: the first bus the rider can walk to in time.
+        if (step === 'from' && to) {
+          const ride = directRides(network, place, to, new Date(now.getTime() + walkMs(distance ?? 0)), { limit: 1 })[0];
           return (
             <BusRow
               index={index}
@@ -316,19 +317,21 @@ export function JourneyFinder({ start, end, tab = false }: { /** Keys of places 
               lineIds={directLines(network, place, to)}
               title={nameOf(place.name)}
               towards={nameOf(to.name)}
-              details={[officialUnder(place.name), far, ride ? t.arrivesAt(clockOf(ride.arrives)) : t.noDirect]}
+              details={[officialUnder(place.name), away, ride ? t.arrivesAt(clockOf(ride.arrives)) : t.noDirect]}
               at={ride?.departs}
               now={now}
               onPress={() => pick(place, distance)}
             />
           );
         }
+        // With the start chosen, only the lines that go there from it.
+        const lines = from && step === 'to' ? directLines(network, from, place) : [...new Set(place.stopIds.flatMap((id) => linesFromStop(network, id).map((l) => l.route.id)))];
         return (
           <RowIn index={index}>
             <Pressable
               onPress={() => pick(place, distance)}
               accessibilityRole="button"
-              accessibilityLabel={[nameOf(place.name), far ?? away].filter(Boolean).join(', ')}
+              accessibilityLabel={[nameOf(place.name), away, ...lines.map((id) => getRoute(id)?.shortName)].filter(Boolean).join(', ')}
               style={({ pressed }) => [styles.option, { borderBottomColor: theme.border, opacity: pressed ? 0.6 : 1 }]}>
               <View style={styles.fill}>
                 <Txt weight="medium">{nameOf(place.name)}</Txt>
@@ -343,15 +346,11 @@ export function JourneyFinder({ start, end, tab = false }: { /** Keys of places 
                   </Txt>
                 ) : null}
               </View>
-              {far ? <Txt muted>{far}</Txt> : null}
-              {/* With the other end chosen, only some of its lines would do. */}
-              {direct || far ? null : (
-                <View style={styles.lines}>
-                  {[...new Set(place.stopIds.flatMap((id) => linesFromStop(network, id).map((l) => l.route)))].map((route) => (
-                    <LineBadge key={route.id} route={route} />
-                  ))}
-                </View>
-              )}
+              <View style={styles.lines}>
+                {lines.map((id) => (
+                  <LineBadge key={id} route={getRoute(id)!} />
+                ))}
+              </View>
             </Pressable>
           </RowIn>
         );
