@@ -16,6 +16,7 @@ import { RowIn } from '@/components/row-in';
 import { SearchField, useTyping } from '@/components/search-field';
 import { TabSwipe } from '@/components/tab-swipe';
 import { Txt } from '@/components/text';
+import { Unfold } from '@/components/unfold';
 import { Motion } from '@/constants/motion';
 import { Spacing, useTheme } from '@/constants/theme';
 import { getRoute, getStop, network, places } from '@/data';
@@ -92,11 +93,12 @@ export function JourneyFinder({ start, end, tab = false }: { /** Keys of places 
   );
 
   const done = from !== null && to !== null && step === null;
-  // Where to leave from, the closest first. Where to go, by name: how far it is says little.
-  const closestFirst = step === 'from' && metersTo.size > 0;
+  // Where to leave from, the closest first. Where to go, the furthest first: nobody takes a bus to the next corner.
+  const located = metersTo.size > 0;
+  const closestFirst = step === 'from' && located;
   const options: Option[] = found.map((place) => ({ place, distance: metersTo.get(place.key) }));
-  if (closestFirst) options.sort((a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity));
-  const title = closestFirst ? (direct ? t.nearestDirect : t.nearestStops) : direct ? t.allDirect : t.allStops;
+  if (located) options.sort((a, b) => (closestFirst ? 1 : -1) * ((a.distance ?? 0) - (b.distance ?? 0)));
+  const title = closestFirst ? (direct ? t.nearestDirect : t.nearestStops) : located ? (direct ? t.furthestDirect : t.furthestStops) : direct ? t.allDirect : t.allStops;
   const sections = options.length > 0 ? [{ title, data: options }] : [];
 
   const other = step === 'to' ? from : to;
@@ -159,12 +161,12 @@ export function JourneyFinder({ start, end, tab = false }: { /** Keys of places 
     if (active) {
       return (
         // Touching any of it hides the stops, except the text being typed.
-        <View style={[styles.field, { backgroundColor: theme.tint }]}>
+        <View style={styles.field}>
           {/* Behind and not around: on the web, a touch on the text would count for both. */}
           <Pressable onPress={() => toggle(which)} accessible={false} tabIndex={-1} aria-hidden style={StyleSheet.absoluteFill} />
           <View style={[styles.fill, styles.through]}>
             <View style={styles.untouchable}>
-              <Txt size="small" weight="medium" color={theme.accent}>
+              <Txt size="small" weight="semibold" color={theme.accent}>
                 {label}
               </Txt>
             </View>
@@ -202,28 +204,41 @@ export function JourneyFinder({ start, end, tab = false }: { /** Keys of places 
 
   // Where to leave from is only asked once the rider has said where to go.
   const both = from !== null || to !== null;
-  // The same marks as on the map: where it starts, on top, and where it ends.
+  // The same marks as on the map, joined as the journey is: where it starts, on top, and where it ends.
+  const track = <View style={[styles.track, { backgroundColor: theme.border }]} />;
   const top = (
-    <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.control }]}>
-      <View style={[styles.rail, both ? null : styles.alone]} aria-hidden>
-        {both ? (
-          <>
-            <Image source={SMALL_PIN.start} style={styles.pin} />
-            <View style={[styles.track, { backgroundColor: theme.border }]} />
-          </>
-        ) : null}
-        <Image source={SMALL_PIN.end} style={styles.pin} />
-      </View>
+    <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
       <View style={styles.fill}>
-        {both ? (
-          <Animated.View entering={Motion.contentIn}>
-            {field('from', t.journeyFrom, from)}
-            <View style={[styles.divider, { backgroundColor: theme.border }]} />
-          </Animated.View>
-        ) : null}
-        {field('to', t.journeyTo, to)}
+        <Unfold open={both}>
+          <View style={styles.row}>
+            <View style={styles.rail} aria-hidden>
+              <View style={styles.fill} />
+              <Image source={SMALL_PIN.start} style={styles.pin} />
+              {track}
+            </View>
+            <View style={[styles.fill, styles.divided, { borderBottomColor: theme.border }]}>{field('from', t.journeyFrom, from)}</View>
+          </View>
+        </Unfold>
+        <View style={styles.row}>
+          <View style={styles.rail} aria-hidden>
+            {both ? (
+              <Animated.View entering={Motion.contentIn} style={styles.fill}>
+                {track}
+              </Animated.View>
+            ) : (
+              <View style={styles.fill} />
+            )}
+            <Image source={SMALL_PIN.end} style={styles.pin} />
+            <View style={styles.fill} />
+          </View>
+          <View style={styles.fill}>{field('to', t.journeyTo, to)}</View>
+        </View>
       </View>
-      {from || to ? <IconButton name="swap" label={t.swap} onPress={swap} /> : null}
+      {from && to ? (
+        <Animated.View entering={Motion.contentIn}>
+          <IconButton name="swap" label={t.swap} onPress={swap} />
+        </Animated.View>
+      ) : null}
     </View>
   );
   const routeMap = (style: StyleProp<ViewStyle>) => (done ? <RideMap key={visit} style={style} from={from} to={to} ride={rides[0]} /> : null);
@@ -295,7 +310,7 @@ export function JourneyFinder({ start, end, tab = false }: { /** Keys of places 
         </Txt>
       )}
       renderItem={({ item: { place, distance }, index }) => {
-        const away = distance === undefined ? null : formatDistance(distance, language === 'en' ? '.' : ',');
+        const away = distance === undefined ? null : t.isAway(formatDistance(distance, language === 'en' ? '.' : ','));
         // With the destination known: the first bus the rider can walk to in time.
         if (step === 'from' && to) {
           const ride = directRides(network, place, to, new Date(now.getTime() + walkMs(distance ?? 0)), { limit: 1 })[0];
@@ -388,33 +403,23 @@ const styles = StyleSheet.create({
     margin: Spacing.lg,
     marginTop: Spacing.sm,
     marginBottom: Spacing.md,
-    borderRadius: 16,
+    borderRadius: 14,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     paddingLeft: Spacing.md,
     paddingRight: Spacing.xs,
-    paddingVertical: Spacing.xs,
-    gap: Spacing.sm,
   },
-  rail: { alignSelf: 'stretch', width: 26, alignItems: 'center', paddingVertical: 20 },
-  alone: { justifyContent: 'center' },
+  row: { flexDirection: 'row', gap: Spacing.md },
+  rail: { width: 18, alignItems: 'center' },
   pin: { width: 18, height: 24 },
-  track: { flex: 1, width: 3, marginVertical: Spacing.xs, borderRadius: 2 },
-  field: {
-    minHeight: 64,
-    borderRadius: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    paddingLeft: Spacing.sm,
-    paddingVertical: Spacing.sm,
-  },
+  track: { flex: 1, width: 2, alignSelf: 'center' },
+  field: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, paddingVertical: Spacing.sm },
   closed: { flex: 1, alignSelf: 'stretch', justifyContent: 'center' },
   through: { pointerEvents: 'box-none' },
   untouchable: { pointerEvents: 'none' },
   chevron: { width: 44, alignItems: 'center', pointerEvents: 'none' },
-  divider: { height: 1, marginVertical: Spacing.xs },
+  divided: { borderBottomWidth: StyleSheet.hairlineWidth },
   /** A little less than the list, which also says how far each stop is. */
   map: { flex: 0.8, marginHorizontal: Spacing.lg, borderRadius: 16, overflow: 'hidden' },
   route: { height: 220, borderRadius: 16, overflow: 'hidden' },
