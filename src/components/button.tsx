@@ -6,12 +6,14 @@ import { Spacing, useTheme } from '@/constants/theme';
 import { Icon, type IconName } from './icon';
 import { Txt } from './text';
 
-type ButtonProps = { label: string; icon?: IconName; onPress: () => void; kind?: 'solid' | 'outline'; selected?: boolean };
+/** Plain red in every theme: the one for text is pink on dark. */
+const RED = '#C2281F';
+
+type ButtonProps = { label: string; icon?: IconName; onPress: () => void; kind?: 'solid' | 'outline' | /** Takes something away. */ 'danger'; selected?: boolean };
 
 export function Button({ label, icon, onPress, kind = 'solid', selected }: ButtonProps) {
   const theme = useTheme();
-  const solid = kind === 'solid';
-  const color = solid ? theme.onAccent : theme.text;
+  const color = kind === 'solid' ? theme.onAccent : kind === 'danger' ? '#FFFFFF' : theme.text;
   return (
     <Pressable
       onPress={onPress}
@@ -20,8 +22,8 @@ export function Button({ label, icon, onPress, kind = 'solid', selected }: Butto
       accessibilityState={selected === undefined ? undefined : { selected }}
       style={({ pressed }) => [
         styles.button,
-        solid
-          ? { backgroundColor: theme.accent }
+        kind !== 'outline'
+          ? { backgroundColor: kind === 'danger' ? RED : theme.accent }
           : { borderColor: selected ? theme.accent : theme.control, borderWidth: 1, backgroundColor: selected ? theme.tint : theme.card },
         { opacity: pressed ? 0.7 : 1 },
       ]}>

@@ -37,14 +37,13 @@ function Form({ title, of, example, value, onSave, onClose }: Props) {
         </View>
         <IconButton name="close" label={t.close} onPress={onClose} />
       </View>
-      <SearchField ref={input} label={title} placeholder={example} value={text} onChangeText={setText} onSubmitEditing={() => save(text)} returnKeyType="done" maxLength={30} />
-      <Button label={t.saveNickname} onPress={() => save(text)} />
+      <SearchField ref={input} label={title} placeholder={example} value={text} onChangeText={setText} onSubmitEditing={(e) => save(e.nativeEvent.text ?? text)} returnKeyType="done" maxLength={30} />
       {value ? <Button label={t.removeNickname} kind="outline" onPress={() => save('')} /> : null}
     </View>
   );
 }
 
-/** A small window to give a stop or a trip the user's own name, with the keyboard ready. Saving it empty takes the name away. */
+/** A small window to give a stop or a trip the user's own name, with the keyboard ready: its own key saves it. Saving it empty takes the name away. */
 export function NicknameDialog({ open, ...form }: Props & { open: boolean }) {
   const { t } = useI18n();
   return (

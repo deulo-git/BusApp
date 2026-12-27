@@ -430,7 +430,7 @@ const styles = StyleSheet.create({
   chevron: { width: 44, alignItems: 'center', pointerEvents: 'none' },
   divided: { borderBottomWidth: StyleSheet.hairlineWidth },
   /** A little less than the list, which also says how far each stop is. */
-  map: { flex: 0.8, marginHorizontal: Spacing.lg, borderRadius: 16, overflow: 'hidden' },
+  map: { flex: 0.8, marginHorizontal: Spacing.lg, marginBottom: Spacing.md, borderRadius: 16, overflow: 'hidden' },
   route: { height: 220, borderRadius: 16, overflow: 'hidden' },
   list: { paddingHorizontal: Spacing.lg, gap: Spacing.sm },
   section: { paddingTop: Spacing.md },

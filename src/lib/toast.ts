@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from 'react';
 
 /** A short message at the bottom, with a way back when there is one. */
-export type Toast = { text: string; undo?: () => void; /** Few words: half the time, and half again when something was taken out. */ brief?: boolean };
+export type Toast = { text: string; undo?: () => void; /** Few words: less time, and less still when something was taken out. */ brief?: boolean };
 
 /** Long enough to read it and reach the button. */
 const SHOWN_MS = 6000;
+const REMOVED_MS = 1950;
 
 let current: (Toast & { id: number }) | null = null;
 let shown = 0;
@@ -17,7 +18,7 @@ const change = (next: typeof current) => {
   listeners.forEach((listener) => listener());
 };
 
-const timeOf = ({ brief, undo }: Toast) => (brief ? (undo ? SHOWN_MS / 4 : SHOWN_MS / 2) : SHOWN_MS);
+const timeOf = ({ brief, undo }: Toast) => (brief ? (undo ? REMOVED_MS : SHOWN_MS / 2) : SHOWN_MS);
 
 export function showToast(toast: Toast) {
   change({ ...toast, id: ++shown });

@@ -15,6 +15,8 @@ export function Page({ children, onScroll, scroller }: { children: ReactNode; sc
       onScroll={onScroll}
       // It only moves when there is more to see.
       alwaysBounceVertical={false}
+      // With the keyboard open, the first touch on a button already counts.
+      keyboardShouldPersistTaps="handled"
       style={{ backgroundColor: theme.background }}
       contentContainerStyle={[styles.page, { paddingBottom: bottom + Spacing.md }]}>
       {children}

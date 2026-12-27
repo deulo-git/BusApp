@@ -5,6 +5,9 @@
  * To draw it again: bundle this file with `three` into a page with a <canvas>, call
  * `drawFrame(i / FRAMES, layer)` for each frame of each layer, save the canvas as a transparent PNG and join
  * them into an animated WebP. After one turn everything is back where it started.
+ *
+ * bus-turn.webp is the bus alone, turning to show its front: `drawTurn(i / 15)` for 16 frames,
+ * each cut to the part said in src/components/travelling-bus.tsx, in rows of four.
  */
 import * as THREE from 'three';
 
@@ -217,5 +220,14 @@ window.drawFrame = (t, layer) => {
   body.rotation.z = 0.006 * Math.sin(turn * 2 + 0.6);
   body.rotation.x = 0.007 * Math.sin(turn * 2);
   renderer.render(scene, camera);
+};
+/** From how the loop has the bus, at 0, to its front as seen from the street, at 1. */
+window.drawTurn = (t) => {
+  const eased = smooth(t);
+  bus.rotation.y = -eased * Math.atan2(13.15, 9);
+  camera.position.y = 7.5 - 6 * eased;
+  camera.lookAt(0, 0.62 + 0.4 * eased, -0.15);
+  shade.material.opacity = 0.3 * Math.max(0, 1 - eased * 2);
+  window.drawFrame(0, 'bus');
 };
 window.drawFrame(0, 'street');

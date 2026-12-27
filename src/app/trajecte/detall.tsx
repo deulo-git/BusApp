@@ -11,6 +11,7 @@ import { RideMap } from '@/components/ride-map';
 import { Page } from '@/components/screen';
 import { Txt } from '@/components/text';
 import { ScreenHeading } from '@/components/top-bar';
+import { Spacing, useTheme } from '@/constants/theme';
 import { network, places } from '@/data';
 import { useI18n } from '@/i18n';
 import { type Journey, useJourneys } from '@/lib/favorites';
@@ -23,6 +24,7 @@ import { useNow } from '@/lib/use-now';
 
 export default function JourneyScreen() {
   const params = useLocalSearchParams<Journey & { back?: string }>();
+  const theme = useTheme();
   const { t } = useI18n();
   const now = useNow();
   const { nameOf } = useStopNames();
@@ -50,6 +52,7 @@ export default function JourneyScreen() {
         onClose={() => setNaming(false)}
       />
       <RideMap style={styles.map} from={from} to={to} ride={rides[0]} />
+      <Button label={t.swap} icon="swap" kind="outline" onPress={() => setBack(!back)} />
       <View>
         <Txt size="heading" weight="semibold">
           {t.directBuses}
@@ -76,22 +79,28 @@ export default function JourneyScreen() {
       <Txt size="small" muted>
         {t.scheduled}
       </Txt>
-      <Button label={t.swap} icon="swap" kind="outline" onPress={() => setBack(!back)} />
-      <Button
-        label={t.removeJourney}
-        kind="outline"
-        onPress={() => {
-          const undo = remove({ from: params.from, to: params.to });
-          feelRemoved();
-          showToast({ text: t.journeyRemoved, undo, brief: true });
-          if (router.canGoBack()) router.back();
-          else router.replace('/' as Href);
-        }}
-      />
+      <View style={[styles.danger, { borderColor: theme.danger }]}>
+        <Txt weight="semibold" color={theme.danger} accessibilityRole="header">
+          {t.dangerZone}
+        </Txt>
+        <Button
+          label={t.removeJourney}
+          icon="trash"
+          kind="danger"
+          onPress={() => {
+            const undo = remove({ from: params.from, to: params.to });
+            feelRemoved();
+            showToast({ text: t.journeyRemoved, undo, brief: true });
+            if (router.canGoBack()) router.back();
+            else router.replace('/' as Href);
+          }}
+        />
+      </View>
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
   map: { height: 280, borderRadius: 12, overflow: 'hidden' },
+  danger: { gap: Spacing.md, marginTop: Spacing.lg, padding: Spacing.md, borderRadius: 14, borderWidth: 1 },
 });
