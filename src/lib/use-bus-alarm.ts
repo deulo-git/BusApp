@@ -24,13 +24,14 @@ export function useBusAlarm(departures: Departure[], now: Date) {
     if (!target) return null;
     const { bus, at } = target;
     const next: Alarm = { stopId: bus.stopId, routeId: bus.routeId, headsign: bus.headsign, departs: at.getTime(), minutes: settings.alarmMinutes };
+    const tone = settings.alarmSound ? settings.alarmTone : null;
     const text = {
       title: t.alarmTitle(getRoute(bus.routeId)?.shortName ?? '', bus.headsign),
       body: t.alarmBody(clockOf(at), nameOf(getStop(bus.stopId)?.name ?? '')),
-      channel: t.alarm,
+      channel: tone ? `${t.alarm}: ${t.tones[tone]}` : t.alarm,
     };
     feelDone();
-    return { alarm: next, closedToo: await add(next, text, settings.alarmSound) };
+    return { alarm: next, closedToo: await add(next, text, tone) };
   };
   const clear = (which: Alarm) => {
     remove(which);

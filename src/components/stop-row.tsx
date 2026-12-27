@@ -15,7 +15,7 @@ import { RowIn } from './row-in';
 import { Txt } from './text';
 
 /** A stop with its lines and where they go, which tells apart stops that share a name. With `near`, also how far it is and its next bus. */
-export function StopRow({ index, stop, near, save }: { index: number; stop: Stop; /** To choose a bus to save there. */ save?: boolean; near?: { distance: string; now: Date } }) {
+export function StopRow({ index, stop, near }: { index: number; stop: Stop; near?: { distance: string; now: Date } }) {
   const theme = useTheme();
   const { t } = useI18n();
   const { nameOf, officialUnder } = useStopNames();
@@ -28,7 +28,7 @@ export function StopRow({ index, stop, near, save }: { index: number; stop: Stop
   return (
     <RowIn index={index}>
       <PressCard
-        onPress={() => router.push({ pathname: '/parada/[id]', params: save ? { id: stop.id, save: '1' } : { id: stop.id } })}
+        onPress={() => router.push({ pathname: '/parada/[id]', params: { id: stop.id } })}
         accessibilityRole="button"
         accessibilityLabel={[t.stopNamed(nameOf(stop.name)), nearby, text, lines.map((l) => l.route.shortName).join(', ')].filter(Boolean).join('. ')}
         style={[styles.row, { borderBottomColor: theme.border }]}>

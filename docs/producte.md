@@ -15,11 +15,11 @@ Gent que es mou cada dia amb el bus urbà de Girona. Les preferides són el cent
 
 ## Funcions
 1. Dues pestanyes: Preferits i Cercar. La barra és sempre visible, també dins d'una parada, una línia o el comptador. El comptador obert des d'un preferit no té fletxa per tornar: s'hi torna amb la pestanya
-2. Preferits: una sola llista amb tot el que es desa, primer el bus que passa abans. N'hi ha de dues menes: amb destinació (un trajecte) o només una parada i un bus («Des de» on puges i «Cap a» on va). Cada targeta diu només la línia, on vas, d'on surts i el temps que falta. En tocar un trajecte surt primer el mapa i a sota els propers busos; en tocar una parada, la parada, el mapa i les seves línies. «Afegir a preferits» pregunta primer on vas; qui no vol destinació tria «Només una parada», i llavors la parada i el bus
+2. Preferits: una sola llista amb tot el que es desa, primer el bus que passa abans. N'hi ha de dues menes: amb destinació (un trajecte) o només una parada i un bus («Des de» on puges i «Cap a» on va). Cada targeta diu només la línia, on vas, d'on surts i el temps que falta. En tocar un trajecte surt primer el mapa i a sota els propers busos; en tocar una parada, la parada, el mapa i les seves línies. «Afegir a preferits» porta a Cercar: d'allà es desa un trajecte, o un bus d'una parada amb l'estrella
 3. Preferits amb destinació: es desa un origen i una destinació; l'app mira totes les línies directes i diu quina surt abans i a quina hora arriba (sense transbords). Primer es tria on vas; després, d'on surts, al mapa o al llistat, amb les parades que hi tenen bus directe, les més properes primer, i quin bus hi passa abans
-4. Cercar: la mateixa pantalla que «Afegir a preferits» («D'on surts?», «On vas?»), per veure els busos sense haver de desar res. «Només una parada o línia» obre la cerca de parades i línies, amb totes les parades, les més properes primer. Cada parada diu a quina distància és (si hi ha ubicació). En tornar-hi des de l'altra pestanya, el mapa torna on és l'usuari
+4. Cercar: «D'on surts?» i «On vas?», per veure els busos i, si es vol, desar el trajecte a preferits. «Només una parada o línia» obre la cerca de parades i línies, amb totes les parades, les més properes primer. Cada parada diu a quina distància és (si hi ha ubicació). En tornar-hi des de l'altra pestanya, el mapa torna on és l'usuari
 5. Comptador gran, d'una parada o d'un trajecte (el proper bus de qualsevol línia que hi va), amb la pantalla sempre encesa
-6. Alarma N minuts abans d'un bus: sona amb l'app oberta, sense cap finestra, fins que es toca la pantalla o passa un minut (sense so, surt un avís curt), i envia un avís del sistema si està tancada
+6. Alarma N minuts abans d'un bus: sona amb l'app oberta, sense cap finestra, fins que es toca la pantalla o passa la durada triada, d'un minut com a molt (cinc tons per triar; sense so, surt un avís curt), i envia un avís del sistema si està tancada
 7. Incidències: en obrir l'app es llegeixen les de la portada de TMG i es mostren tal com les escriu; no canvien els horaris. Les revisades, i les de TEISA, són a mà a `src/data/service-notices.ts` (cal posar-ne la versió a `reviewedIncidents` perquè no surtin dues vegades). Els talls de servei s'apliquen també als horaris. Les hores afectades porten un símbol d'avís (i només elles); tocar-lo obre les incidències. A la capçalera, un punt pampallugueja mentre hi ha avisos vigents
 8. Puntualitat: calculada amb els busos vistos en aquest mòbil (botó "Acaba de passar" o detecció del viatge). Només es mostra a partir de 5 busos
 9. Detecció del viatge: opcional i amb l'app oberta. La ubicació no es desa ni s'envia
@@ -28,7 +28,7 @@ Gent que es mou cada dia amb el bus urbà de Girona. Les preferides són el cent
 12. Horaris sense connexió
 13. Àlies: cada usuari pot posar el seu nom a una parada o a un trajecte. Es desa només al mòbil
 14. Gestos als preferits: lliscar només ensenya els botons, i cal tocar-los perquè facin res: a l'esquerra, treure (amb «Desfer»); a la dreta, l'alarma i «Editar», per canviar l'àlies. A les pestanyes (sobre la llista, no sobre el mapa), lliscar fora d'una fila passa a la del costat. Mantenir premut obre totes les opcions. Són dreceres: tot es pot fer també amb botons
-15. Idioma: el del mòbil, o català, castellà o anglès des de Configuració
+15. Configuració, per blocs: tema (el del mòbil, clar, fosc, blau o lila), idioma (el del mòbil, català, castellà o anglès), alarma, puntualitat i dades
 16. Horari de cada línia per dies, per a les dues setmanes següents (festius inclosos)
 17. Mapes de recorregut amb dues xinxetes, «Inici» (verda) i «Final» (taronja), i punts petits a les parades intermèdies
 

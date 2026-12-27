@@ -53,12 +53,10 @@ export function ScreenHeading({ title, icon, label, onPress }: { title: string; 
 }
 
 const TITLES: [string, keyof Strings][] = [
-  ['/triar-parada', 'addStop'],
   ['/cercar-parada', 'searchStopOrLine'],
   ['/parada/', 'stop'],
   ['/linia/', 'line'],
-  ['/trajecte/nou', 'addFavourite'],
-  ['/trajecte/detall', 'journey'],
+  ['/trajecte/', 'journey'],
   ['/configuracio', 'settings'],
   ['/incidencies', 'notices'],
 ];

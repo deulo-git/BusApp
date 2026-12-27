@@ -5,7 +5,7 @@ import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useEffect } from 'react';
-import { Platform, StyleSheet, View, useColorScheme } from 'react-native';
+import { Appearance, Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,10 +16,10 @@ import { RideBanner } from '@/components/ride-banner';
 import { ToastHost } from '@/components/toast-host';
 import { TopBar } from '@/components/top-bar';
 import { Motion } from '@/constants/motion';
-import { useTheme } from '@/constants/theme';
+import { useTheme, useThemeName } from '@/constants/theme';
 import { useI18n } from '@/i18n';
 import { useNoticeRefresh } from '@/lib/live-notices';
-import { useSettingsLoaded } from '@/lib/settings';
+import { useSettings, useSettingsLoaded } from '@/lib/settings';
 
 /** On the web the stack changes screens at once: fade the new one in. */
 function WebScene({ children }: { children: ReactNode }) {
@@ -33,7 +33,8 @@ function WebScene({ children }: { children: ReactNode }) {
 const styles = StyleSheet.create({ scene: { flex: 1 } });
 
 export default function RootLayout() {
-  const scheme = useColorScheme();
+  const dark = useThemeName() === 'dark';
+  const followDevice = useSettings().settings.theme === 'auto';
   const theme = useTheme();
   const { language, t } = useI18n();
   const still = useReducedMotion();
@@ -44,15 +45,22 @@ export default function RootLayout() {
   useEffect(() => {
     if (Platform.OS === 'web') document.documentElement.lang = language;
   }, [language]);
+  // What the system draws (keyboard, menus, maps, scroll bars) goes with the theme too.
+  useEffect(() => {
+    if (!settingsLoaded) return;
+    const scheme = dark ? 'dark' : 'light';
+    if (Platform.OS === 'web') document.documentElement.style.colorScheme = followDevice ? 'light dark' : scheme;
+    else Appearance.setColorScheme(followDevice ? 'unspecified' : scheme);
+  }, [settingsLoaded, followDevice, dark]);
   if ((!loaded && !error) || !settingsLoaded) return null;
 
-  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  const base = dark ? DarkTheme : DefaultTheme;
   const colors = { ...base.colors, primary: theme.accent, background: theme.background, card: theme.background, text: theme.text, border: theme.border };
   return (
     <GestureHandlerRootView style={styles.scene}>
       <ThemeProvider value={{ ...base, colors }}>
         <AlarmHost>
-          <StatusBar style="auto" />
+          <StatusBar style={dark ? 'light' : 'dark'} />
           <TopBar />
           <View style={styles.scene}>
             {/* The bars already leave room for the ones of the system. */}
@@ -66,13 +74,13 @@ export default function RootLayout() {
                   contentStyle: { backgroundColor: theme.background },
                 }}>
                 <Stack.Screen name="(tabs)" options={{ title: 'Bus Girona' }} />
-                <Stack.Screen name="triar-parada" options={{ title: t.addStop }} />
                 <Stack.Screen name="cercar-parada" options={{ title: t.searchStopOrLine }} />
                 <Stack.Screen name="parada/[id]" options={{ title: t.stop }} />
                 <Stack.Screen name="linia/[id]" options={{ title: t.line }} />
-                <Stack.Screen name="trajecte/nou" options={{ title: t.addFavourite }} />
+                <Stack.Screen name="trajecte/nou" options={{ title: t.journey }} />
                 <Stack.Screen name="trajecte/detall" options={{ title: t.journey }} />
-                <Stack.Screen name="configuracio" options={{ title: t.settings }} />
+                <Stack.Screen name="configuracio/index" options={{ title: t.settings }} />
+                <Stack.Screen name="configuracio/[opcio]" options={{ title: t.settings }} />
                 <Stack.Screen name="incidencies" options={{ title: t.notices }} />
                 {/* Not a modal: on iOS the alarm could not open over one. */}
                 <Stack.Screen name="comptador" options={{ animation: 'fade' }} />

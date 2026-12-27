@@ -71,7 +71,11 @@
         "expo-notifications",
         {
           "sounds": [
-            "./assets/sounds/alarm.wav"
+            "./assets/sounds/alarm.wav",
+            "./assets/sounds/alarm_bell.wav",
+            "./assets/sounds/alarm_digital.wav",
+            "./assets/sounds/alarm_soft.wav",
+            "./assets/sounds/alarm_melody.wav"
           ],
           "enableRemoteNotifications": false
         }

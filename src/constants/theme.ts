@@ -1,5 +1,7 @@
 import { useColorScheme } from 'react-native';
 
+import { useSettings } from '@/lib/settings';
+
 export const Colors = {
   light: {
     text: '#14201B',
@@ -37,9 +39,43 @@ export const Colors = {
     danger: '#F2B8B5',
     onDanger: '#3B0A08',
   },
+  blue: {
+    text: '#0F1C2B',
+    textSecondary: '#50617A',
+    background: '#F1F6FC',
+    card: '#FFFFFF',
+    border: '#D3DEEC',
+    control: '#7789A1',
+    accent: '#1557A6',
+    onAccent: '#FFFFFF',
+    tint: '#DAE7F7',
+    notice: '#FFF1CC',
+    noticeText: '#4D3900',
+    warning: '#9A6400',
+    soon: '#C62828',
+    danger: '#B3261E',
+    onDanger: '#FFFFFF',
+  },
+  purple: {
+    text: '#211730',
+    textSecondary: '#665A78',
+    background: '#F8F4FC',
+    card: '#FFFFFF',
+    border: '#E1D8EC',
+    control: '#8C7FA0',
+    accent: '#6A3DA8',
+    onAccent: '#FFFFFF',
+    tint: '#EADFF7',
+    notice: '#FFF1CC',
+    noticeText: '#4D3900',
+    warning: '#9A6400',
+    soon: '#C62828',
+    danger: '#B3261E',
+    onDanger: '#FFFFFF',
+  },
 } as const;
 
-export type Theme = (typeof Colors)['light'] | (typeof Colors)['dark'];
+export type Theme = (typeof Colors)[keyof typeof Colors];
 
 export const Spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 } as const;
 
@@ -59,6 +95,13 @@ export const MAX_WIDTH = 720;
 /** From this width on, times are bigger: a tablet is read from further away. */
 export const TABLET_WIDTH = 768;
 
+/** The one chosen in the settings, or the one of the device. */
+export function useThemeName(): keyof typeof Colors {
+  const { theme } = useSettings().settings;
+  const device = useColorScheme() === 'dark' ? 'dark' : 'light';
+  return theme === 'auto' ? device : theme;
+}
+
 export function useTheme(): Theme {
-  return Colors[useColorScheme() === 'dark' ? 'dark' : 'light'];
+  return Colors[useThemeName()];
 }

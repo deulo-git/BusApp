@@ -1,4 +1,4 @@
-import { type Href, router } from 'expo-router';
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Image, Keyboard, Pressable, ScrollView, SectionList, type StyleProp, StyleSheet, View, type ViewStyle, useWindowDimensions } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -53,15 +53,14 @@ const walkMs = (meters: number) => {
  * Two questions, answered on the map or on the list: where to, and then from which stop.
  * Once one is answered, the other only offers stops with a direct bus.
  * Touching a question shows its stops; touching it again hides them.
- * `tab`: on the search tab, to look at the buses; saving them is optional.
+ * Saving it as a favourite is optional. `tab`: on the search tab, which can be dragged to the other.
  */
 export function JourneyFinder({ start, end, tab = false }: { /** Keys of places already chosen. */ start?: string; end?: string; tab?: boolean }) {
   const theme = useTheme();
   const { language, t } = useI18n();
   const { width, height } = useWindowDimensions();
   const { bottom } = useSafeAreaInsets();
-  const { add, rename, journeys, loaded } = useJourneys();
-  const [name, setName] = useState('');
+  const { add, journeys, loaded } = useJourneys();
   const { nameOf, nicknames, officialUnder } = useStopNames();
   // Back from another tab, the map returns to where the rider is now.
   const visit = useTabVisit('/cerca');
@@ -142,14 +141,9 @@ export function JourneyFinder({ start, end, tab = false }: { /** Keys of places 
   };
   const save = () => {
     if (!from || !to) return;
-    const journey = { from: from.key, to: to.key };
-    add(journey);
-    // Also when it was already saved without one.
-    if (name.trim()) rename(journey, name);
+    add({ from: from.key, to: to.key });
     feelDone();
-    if (tab) return showToast({ text: t.journeySaved, brief: true });
-    if (router.canGoBack()) router.back();
-    else router.replace('/' as Href);
+    showToast({ text: t.journeySaved, brief: true });
   };
 
   const swap = () => {
@@ -226,7 +220,7 @@ export function JourneyFinder({ start, end, tab = false }: { /** Keys of places 
   const justStop =
     from || to || typing ? null : (
       <View style={styles.justStop}>
-        <Button label={tab ? t.justStopOrLine : t.justStop} icon="pin" kind="outline" onPress={() => router.push(tab ? '/cercar-parada' : '/triar-parada')} />
+        <Button label={t.justStopOrLine} icon="pin" kind="outline" onPress={() => router.push('/cercar-parada')} />
       </View>
     );
   const routeMap = (style: StyleProp<ViewStyle>) => (done ? <RideMap key={visit} style={style} from={from} to={to} ride={rides[0]} /> : null);
@@ -254,14 +248,6 @@ export function JourneyFinder({ start, end, tab = false }: { /** Keys of places 
       contentContainerStyle={[styles.list, { paddingBottom: Spacing.md }]}
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets>
-      {tab ? null : (
-        <View style={styles.name}>
-          <Txt size="small" weight="medium">
-            {t.journeyNickname}
-          </Txt>
-          <SearchField label={t.journeyNickname} placeholder={t.journeyNicknameExample} value={name} onChangeText={setName} maxLength={30} returnKeyType="done" />
-        </View>
-      )}
       {wide ? null : routeMap(styles.route)}
       <Txt size="heading" weight="semibold" style={styles.section} accessibilityRole="header">
         {t.directBuses}
@@ -360,11 +346,11 @@ export function JourneyFinder({ start, end, tab = false }: { /** Keys of places 
 
   // The map keeps its own gestures.
   const list = tab ? <TabSwipe tab="/cerca">{content}</TabSwipe> : content;
-  const saved = tab && (!loaded || journeys.some((j) => j.from === from?.key && j.to === to?.key));
+  const saved = !loaded || journeys.some((j) => j.from === from?.key && j.to === to?.key);
 
   const footer = done && !saved ? (
     <View style={[styles.footer, { borderTopColor: theme.border, paddingBottom: bottom + Spacing.sm }]}>
-      <Button label={tab ? t.addFavourite : t.saveJourney} onPress={save} />
+      <Button label={t.addFavourite} onPress={save} />
     </View>
   ) : null;
 
@@ -431,7 +417,6 @@ const styles = StyleSheet.create({
   /** A little less than the list, which also says how far each stop is. */
   map: { flex: 0.8, marginHorizontal: Spacing.lg, borderRadius: 16, overflow: 'hidden' },
   route: { height: 220, borderRadius: 16, overflow: 'hidden' },
-  name: { gap: Spacing.xs },
   list: { paddingHorizontal: Spacing.lg, gap: Spacing.sm },
   section: { paddingTop: Spacing.md },
   option: { minHeight: 56, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: Spacing.md, borderBottomWidth: StyleSheet.hairlineWidth },

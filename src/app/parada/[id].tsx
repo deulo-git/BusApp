@@ -1,4 +1,4 @@
-import { type Href, router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -38,13 +38,12 @@ const ALREADY_THERE_METERS = 300;
 
 /**
  * A stop answers two questions, in this order: which buses leave from here, and how to get
- * here. With `save`, only the first one, to choose the bus to keep in favourites.
+ * here.
  */
 export default function StopScreen() {
-  const { id, naming: startNaming, save } = useLocalSearchParams<{ id: string; naming?: string; save?: string }>();
+  const { id, naming: startNaming } = useLocalSearchParams<{ id: string; naming?: string }>();
   const theme = useTheme();
   const { language, t } = useI18n();
-  const saving = save === '1';
   const location = useLocation();
   const now = useNow();
   const { isFavorite, toggle } = useFavorites();
@@ -74,7 +73,7 @@ export default function StopScreen() {
   }
   const place = places.get(normalize(stop.name));
   const meters = location.status === 'ready' ? distanceMeters(location.lat, location.lon, stop.lat, stop.lon) : null;
-  const origins = place && !saving ? originsFor(network, place) : new Set<string>();
+  const origins = place ? originsFor(network, place) : new Set<string>();
   const nearest =
     location.status === 'ready' && meters! > ALREADY_THERE_METERS && origins.size > 0
       ? nearestPlaces(network, new Map([...places].filter(([key]) => origins.has(key))), location.lat, location.lon, 3)
@@ -82,25 +81,19 @@ export default function StopScreen() {
 
   const toggleBus = (bus: Bus) => {
     const favorite = isFavorite(bus);
-    // Choosing one already saved keeps it.
-    if (!(saving && favorite)) toggle(bus);
-    if (favorite && !saving) {
+    toggle(bus);
+    if (favorite) {
       feelRemoved();
       return showToast({ text: t.favouriteRemoved, undo: () => toggle(bus), brief: true });
     }
     feelDone();
     showToast({ text: t.favouriteAdded(getRoute(bus.routeId)?.shortName ?? '', nameOf(stop.name), bus.headsign), brief: true });
-    if (saving) router.dismissTo('/' as Href);
   };
-
-  const map = (
-    <BusMap style={styles.map} stops={[stop]} showUser={meters !== null} center={{ lat: stop.lat, lon: stop.lon, span: 0.006 }} label={t.stopMap(nameOf(stop.name))} />
-  );
 
   return (
     <Page>
       {/* The name is on the page itself, with the button to change it. */}
-      <ScreenHeading title={saving ? t.addStop : t.back} />
+      <ScreenHeading title={t.back} />
       <View style={styles.here}>
         <Icon name="pin" size={28} color={theme.accent} />
         <View style={styles.texts}>
@@ -119,7 +112,7 @@ export default function StopScreen() {
           ) : null}
           {meters !== null ? <Txt weight="medium">{t.away(farText(meters, language, t))}</Txt> : null}
         </View>
-        {saving ? null : <IconButton name="edit" label={nicknameOf(stop.name) ? t.changeNickname : t.addNickname} onPress={() => setNaming(!naming)} />}
+        <IconButton name="edit" label={nicknameOf(stop.name) ? t.changeNickname : t.addNickname} onPress={() => setNaming(!naming)} />
       </View>
       {naming ? (
         <Animated.View entering={Motion.contentIn}>
@@ -134,10 +127,10 @@ export default function StopScreen() {
           />
         </Animated.View>
       ) : null}
-      {saving ? null : map}
+      <BusMap style={styles.map} stops={[stop]} showUser={meters !== null} center={{ lat: stop.lat, lon: stop.lon, span: 0.006 }} label={t.stopMap(nameOf(stop.name))} />
       <View>
         <Txt size="heading" weight="semibold" accessibilityRole="header">
-          {saving ? t.whichBus : t.stopLines}
+          {t.stopLines}
         </Txt>
         {lines.length === 0 ? <Txt muted>{t.onlyArrivals}</Txt> : null}
         {[...rows].map(([key, { bus, times }], index) => {
@@ -156,7 +149,7 @@ export default function StopScreen() {
               ]}
               at={times[0]}
               now={now}
-              onPress={() => (saving ? toggleBus(bus) : router.push({ pathname: '/linia/[id]', params: { id: bus.routeId, headsign: bus.headsign } }))}>
+              onPress={() => router.push({ pathname: '/linia/[id]', params: { id: bus.routeId, headsign: bus.headsign } })}>
               <View>
                 <IconButton
                   name={favorite ? 'starOn' : 'star'}
@@ -165,7 +158,7 @@ export default function StopScreen() {
                   selected={favorite}
                   onPress={() => toggleBus(bus)}
                 />
-                {saving ? null : <IconButton name="expand" label={t.bigCounter} onPress={() => router.push({ pathname: '/comptador', params: bus })} />}
+                <IconButton name="expand" label={t.bigCounter} onPress={() => router.push({ pathname: '/comptador', params: bus })} />
               </View>
             </BusRow>
           );
@@ -202,7 +195,6 @@ export default function StopScreen() {
       <Txt size="small" muted>
         {t.scheduled}
       </Txt>
-      {saving ? map : null}
     </Page>
   );
 }

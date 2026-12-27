@@ -2,6 +2,7 @@ import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { type ReactNode, useEffect, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
+import { TONES, type Tone } from '@/constants/tones';
 import { getRoute, getStop } from '@/data';
 import { useI18n } from '@/i18n';
 import { type Alarm, ringsAt, useAlarms } from '@/lib/alarms';
@@ -10,14 +11,20 @@ import { useSettings } from '@/lib/settings';
 import { useStopNames } from '@/lib/stop-names';
 import { showToast } from '@/lib/toast';
 
-const SOUND = require('../../assets/sounds/alarm.wav');
-const MAX_RING_MS = 60 * 1000;
+/** Later than this it no longer rings. */
+const MAX_LATE_MS = 60 * 1000;
+/** A little longer than a tone. */
+const SAMPLE_MS = 3000;
 
-/** Plays the alarm sound, looping unless `once`. Returns how to stop it. */
-export function playAlarm(once = false): () => void {
+/** Only one sound at a time. */
+let stopLast: () => void = () => {};
+
+/** Plays a tone over and over for that long, or once to hear how it is. Returns how to stop it. */
+export function playAlarm(tone: Tone, seconds?: number): () => void {
+  stopLast();
   setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
-  const player = createAudioPlayer(SOUND);
-  player.loop = !once;
+  const player = createAudioPlayer(TONES[tone].source);
+  player.loop = seconds !== undefined;
   player.play();
   let released = false;
   const stop = () => {
@@ -26,13 +33,14 @@ export function playAlarm(once = false): () => void {
     player.pause();
     player.release();
   };
-  setTimeout(stop, once ? 3000 : MAX_RING_MS);
+  setTimeout(stop, seconds === undefined ? SAMPLE_MS : seconds * 1000);
+  stopLast = stop;
   return stop;
 }
 
 /**
  * Rings the alarms while the app is open, with nothing in the way: touching the screen
- * anywhere stops the sound, and so does a minute. It goes around the whole app to notice the touch.
+ * anywhere stops the sound, and so does the time set for it. It goes around the whole app to notice the touch.
  */
 export function AlarmHost({ children }: { children: ReactNode }) {
   const { t } = useI18n();
@@ -50,7 +58,7 @@ export function AlarmHost({ children }: { children: ReactNode }) {
         if (late < 0) continue;
         remove(alarm);
         // Older than a minute: the system notification already rang with the app closed.
-        if (late >= MAX_RING_MS) continue;
+        if (late >= MAX_LATE_MS) continue;
         const text = `${t.alarmTitle(getRoute(alarm.routeId)?.shortName ?? '', alarm.headsign)}. ${t.alarmBody(clockOf(new Date(alarm.departs)), nameOf(getStop(alarm.stopId)?.name ?? ''))}`;
         if (settings.alarmSound) {
           setRinging(alarm);
@@ -62,15 +70,16 @@ export function AlarmHost({ children }: { children: ReactNode }) {
     return () => clearInterval(timer);
   }, [alarms, remove, settings.alarmSound, nameOf, t]);
 
+  const { alarmTone, alarmSeconds } = settings;
   useEffect(() => {
     if (!ringing) return;
-    const stop = playAlarm();
-    const timer = setTimeout(() => setRinging(null), MAX_RING_MS);
+    const stop = playAlarm(alarmTone, alarmSeconds);
+    const timer = setTimeout(() => setRinging(null), alarmSeconds * 1000);
     return () => {
       clearTimeout(timer);
       stop();
     };
-  }, [ringing]);
+  }, [ringing, alarmTone, alarmSeconds]);
 
   return (
     <View
