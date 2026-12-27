@@ -9,9 +9,9 @@ import { Txt } from './text';
 /** Plain red in every theme: the one for text is pink on dark. */
 const RED = '#C2281F';
 
-type ButtonProps = { label: string; icon?: IconName; onPress: () => void; kind?: 'solid' | 'outline' | /** Takes something away. */ 'danger'; selected?: boolean };
+type ButtonProps = { label: string; icon?: IconName; onPress: () => void; kind?: 'solid' | 'outline' | /** Takes something away. */ 'danger'; selected?: boolean; /** With something at its sides: more room for the words. */ compact?: boolean };
 
-export function Button({ label, icon, onPress, kind = 'solid', selected }: ButtonProps) {
+export function Button({ label, icon, onPress, kind = 'solid', selected, compact }: ButtonProps) {
   const theme = useTheme();
   const color = kind === 'solid' ? theme.onAccent : kind === 'danger' ? '#FFFFFF' : theme.text;
   return (
@@ -22,6 +22,7 @@ export function Button({ label, icon, onPress, kind = 'solid', selected }: Butto
       accessibilityState={selected === undefined ? undefined : { selected }}
       style={({ pressed }) => [
         styles.button,
+        compact ? styles.compact : null,
         kind !== 'outline'
           ? { backgroundColor: kind === 'danger' ? RED : theme.accent }
           : { borderColor: selected ? theme.accent : theme.control, borderWidth: 1, backgroundColor: selected ? theme.tint : theme.card },
@@ -85,6 +86,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: Spacing.sm,
   },
+  compact: { paddingHorizontal: Spacing.sm },
   label: { textAlign: 'center', flexShrink: 1 },
   icon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: 7, right: 6, width: 12, height: 12, borderRadius: 6, borderWidth: 2 },

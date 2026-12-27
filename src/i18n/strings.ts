@@ -482,7 +482,7 @@ const en: Strings = {
 
   bigCounter: 'Show the countdown full screen',
   minutes: 'min',
-  remindMe: (minutes) => `Alert me ${minutes} min before`,
+  remindMe: (minutes) => `Alert ${minutes} min before`,
   alarmAt: (time, bus) => `Rings at ${time}, for the ${bus} bus`,
   alarmOnlyOpen: 'It will only ring with the app open: it is not allowed to send notifications.',
   less: 'Fewer minutes',

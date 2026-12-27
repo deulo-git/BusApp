@@ -130,25 +130,21 @@ function BusCounter({ bus, times, departures, now, journey, arrives }: Props) {
       ) : null}
     </View>
   );
+  const detail = big ? 'heading' : 'small';
   const info = (
     <View style={styles.info}>
       {times.length === 0 ? <Txt muted>{journey ? t.noDirect : t.noBuses}</Txt> : null}
-      {arrives ? <Txt size={big ? 28 : 'heading'}>{t.arrivesAt(clockOf(arrives))}</Txt> : null}
-      {after ? <Txt size={big ? 28 : 'heading'}>{after}</Txt> : null}
-      {interval ? <Txt muted>{t.every(interval)}</Txt> : null}
-      {stats.samples > 0 ? <Txt muted>{punctualityText(stats, t) ?? t.learning(stats.samples, MIN_SAMPLES)}</Txt> : null}
       <View style={styles.actions}>
         {alarm ? (
-          <Txt weight="medium">{t.alarmAt(clockOf(new Date(ringsAt(alarm))), clockOf(new Date(alarm.departs)))}</Txt>
+          <>
+            <Txt weight="medium">{t.alarmAt(clockOf(new Date(ringsAt(alarm))), clockOf(new Date(alarm.departs)))}</Txt>
+            <Button icon="bellOn" label={t.cancelAlarm} kind="outline" onPress={toggleAlarm} />
+          </>
         ) : (
-          <AlarmStepper />
+          <AlarmStepper>
+            <Button icon="bell" label={t.remindMe(settings.alarmMinutes)} compact onPress={toggleAlarm} />
+          </AlarmStepper>
         )}
-        <Button
-          icon={alarm ? 'bellOn' : 'bell'}
-          label={alarm ? t.cancelAlarm : t.remindMe(settings.alarmMinutes)}
-          kind={alarm ? 'outline' : 'solid'}
-          onPress={toggleAlarm}
-        />
         {message ? <Txt accessibilityLiveRegion="polite">{message}</Txt> : null}
       </View>
       {canNote ? <Button label={t.justPassed} kind="outline" onPress={justPassed} /> : null}
@@ -160,9 +156,15 @@ function BusCounter({ bus, times, departures, now, journey, arrives }: Props) {
           <Button label={t.undo} kind="outline" onPress={undo} />
         </View>
       ) : null}
-      <Txt size="small" muted>
-        {t.scheduled}
-      </Txt>
+      <View style={styles.details}>
+        {arrives ? <Txt size={detail}>{t.arrivesAt(clockOf(arrives))}</Txt> : null}
+        {after ? <Txt size={detail}>{after}</Txt> : null}
+        {interval ? <Txt size={detail} muted>{t.every(interval)}</Txt> : null}
+        {stats.samples > 0 ? <Txt size={detail} muted>{punctualityText(stats, t) ?? t.learning(stats.samples, MIN_SAMPLES)}</Txt> : null}
+        <Txt size="small" muted>
+          {t.scheduled}
+        </Txt>
+      </View>
     </View>
   );
 
@@ -214,5 +216,6 @@ const styles = StyleSheet.create({
   figure: { fontVariant: ['tabular-nums'] },
   info: { gap: Spacing.sm },
   noted: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  details: { gap: 2 },
   actions: { gap: Spacing.sm, marginVertical: Spacing.sm },
 });
