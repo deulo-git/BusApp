@@ -106,7 +106,13 @@ export function TopBar() {
         {onTab ? (
           <>
             {/* The place of the bus (`TravellingBus`), which is the title for whoever sees it. */}
-            <View style={styles.logo} accessible accessibilityRole="header" accessibilityLabel="Bus Girona" />
+            <View style={styles.logo}>
+              {path === '/' ? (
+                <View style={styles.home} accessible accessibilityRole="header" accessibilityLabel="Bus Girona" />
+              ) : (
+                <Pressable style={styles.home} onPress={() => router.dismissTo('/' as Href)} accessibilityRole="button" accessibilityLabel={`Bus Girona. ${t.favourites}`} />
+              )}
+            </View>
             <IconButton name="notice" label={pending ? t.noticesPending : t.notices} badge={pending} onPress={() => router.push('/incidencies')} />
             <IconButton name="settings" label={t.settings} onPress={() => router.push('/configuracio')} />
           </>
@@ -137,5 +143,7 @@ const styles = StyleSheet.create({
   bar: { height: TOP_HEIGHT, flexDirection: 'row', alignItems: 'center', paddingRight: Spacing.sm, width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' },
   title: { flex: 1 },
   logo: { flex: 1, alignSelf: 'stretch' },
+  // Under the bus, and a little wider.
+  home: { height: '100%', width: 64, marginLeft: -Spacing.sm },
   backWord: { minHeight: 44, justifyContent: 'center', paddingRight: Spacing.md },
 });

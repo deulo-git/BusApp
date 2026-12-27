@@ -7,6 +7,7 @@ import { Motion } from '@/constants/motion';
 import { Spacing } from '@/constants/theme';
 import { useI18n } from '@/i18n';
 import { welcomePhrase } from '@/i18n/welcome';
+import { useOpened } from '@/lib/opening';
 
 import { Button } from './button';
 import type { IconName } from './icon';
@@ -20,6 +21,7 @@ const WIDTH = 420;
 /** The street alone: the bus on it is the one that also goes on the top bar. */
 function Scene() {
   const still = useReducedMotion();
+  const opened = useOpened();
   const [box, setBox] = useState<LayoutRectangle | null>(null);
   useEffect(() => {
     setStreet(box);
@@ -27,23 +29,28 @@ function Scene() {
   }, [box]);
   return (
     <View style={styles.scene} aria-hidden onLayout={(e) => setBox(e.nativeEvent.layout)}>
-      <Animated.View entering={Motion.streetIn} style={StyleSheet.absoluteFill}>
-        <Image source={STREET} autoplay={!still} contentFit="contain" style={styles.layer} accessible={false} />
-      </Animated.View>
+      {opened ? (
+        <Animated.View entering={Motion.streetIn} style={StyleSheet.absoluteFill}>
+          <Image source={STREET} autoplay={!still} contentFit="contain" style={styles.layer} accessible={false} />
+        </Animated.View>
+      ) : null}
     </View>
   );
 }
 
-/** An empty list: a bus drives in, then its street appears, a question that changes each time the app starts, and the one thing to do. */
+/** An empty list: the street appears around the bus, a question that changes each time the app starts, and the one thing to do. */
 export function Empty({ action }: { action: { label: string; icon: IconName; onPress: () => void } }) {
   const { language } = useI18n();
+  const opened = useOpened();
   return (
     <>
       <Scene />
-      <Animated.View entering={Motion.captionIn} style={styles.caption}>
-        <Typed>{welcomePhrase(language)}</Typed>
-        <Button {...action} />
-      </Animated.View>
+      {opened ? (
+        <Animated.View entering={Motion.captionIn} style={styles.caption}>
+          <Typed>{welcomePhrase(language)}</Typed>
+          <Button {...action} />
+        </Animated.View>
+      ) : null}
     </>
   );
 }

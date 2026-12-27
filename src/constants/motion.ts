@@ -26,7 +26,7 @@ export const Motion = {
   /** The number of a line grows into its place, just after its row. */
   badgeIn: (index: number) => ZoomIn.duration(260).easing(Easing.out(Easing.cubic)).delay(120 + Math.min(index, 8) * 45),
   /** Once the bus is there, the street appears around it. */
-  streetIn: FadeIn.duration(900).delay(1100),
+  streetIn: FadeIn.duration(700).delay(300),
   /** What goes with the drawing, without a jump from what was there before. */
   captionIn: FadeIn.duration(350).delay(100),
 };

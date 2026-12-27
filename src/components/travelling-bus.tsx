@@ -1,13 +1,15 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, { Easing, interpolate, makeMutable, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, interpolate, makeMutable, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROAD_SLOPE } from '@/constants/motion';
 import { MAX_WIDTH, Spacing, useTheme } from '@/constants/theme';
 import { useFavorites, useJourneys } from '@/lib/favorites';
+import { endOpening, useOpened } from '@/lib/opening';
 
+import { LoadingCover } from './loading-cover';
 import { TOP_HEIGHT, useTab } from './top-bar';
 
 /** By scripts/bus-loop/scene.js, with the bus where the street expects it. */
@@ -22,8 +24,11 @@ const ROW = 4;
 const FACE = { left: 233, top: 140, right: 327, bottom: 266 };
 const FACE_HEIGHT = 32;
 const CIRCLE = 46;
-/** The first time, it comes along the road from the left, and then the street appears around it. */
-const arrival = { duration: 1400, easing: Easing.out(Easing.cubic) };
+/** While the app opens, it drives in from the left to the middle of the screen, and from there goes to its place. */
+const arrival = { duration: 1000, easing: Easing.out(Easing.cubic) };
+const LOADING_MS = 2000;
+const LOADING_WIDTH = 420;
+const departure = { duration: 650, easing: Easing.bezier(0.4, 0, 0.1, 1) };
 const flight = { duration: 520, easing: Easing.bezier(0.3, 0, 0.1, 1) };
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -72,24 +77,41 @@ export function TravellingBus() {
           !loaded || (buses.length === 0 && journeys.length === 0)
           ? 'waiting'
           : 'bar';
-  /** Where it was first seen. Until then there is nothing to draw. */
-  const [first, setFirst] = useState<'bar' | 'street' | null>(null);
-  if (!first && (place === 'bar' || place === 'street')) setFirst(place);
+  const opened = useOpened();
+  /** The loading screen has been there for long enough. */
+  const [waited, setWaited] = useState(false);
+  const [covered, setCovered] = useState(true);
+  /** Opened with its place still unknown, or on a screen without it: until then there is nothing to draw. */
+  const [seen, setSeen] = useState(!opened);
+  if (!seen && (place === 'bar' || place === 'street')) setSeen(true);
 
   /** 0 on the street, 1 on the bar. */
   const progress = useSharedValue(0);
   const opacity = useSharedValue(0);
-  const arrived = useSharedValue(1);
+  /** 0 in the middle of the loading screen, 1 in its place. */
+  const settled = useSharedValue(opened ? 1 : 0);
+  const arrived = useSharedValue(opened || still ? 1 : 0);
   const on = useSharedValue<Box>({ x: 0, y: 0, width: PICTURE.width, height: PICTURE.height });
   const hidden = useRef(true);
   useEffect(() => {
     if (box) on.set(box);
   }, [box, on]);
   useEffect(() => {
-    if (first !== 'street' || still) return;
-    arrived.set(0);
-    arrived.set(withDelay(150, withTiming(1, arrival)));
-  }, [first, still, arrived]);
+    if (opened) return;
+    opacity.set(withTiming(1, { duration: 200 }));
+    arrived.set(withDelay(100, withTiming(1, arrival)));
+    const timer = setTimeout(() => setWaited(true), LOADING_MS);
+    return () => clearTimeout(timer);
+  }, [opened, opacity, arrived]);
+  // Opened from a link to another screen, there is nothing to wait for.
+  const ready = place === 'away' || (waited && place !== 'waiting');
+  useEffect(() => {
+    if (!ready) return;
+    endOpening();
+    settled.set(withTiming(1, departure));
+    const timer = setTimeout(() => setCovered(false), departure.duration);
+    return () => clearTimeout(timer);
+  }, [ready, settled]);
   useEffect(() => {
     if (place === 'waiting') return;
     if (place === 'away') {
@@ -100,17 +122,19 @@ export function TravellingBus() {
     const target = place === 'bar' ? 1 : 0;
     // On the bar the loop is out of sight.
     if (!still && Platform.OS !== 'web') {
-      if (place === 'bar') loop.current?.stopAnimating();
+      if (place === 'bar' && opened) loop.current?.stopAnimating();
       else loop.current?.startAnimating();
     }
     // Nobody saw it leave: it is already there.
     progress.set(hidden.current ? target : withTiming(target, flight));
     hidden.current = false;
     opacity.set(withTiming(1, { duration: 180 }));
-  }, [place, still, progress, opacity]);
+  }, [place, opened, still, progress, opacity]);
 
   const pageLeft = Math.max(0, (window.width - MAX_WIDTH) / 2);
   const barLeft = left + Math.max(0, (window.width - left - right - MAX_WIDTH) / 2) + Spacing.lg;
+  const loadingWidth = Math.min(window.width - Spacing.lg * 2, LOADING_WIDTH);
+  const middle = window.height * 0.44;
   const style = useAnimatedStyle(() => {
     const { x, y, width: w, height: h } = on.get();
     const unit = w / PICTURE.width;
@@ -119,26 +143,31 @@ export function TravellingBus() {
     const barX = barLeft + CIRCLE / 2 - w / 2 + (PICTURE.width / 2 - (FACE.left + FACE.right) / 2) * unit * scale;
     const barY = top + TOP_HEIGHT / 2 - h / 2 + (PICTURE.height / 2 - (FACE.top + FACE.bottom) / 2) * unit * scale;
     const p = progress.get();
-    const behind = -0.75 * w * (1 - arrived.get()) * (1 - p);
+    const s = settled.get();
+    const size = loadingWidth / w;
+    const loadingX = window.width / 2 - w / 2 + (PICTURE.width / 2 - 287) * unit * size;
+    const behind = -0.9 * loadingWidth * (1 - arrived.get()) * (1 - s);
     return {
       opacity: opacity.get(),
       width: w,
       height: h,
       transform: [
-        { translateX: interpolate(p, [0, 1], [pageLeft + x, barX]) + behind },
-        { translateY: interpolate(p, [0, 1], [top + TOP_HEIGHT + y - streetScroll.get(), barY]) + behind * ROAD_SLOPE },
-        { scale: interpolate(p, [0, 1], [1, scale]) },
+        { translateX: interpolate(s, [0, 1], [loadingX, interpolate(p, [0, 1], [pageLeft + x, barX])]) + behind },
+        { translateY: interpolate(s, [0, 1], [middle - h / 2, interpolate(p, [0, 1], [top + TOP_HEIGHT + y - streetScroll.get(), barY])]) + behind * ROAD_SLOPE },
+        { scale: interpolate(s, [0, 1], [size, interpolate(p, [0, 1], [1, scale])]) },
       ],
     };
   });
-  const driving = useAnimatedStyle(() => ({ opacity: progress.get() < 0.01 ? 1 : 0 }));
+  /** How much it has turned: nothing on the street nor while loading. */
+  const turned = useDerivedValue(() => progress.get() * settled.get());
+  const driving = useAnimatedStyle(() => ({ opacity: turned.get() < 0.01 ? 1 : 0 }));
   const cut = useAnimatedStyle(() => {
     const unit = on.get().width / PICTURE.width;
-    return { opacity: progress.get() < 0.01 ? 0 : 1, left: CUT.left * unit, top: CUT.top * unit, width: CUT.width * unit, height: CUT.height * unit };
+    return { opacity: turned.get() < 0.01 ? 0 : 1, left: CUT.left * unit, top: CUT.top * unit, width: CUT.width * unit, height: CUT.height * unit };
   });
   const drawing = useAnimatedStyle(() => {
     const unit = on.get().width / PICTURE.width;
-    const at = Math.round(progress.get() * (DRAWINGS - 1));
+    const at = Math.round(turned.get() * (DRAWINGS - 1));
     return {
       width: CUT.width * unit * ROW,
       height: CUT.height * unit * (DRAWINGS / ROW),
@@ -146,24 +175,27 @@ export function TravellingBus() {
     };
   });
   const circle = useAnimatedStyle(() => {
-    const p = interpolate(progress.get(), [0.55, 1], [0, 1], 'clamp');
+    const p = interpolate(turned.get(), [0.55, 1], [0, 1], 'clamp');
     return { opacity: opacity.get() * p, transform: [{ scale: 0.6 + 0.4 * p }] };
   });
-  if (!first) return null;
+  if (!seen) return null;
   return (
-    <View style={styles.over} aria-hidden>
-      <Animated.View style={[styles.circle, { left: barLeft, top: top + (TOP_HEIGHT - CIRCLE) / 2, borderColor: theme.border }, circle]} />
-      <Animated.View style={[styles.bus, style]}>
-        <Animated.View style={[styles.fill, driving]}>
-          <Image ref={loop} source={BUS} autoplay={!still} contentFit="contain" style={styles.fill} accessible={false} />
-        </Animated.View>
-        <Animated.View style={[styles.cut, cut]}>
-          <Animated.View style={drawing}>
-            <Image source={TURN} contentFit="fill" style={styles.fill} accessible={false} />
+    <>
+      {covered ? <LoadingCover gone={settled} textTop={middle + loadingWidth * 0.27} onSkip={() => setWaited(true)} /> : null}
+      <View style={styles.over} aria-hidden>
+        <Animated.View style={[styles.circle, { left: barLeft, top: top + (TOP_HEIGHT - CIRCLE) / 2, borderColor: theme.border }, circle]} />
+        <Animated.View style={[styles.bus, style]}>
+          <Animated.View style={[styles.fill, driving]}>
+            <Image ref={loop} source={BUS} autoplay={!still} contentFit="contain" style={styles.fill} accessible={false} />
+          </Animated.View>
+          <Animated.View style={[styles.cut, cut]}>
+            <Animated.View style={drawing}>
+              <Image source={TURN} contentFit="fill" style={styles.fill} accessible={false} />
+            </Animated.View>
           </Animated.View>
         </Animated.View>
-      </Animated.View>
-    </View>
+      </View>
+    </>
   );
 }
 

@@ -18,6 +18,7 @@ import { useI18n } from '@/i18n';
 import { useFavorites, useJourneys } from '@/lib/favorites';
 import { directRides } from '@/lib/journeys';
 import { nextDepartures } from '@/lib/schedule';
+import { useOpened } from '@/lib/opening';
 import { useNow } from '@/lib/use-now';
 
 /** What is left in sight over a favourite just added. */
@@ -27,6 +28,7 @@ const ABOVE_NEW = 120;
 export default function Favourites() {
   const { t } = useI18n();
   const now = useNow();
+  const opened = useOpened();
   const scroller = useRef<Animated.ScrollView>(null);
   const onScroll = useAnimatedScrollHandler((e) => {
     streetScroll.set(e.contentOffset.y);
@@ -55,11 +57,11 @@ export default function Favourites() {
           <HomeNotices now={now} />
           {!busesLoaded || !journeysLoaded ? null : rows.length === 0 ? (
             <Empty action={add} />
-          ) : (
+          ) : !opened ? null : (
             <>
               <View>
                 {rows.map(({ key, row }, index) => (
-                  <Arrival key={key} id={key} onPlace={(y) => scroller.current?.scrollTo({ y: Math.max(0, y - ABOVE_NEW), animated: false })}>
+                  <Arrival key={key} id={key} index={index} onPlace={(y) => scroller.current?.scrollTo({ y: Math.max(0, y - ABOVE_NEW), animated: false })}>
                     {row(index)}
                   </Arrival>
                 ))}

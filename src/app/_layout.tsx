@@ -87,8 +87,9 @@ export default function RootLayout() {
               </Stack>
             </SafeAreaInsetsContext.Provider>
           </View>
-          <TravellingBus />
           <BottomBar />
+          {/* Over the bars too, for the loading screen. */}
+          <TravellingBus />
           <ToastHost />
           <RideBanner />
         </AlarmHost>
