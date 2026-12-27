@@ -12,14 +12,13 @@ import { NicknameDialog } from '@/components/nickname-dialog';
 import { Txt } from '@/components/text';
 import { ScreenHeading } from '@/components/top-bar';
 import { Spacing, useTheme } from '@/constants/theme';
-import { getRoute, getStop, network, places } from '@/data';
+import { getStop, network, places } from '@/data';
 import { useI18n } from '@/i18n';
 import { farText } from '@/i18n/far';
 import { punctualityText } from '@/i18n/punctuality';
 import { thenText } from '@/i18n/then';
-import { type Bus, useFavorites } from '@/lib/favorites';
+import type { Bus } from '@/lib/favorites';
 import { distanceMeters, walkMinutes } from '@/lib/geo';
-import { feelDone, feelRemoved } from '@/lib/haptics';
 import { directLines, directRides, nearestPlaces, originsFor } from '@/lib/journeys';
 import { linesFromStop } from '@/lib/lines';
 import { useObservations } from '@/lib/observations';
@@ -27,7 +26,6 @@ import { punctuality } from '@/lib/punctuality';
 import { clockOf, nextDepartures, steadyInterval } from '@/lib/schedule';
 import { normalize } from '@/lib/search';
 import { useStopNames } from '@/lib/stop-names';
-import { showToast } from '@/lib/toast';
 import { useLocation } from '@/lib/use-location';
 import { useNow } from '@/lib/use-now';
 
@@ -44,7 +42,6 @@ export default function StopScreen() {
   const { language, t } = useI18n();
   const location = useLocation();
   const now = useNow();
-  const { isFavorite, toggle } = useFavorites();
   const { observations } = useObservations();
   const { nameOf, nicknameOf, officialUnder, rename } = useStopNames();
   const [naming, setNaming] = useState(false);
@@ -76,17 +73,6 @@ export default function StopScreen() {
     location.status === 'ready' && meters! > ALREADY_THERE_METERS && origins.size > 0
       ? nearestPlaces(network, new Map([...places].filter(([key]) => origins.has(key))), location.lat, location.lon, 3)
       : [];
-
-  const toggleBus = (bus: Bus) => {
-    const favorite = isFavorite(bus);
-    toggle(bus);
-    if (favorite) {
-      feelRemoved();
-      return showToast({ text: t.favouriteRemoved, undo: () => toggle(bus), brief: true });
-    }
-    feelDone();
-    showToast({ text: t.favouriteAdded(getRoute(bus.routeId)?.shortName ?? '', nameOf(stop.name), bus.headsign), brief: true });
-  };
 
   return (
     <Page>
@@ -128,7 +114,6 @@ export default function StopScreen() {
         </Txt>
         {lines.length === 0 ? <Txt muted>{t.onlyArrivals}</Txt> : null}
         {[...rows].map(([key, { bus, times }], index) => {
-          const favorite = isFavorite(bus);
           const interval = steadyInterval(times);
           return (
             <BusRow
@@ -144,16 +129,7 @@ export default function StopScreen() {
               at={times[0]}
               now={now}
               onPress={() => router.push({ pathname: '/linia/[id]', params: { id: bus.routeId, headsign: bus.headsign } })}>
-              <View>
-                <IconButton
-                  name={favorite ? 'starOn' : 'star'}
-                  label={favorite ? t.removeFavourite : t.addFavourite}
-                  color={favorite ? theme.accent : theme.textSecondary}
-                  selected={favorite}
-                  onPress={() => toggleBus(bus)}
-                />
-                <IconButton name="expand" label={t.bigCounter} onPress={() => router.push({ pathname: '/comptador', params: bus })} />
-              </View>
+              <IconButton name="expand" label={t.bigCounter} onPress={() => router.push({ pathname: '/comptador', params: bus })} />
             </BusRow>
           );
         })}

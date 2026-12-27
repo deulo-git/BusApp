@@ -34,8 +34,7 @@ const ca = {
   changeNickname: "Canviar l'àlies de la parada",
   removeNickname: "Treure l'àlies",
   favourites: 'Preferits',
-  favouriteAdded: (line: string, stop: string, headsign: string) => `Parada desada: ${line} des de ${stop} cap a ${headsign}`,
-  addFavourite: 'Guardar parada',
+  addFavourite: 'Guardar trajecte',
   removeFavourite: 'Treure de preferits',
 
   journey: 'Trajecte',
@@ -202,8 +201,7 @@ const es: Strings = {
   changeNickname: 'Cambiar el alias de la parada',
   removeNickname: 'Quitar el alias',
   favourites: 'Favoritos',
-  favouriteAdded: (line, stop, headsign) => `Parada guardada: ${line} desde ${stop} hacia ${headsign}`,
-  addFavourite: 'Guardar parada',
+  addFavourite: 'Guardar trayecto',
   removeFavourite: 'Quitar de favoritos',
 
   journey: 'Trayecto',
@@ -368,8 +366,7 @@ const en: Strings = {
   changeNickname: 'Change the stop nickname',
   removeNickname: 'Remove nickname',
   favourites: 'Favourites',
-  favouriteAdded: (line, stop, headsign) => `Stop saved: ${line} from ${stop} to ${headsign}`,
-  addFavourite: 'Save stop',
+  addFavourite: 'Save trip',
   removeFavourite: 'Remove from favourites',
 
   journey: 'Trip',

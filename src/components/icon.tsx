@@ -1,17 +1,12 @@
-import { Image, Platform } from 'react-native';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 
 import { useTheme } from '@/constants/theme';
 
 type Glyph = Exclude<SymbolViewProps['name'], string>;
 
-// Android and the web only have outlined symbols, and the filled font weighs 1.4 MB.
-const FILLED_STAR = require('../../assets/images/star-filled.png');
-
 /** SF Symbols on iOS, Material Symbols on Android. */
 const ICONS = {
   star: { ios: 'star', android: 'star', web: 'star' },
-  starOn: { ios: 'star.fill', android: 'star', web: 'star' },
   route: { ios: 'point.topleft.down.to.point.bottomright.curvepath', android: 'route', web: 'route' },
   pin: { ios: 'mappin.and.ellipse', android: 'location_on', web: 'location_on' },
   search: { ios: 'magnifyingglass', android: 'search', web: 'search' },
@@ -51,6 +46,5 @@ export const sfSymbol = (name: IconName) => ICONS[name].ios;
 
 export function Icon({ name, size = 24, color }: { name: IconName; size?: number; color?: string }) {
   const theme = useTheme();
-  if (name === 'starOn' && Platform.OS !== 'ios') return <Image source={FILLED_STAR} style={{ width: size, height: size }} tintColor={color ?? theme.text} />;
   return <SymbolView name={ICONS[name]} size={size} tintColor={color ?? theme.text} />;
 }

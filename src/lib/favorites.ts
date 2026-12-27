@@ -20,6 +20,7 @@ const journeys = createStore<Journey[]>('journeys:v1', [], (saved) =>
   saved.map(({ from, to, ...rest }) => ({ ...rest, from: currentStopKey(from), to: currentStopKey(to) })),
 );
 
+/** Buses of one stop. Only trips are saved now: these are from before, and stay until the user removes them. */
 export function useFavorites() {
   const list = buses.use();
   const loaded = buses.useLoaded();
@@ -27,13 +28,8 @@ export function useFavorites() {
     /** Before this, an empty list only means that it has not been read yet. */
     loaded,
     buses: list,
-    isFavorite: (bus: Bus) => list.some((b) => sameBus(b, bus)),
     /** Returns the undo. */
     remove: (bus: Bus) => takeOut(buses, (b) => sameBus(b, bus)),
-    toggle: (bus: Bus) => {
-      const current = buses.get();
-      buses.set(current.some((b) => sameBus(b, bus)) ? current.filter((b) => !sameBus(b, bus)) : [...current, bus]);
-    },
   };
 }
 
