@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { getStop } from '@/data';
@@ -8,6 +7,7 @@ import { feelRemoved } from '@/lib/haptics';
 import { useStopNames } from '@/lib/stop-names';
 import { showToast } from '@/lib/toast';
 import { useAlarmAction } from '@/lib/use-alarm-action';
+import { useTapChoice } from '@/lib/use-tap-choice';
 
 import { IconButton } from './button';
 import { BusRow } from './bus-row';
@@ -25,7 +25,7 @@ export function FavouriteRow({ index, bus, times, now }: { index: number; bus: B
   );
   const stopName = getStop(bus.stopId)?.name ?? '';
   const nickname = nicknameOf(stopName);
-  const openCounter = () => router.push({ pathname: '/comptador', params: { ...bus, favourite: '1' } });
+  const { href, other } = useTapChoice({ pathname: '/parada/[id]', params: { id: bus.stopId } }, { pathname: '/comptador', params: { ...bus, favourite: '1' } });
 
   const removeIt = () => {
     const undo = remove(bus);
@@ -54,16 +54,16 @@ export function FavouriteRow({ index, bus, times, now }: { index: number; bus: B
         ]}
         at={times[0]}
         now={now}
-        href={{ pathname: '/parada/[id]', params: { id: bus.stopId } }}
+        href={href}
         toRight={[alarm.swipe, { ...rename, label: t.alias, onPress: () => setNaming(true) }]}
         toLeft={[{ label: t.remove, icon: 'trash', destructive: true, onPress: removeIt }]}
         menu={[
-          { label: t.bigCounter, icon: 'expand', onPress: openCounter },
+          ...(other ? [other] : []),
           alarm.action,
           rename,
           { label: t.removeFavourite, icon: 'trash', destructive: true, onPress: removeIt },
         ]}>
-        <IconButton name="expand" label={t.bigCounter} onPress={openCounter} />
+        {other ? <IconButton name={other.icon} label={other.label} onPress={other.onPress} /> : null}
       </BusRow>
       <NicknameDialog open={naming} title={rename.label} of={stopName} example={t.nicknameExample} value={nickname} onSave={(value) => renameStop(stopName, value)} onClose={() => setNaming(false)} />
     </>

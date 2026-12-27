@@ -15,7 +15,7 @@ import { useI18n } from '@/i18n';
 import { LANGUAGE_NAMES, type Language } from '@/i18n/strings';
 import { MIN_SAMPLES } from '@/lib/punctuality';
 import { MIN_STOPS } from '@/lib/ride';
-import { ALARM_SECONDS, THEMES, type Settings, useSettings } from '@/lib/settings';
+import { ALARM_SECONDS, FAVOURITE_TAPS, THEMES, type Settings, useSettings } from '@/lib/settings';
 
 const LANGUAGES: Settings['language'][] = ['auto', ...(Object.keys(LANGUAGE_NAMES) as Language[])];
 
@@ -85,6 +85,24 @@ export default function SettingScreen() {
               label={language === 'auto' ? t.asDevice : LANGUAGE_NAMES[language]}
               selected={settings.language === language}
               onPress={() => update({ language })}
+            />
+          ))}
+        </Group>
+      </Page>
+    );
+  }
+  if (opcio === 'preferits') {
+    return (
+      <Page>
+        <ScreenHeading title={t.favouriteTap} />
+        <Group radio note={t.favouriteTapHelp}>
+          {FAVOURITE_TAPS.map((favouriteTap) => (
+            <ChoiceRow
+              key={favouriteTap}
+              icon={favouriteTap === 'counter' ? 'expand' : 'info'}
+              label={t.favouriteTaps[favouriteTap]}
+              selected={settings.favouriteTap === favouriteTap}
+              onPress={() => update({ favouriteTap })}
             />
           ))}
         </Group>

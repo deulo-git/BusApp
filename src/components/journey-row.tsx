@@ -9,6 +9,7 @@ import { type Place, type Ride, busOf, directLines, originsFor } from '@/lib/jou
 import { useStopNames } from '@/lib/stop-names';
 import { showToast } from '@/lib/toast';
 import { useAlarmAction } from '@/lib/use-alarm-action';
+import { useTapChoice } from '@/lib/use-tap-choice';
 
 import { IconButton } from './button';
 import { BusRow } from './bus-row';
@@ -29,7 +30,7 @@ export function JourneyRow({ index, journey, from, to, rides, now }: Props) {
   const next = rides[0];
   const lines = directLines(network, from, to);
   const params = { from: from.key, to: to.key };
-  const openCounter = () => router.push({ pathname: '/comptador', params: { ...params, favourite: '1' } });
+  const { href, other } = useTapChoice({ pathname: '/trajecte/detall', params }, lines.length > 0 ? { pathname: '/comptador', params: { ...params, favourite: '1' } } : null);
   const removeIt = () => {
     const undo = remove(journey);
     feelRemoved();
@@ -59,17 +60,17 @@ export function JourneyRow({ index, journey, from, to, rides, now }: Props) {
         ]}
         at={next?.departs}
         now={now}
-        href={{ pathname: '/trajecte/detall', params }}
+        href={href}
         toRight={[alarm.swipe, { ...rename, label: t.alias, onPress: () => setNaming(true) }]}
         toLeft={[{ label: t.remove, icon: 'trash', destructive: true, onPress: removeIt }]}
         menu={[
-          ...(lines.length > 0 ? [{ label: t.bigCounter, icon: 'expand', onPress: openCounter } as const] : []),
+          ...(other ? [other] : []),
           alarm.action,
           { label: t.seeWayBack, icon: 'swap', onPress: () => router.push({ pathname: '/trajecte/detall', params: { ...params, back: '1' } }) },
           rename,
           { label: t.removeJourney, icon: 'trash', destructive: true, onPress: removeIt },
         ]}>
-        {lines.length > 0 ? <IconButton name="expand" label={t.bigCounter} onPress={openCounter} /> : null}
+        {other ? <IconButton name={other.icon} label={other.label} onPress={other.onPress} /> : null}
       </BusRow>
       <NicknameDialog open={naming} title={rename.label} of={`${nameOf(from.name)} – ${nameOf(to.name)}`} example={t.journeyNicknameExample} value={journey.name} onSave={(value) => renameJourney(journey, value)} onClose={() => setNaming(false)} />
     </>

@@ -87,6 +87,10 @@ const ca = {
   lineMap: (name: string) => `Mapa del recorregut de la línia ${name}`,
 
   bigCounter: 'Veure el comptador en gran',
+  seeDetails: 'Veure la informació',
+  favouriteTap: 'En tocar un preferit',
+  favouriteTaps: { details: 'Informació', counter: 'Comptador' },
+  favouriteTapHelp: "«Informació» obre les parades, el mapa i els propers busos. «Comptador» mostra en gran el temps que falta. El que no triïs queda al botó de la dreta de cada preferit.",
   minutes: 'min',
   remindMe: (minutes: number) => `Avisa'm ${minutes} min abans`,
   alarmAt: (time: string, bus: string) => `Sonarà a les ${time}, pel bus de les ${bus}`,
@@ -285,6 +289,10 @@ const es: Strings = {
   lineMap: (name) => `Mapa del recorrido de la línea ${name}`,
 
   bigCounter: 'Ver el contador en grande',
+  seeDetails: 'Ver la información',
+  favouriteTap: 'Al tocar un favorito',
+  favouriteTaps: { details: 'Información', counter: 'Contador' },
+  favouriteTapHelp: '«Información» abre las paradas, el mapa y los próximos buses. «Contador» muestra en grande el tiempo que falta. Lo que no elijas queda en el botón de la derecha de cada favorito.',
   minutes: 'min',
   remindMe: (minutes) => `Avísame ${minutes} min antes`,
   alarmAt: (time, bus) => `Sonará a las ${time}, por el bus de las ${bus}`,
@@ -481,6 +489,10 @@ const en: Strings = {
   lineMap: (name) => `Map of the route of line ${name}`,
 
   bigCounter: 'Show the countdown full screen',
+  seeDetails: 'See the information',
+  favouriteTap: 'Tapping a favourite',
+  favouriteTaps: { details: 'Information', counter: 'Countdown' },
+  favouriteTapHelp: '“Information” opens the stops, the map and the next buses. “Countdown” shows the time left full screen. The one you do not choose stays on the button at the right of each favourite.',
   minutes: 'min',
   remindMe: (minutes) => `Alert ${minutes} min before`,
   alarmAt: (time, bus) => `Rings at ${time}, for the ${bus} bus`,

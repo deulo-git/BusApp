@@ -16,10 +16,13 @@ export type Settings = {
   language: 'auto' | Language;
   /** 'auto' follows the device: light or dark. */
   theme: (typeof THEMES)[number];
+  /** What touching a favourite opens. */
+  favouriteTap: (typeof FAVOURITE_TAPS)[number];
 };
 
 export const ALARM_MINUTES = [1, 2, 3, 4, 5, 7, 10, 15, 20, 30];
 export const ALARM_SECONDS = [5, 10, 20, 30, 60];
+export const FAVOURITE_TAPS = ['details', 'counter'] as const;
 export const THEMES = ['auto', 'light', 'dark', 'blue', 'purple'] as const;
 
 const store = createStore<Settings>('settings:v1', {
@@ -30,6 +33,7 @@ const store = createStore<Settings>('settings:v1', {
   rideDetection: false,
   language: 'auto',
   theme: 'auto',
+  favouriteTap: 'details',
 });
 
 /** False until the saved settings have been read, the language among them. */

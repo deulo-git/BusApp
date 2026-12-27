@@ -28,7 +28,7 @@ Gent que es mou cada dia amb el bus urbà de Girona. Les preferides són el cent
 12. Horaris sense connexió. Quan el mòbil no en té, surt una icona al costat de la d'incidències; en tocar-la, una finestra diu què funciona igual i què no. En tornar la connexió, la icona marxa i es tornen a buscar les incidències
 13. Àlies: cada usuari pot posar el seu nom a una parada o a un trajecte. Es desa només al mòbil. El de les parades es canvia amb el llapis que tenen al costat, a Cercar i als trajectes desats
 14. Gestos als preferits: lliscar només ensenya els botons, i cal tocar-los perquè facin res: a l'esquerra, treure (amb «Desfer»); a la dreta, l'alarma i «Àlies», que obre una finestra petita amb el teclat a punt i es desa amb la tecla de retorn. A les pestanyes (sobre la llista, no sobre el mapa), lliscar fora d'una fila passa a la del costat. Mantenir premut obre totes les opcions. Són dreceres: tot es pot fer també amb botons
-15. Configuració, per blocs: tema (el del mòbil, clar, fosc, blau o lila), idioma (el del mòbil, català, castellà o anglès), alarma, puntualitat i dades
+15. Configuració, per blocs: tema (el del mòbil, clar, fosc, blau o lila), idioma (el del mòbil, català, castellà o anglès), què obre tocar un preferit (la informació o el comptador; l'altra queda al botó del costat), alarma, puntualitat i dades
 16. Horari de cada línia per dies, per a les dues setmanes següents (festius inclosos)
 17. Mapes de recorregut amb dues xinxetes, «Inici» (verda) i «Final» (taronja), i punts petits a les parades intermèdies
 

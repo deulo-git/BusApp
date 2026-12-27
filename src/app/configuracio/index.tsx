@@ -13,7 +13,7 @@ import { needsExactAlarms, requestExactAlarms } from '@/lib/alarms';
 import { useObservations } from '@/lib/observations';
 import { useSettings } from '@/lib/settings';
 
-const open = (option: 'tema' | 'idioma' | 'to' | 'durada' | 'puntualitat') => router.push({ pathname: '/configuracio/[opcio]', params: { opcio: option } });
+const open = (option: 'tema' | 'idioma' | 'to' | 'durada' | 'puntualitat' | 'preferits') => router.push({ pathname: '/configuracio/[opcio]', params: { opcio: option } });
 
 export default function SettingsScreen() {
   const { language, t } = useI18n();
@@ -30,6 +30,9 @@ export default function SettingsScreen() {
       <Group title={t.appearance}>
         <LinkRow icon="palette" label={t.theme} value={t.themes[settings.theme]} onPress={() => open('tema')} />
         <LinkRow icon="globe" label={t.language} value={settings.language === 'auto' ? t.asDevice : LANGUAGE_NAMES[settings.language]} onPress={() => open('idioma')} />
+      </Group>
+      <Group title={t.favourites}>
+        <LinkRow icon="star" label={t.favouriteTap} value={t.favouriteTaps[settings.favouriteTap]} onPress={() => open('preferits')} />
       </Group>
       <Group title={t.alarm} note={settings.alarmSound ? t.alarmHelp : t.alarmSilent}>
         <Row icon="bell" label={t.alarmMinutes}>
