@@ -54,7 +54,7 @@ export default function Favourites() {
         <Page onScroll={onScroll} scroller={scroller}>
           <HomeNotices now={now} />
           {!busesLoaded || !journeysLoaded ? null : rows.length === 0 ? (
-            <Empty title={t.favouritesEmpty} action={add} />
+            <Empty action={add} />
           ) : (
             <>
               <View>

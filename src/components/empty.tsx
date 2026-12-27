@@ -5,11 +5,13 @@ import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import { Motion } from '@/constants/motion';
 import { Spacing } from '@/constants/theme';
+import { useI18n } from '@/i18n';
+import { welcomePhrase } from '@/i18n/welcome';
 
 import { Button } from './button';
 import type { IconName } from './icon';
-import { Txt } from './text';
 import { setStreet } from './travelling-bus';
+import { Typed } from './typed';
 
 /** By scripts/bus-loop/scene.js. */
 const STREET = require('../../assets/images/bus-street.webp');
@@ -32,15 +34,14 @@ function Scene() {
   );
 }
 
-/** An empty list: a bus drives in, then its street appears, and the one thing to do. */
-export function Empty({ title, action }: { title: string; action: { label: string; icon: IconName; onPress: () => void } }) {
+/** An empty list: a bus drives in, then its street appears, a question that changes each time the app starts, and the one thing to do. */
+export function Empty({ action }: { action: { label: string; icon: IconName; onPress: () => void } }) {
+  const { language } = useI18n();
   return (
     <>
       <Scene />
       <Animated.View entering={Motion.captionIn} style={styles.caption}>
-        <Txt size="title" weight="semibold" style={styles.title}>
-          {title}
-        </Txt>
+        <Typed>{welcomePhrase(language)}</Typed>
         <Button {...action} />
       </Animated.View>
     </>
@@ -51,5 +52,4 @@ const styles = StyleSheet.create({
   scene: { width: '100%', maxWidth: WIDTH, aspectRatio: 620 / 400, alignSelf: 'center' },
   layer: { width: '100%', height: '100%' },
   caption: { gap: Spacing.lg, marginTop: Spacing.sm },
-  title: { textAlign: 'center' },
 });
